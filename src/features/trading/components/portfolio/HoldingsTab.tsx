@@ -1,4 +1,5 @@
 import { useState, useMemo, type FC } from "react";
+import { Spinner, SummaryStatCard } from "@/components/ui";
 import { APP_ROUTES } from "@/constants/routes";
 import { marketWebSocketService, formatINR } from "@/features/watchlist";
 import { OrderPlacementModal } from "../OrderPlacementModal";
@@ -238,15 +239,18 @@ export const HoldingsTab: FC<HoldingsTabProps> = ({
         <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 py-4 border-b border-dash-border shrink-0">
                 {summaryCards.map((card) => (
-                    <div key={card.label} className="p-3 bg-dash-panel-2 border border-dash-border rounded-lg">
-                        <span className="text-[11px] text-dash-text-muted block">{card.label}</span>
-                        <span className={`text-sm md:text-base font-bold font-mono mt-1 block ${card.colorClass}`}>
-                            {card.value}
-                            {card.percentText && (
+                    <SummaryStatCard
+                        key={card.label}
+                        variant="dash-tile"
+                        label={card.label}
+                        value={card.value}
+                        valueClassName={card.colorClass}
+                        suffix={
+                            card.percentText ? (
                                 <span className="text-xs font-normal"> ({card.percentText})</span>
-                            )}
-                        </span>
-                    </div>
+                            ) : undefined
+                        }
+                    />
                 ))}
             </div>
 
@@ -267,7 +271,7 @@ export const HoldingsTab: FC<HoldingsTabProps> = ({
             <div className="flex-1 overflow-auto custom-scrollbar mt-3">
                 {isLoading ? (
                     <div className="h-full flex flex-col items-center justify-center text-dash-text-muted gap-2">
-                        <div className="w-6 h-6 border-2 border-primary-green/20 border-t-primary-green rounded-full animate-spin" />
+                        <Spinner variant="ring" size="lg" />
                         <span className="text-xs">Loading holdings...</span>
                     </div>
                 ) : filteredHoldings.length === 0 ? (

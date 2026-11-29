@@ -1,7 +1,9 @@
 import { type FC } from "react";
+import { PaginationBar, SideBadge, SkeletonTable } from "@/components/ui";
 import { useCopyToClipboard } from "@/hooks";
 import type { TradebookItem, TradebookPagination, TradeChargesItem } from "../../types";
 import { formatCurrencyINR, formatTradeDateTime } from "../../utils/pnlFormatters";
+import { ChargesBreakdownButton } from "../ChargesBreakdownButton";
 import { FilterSelect, type FilterSelectOption } from "../pnl";
 
 const PAGE_LIMIT_OPTIONS: readonly FilterSelectOption<number>[] = [
@@ -39,17 +41,7 @@ export const TradebookTable: FC<TradebookTableProps> = ({
     };
 
     if (isLoading && trades.length === 0) {
-        return (
-            <div className="bg-dash-panel border border-dash-border rounded-lg p-5 animate-pulse space-y-4">
-                <div className="h-9 bg-dash-panel-2 rounded w-60" />
-                <div className="h-10 bg-dash-panel-2 rounded w-full" />
-                <div className="space-y-2">
-                    {[1, 2, 3, 4, 5, 6].map((i) => (
-                        <div key={i} className="h-12 bg-dash-panel-2 rounded w-full" />
-                    ))}
-                </div>
-            </div>
-        );
+        return <SkeletonTable rows={6} />;
     }
 
     const { page, limit, totalCount, totalPages } = pagination;
@@ -127,7 +119,6 @@ export const TradebookTable: FC<TradebookTableProps> = ({
                         </thead>
                         <tbody className="divide-y divide-dash-border/60">
                             {trades.map((item) => {
-                                const isBuy = item.side === "BUY";
                                 const isDelivery = item.productType === "CNC";
 
                                 return (
@@ -154,15 +145,7 @@ export const TradebookTable: FC<TradebookTableProps> = ({
 
                                         {/* Type (BUY / SELL) */}
                                         <td className="py-3.5 px-4 whitespace-nowrap">
-                                            <span
-                                                className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase border ${
-                                                    isBuy
-                                                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                                        : "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                                                }`}
-                                            >
-                                                {item.side}
-                                            </span>
+                                            <SideBadge side={item.side} variant="subtle" />
                                         </td>
 
                                         {/* Segment (CNC / MIS) */}
@@ -200,24 +183,16 @@ export const TradebookTable: FC<TradebookTableProps> = ({
                                                     {formatCurrencyINR(item.charges?.total ?? 0, false, true)}
                                                 </span>
                                                 {onSelectTradeCharges && item.charges && (
-                                                    <button
-                                                        type="button"
+                                                    <ChargesBreakdownButton
+                                                        iconClassName="w-3.5 h-3.5"
+                                                        title="View itemized trade charges"
                                                         onClick={() =>
                                                             onSelectTradeCharges(
                                                                 item.charges,
                                                                 `${item.symbol} ${item.side} Trade Charges`
                                                             )
                                                         }
-                                                        className="text-primary-green hover:text-emerald-400 p-0.5 rounded hover:bg-primary-green/10 transition-colors cursor-pointer"
-                                                        title="View itemized trade charges"
-                                                        aria-label="View trade charges breakdown"
-                                                    >
-                                                        <svg className="w-3.5 h-3.5 text-primary-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                            <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                                                            <path d="M2 17l10 5 10-5" />
-                                                            <path d="M2 12l10 5 10-5" />
-                                                        </svg>
-                                                    </button>
+                                                    />
                                                 )}
                                             </div>
                                         </td>
@@ -249,60 +224,20 @@ export const TradebookTable: FC<TradebookTableProps> = ({
                 </div>
             )}
 
-            {/* Table Footer: Rows Counter on left, Pagination on right (matching P&L Statement) */}
             {totalCount > 0 && (
-                <div className="p-4 sm:p-5 border-t border-dash-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-dash-text-muted select-none">
-                    <span>
-                        Showing page {page} (rows {startRow} - {endRow} out of {totalCount})
-                    </span>
-
-                    {/* Pagination Buttons */}
-                    <div className="flex items-center gap-1 self-center sm:self-auto">
-                        <button
-                            type="button"
-                            disabled={page <= 1}
-                            onClick={() => onPageChange(page - 1)}
-                            className="w-8 h-8 rounded border border-dash-border flex items-center justify-center hover:bg-dash-panel-2 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors text-dash-text"
-                            aria-label="Previous page"
-                        >
-                            ‹
-                        </button>
-
-                        {Array.from({ length: Math.min(5, totalPages) }, (_, idx) => {
-                            let pageNum = idx + 1;
-                            if (totalPages > 5 && page > 3) {
-                                pageNum = page - 3 + idx;
-                                if (pageNum > totalPages) pageNum = totalPages - 4 + idx;
-                            }
-
-                            const isActive = pageNum === page;
-                            return (
-                                <button
-                                    key={pageNum}
-                                    type="button"
-                                    onClick={() => onPageChange(pageNum)}
-                                    className={`w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
-                                        isActive
-                                            ? "border-primary-green text-primary-green bg-primary-green/10"
-                                            : "border-dash-border text-dash-text hover:bg-dash-panel-2"
-                                    }`}
-                                >
-                                    {pageNum}
-                                </button>
-                            );
-                        })}
-
-                        <button
-                            type="button"
-                            disabled={page >= totalPages}
-                            onClick={() => onPageChange(page + 1)}
-                            className="w-8 h-8 rounded border border-dash-border flex items-center justify-center hover:bg-dash-panel-2 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors text-dash-text"
-                            aria-label="Next page"
-                        >
-                            ›
-                        </button>
-                    </div>
-                </div>
+                <PaginationBar
+                    variant="dash"
+                    mode="numbered"
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={onPageChange}
+                    className="p-4 sm:p-5"
+                    summary={
+                        <span>
+                            Showing page {page} (rows {startRow} - {endRow} out of {totalCount})
+                        </span>
+                    }
+                />
             )}
         </div>
     );

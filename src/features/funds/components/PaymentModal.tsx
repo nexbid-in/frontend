@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { formatCurrencyINR } from "@/utils";
-import { ModalCloseButton, ModalShell } from "@/components/ui";
+import { ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
 import { fundsService } from "../services/fundsService";
@@ -253,11 +253,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                     {step === "verifying" && (
                         <div className="p-4 rounded-lg bg-primary-green/10 border border-primary-green/20 text-center space-y-2">
-                            <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-green/20 text-primary-green animate-spin mx-auto">
-                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                </svg>
+                            <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-green/20 text-primary-green mx-auto">
+                                <Spinner size="md" />
                             </div>
                             <p className="text-xs font-semibold text-primary-green">Verifying Payment With Server...</p>
                             <p className="text-[11px] text-dash-text-muted">Please do not close or refresh this window.</p>
@@ -348,18 +345,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         >
                             {step === "creating_order" ? (
                                 <>
-                                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                    </svg>
+                                    <Spinner size="md" className="text-white" />
                                     <span>Opening Razorpay Checkout...</span>
                                 </>
                             ) : step === "verifying" ? (
                                 <>
-                                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                    </svg>
+                                    <Spinner size="md" className="text-white" />
                                     <span>Verifying Payment...</span>
                                 </>
                             ) : step === "success" ? (

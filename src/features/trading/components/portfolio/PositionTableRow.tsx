@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { SideBadge } from "@/components/ui";
 import { useLiveStockQuote, formatINR } from "@/features/watchlist";
 import { formatSignedINR, formatSignedPercent } from "../../utils/pnlFormatters";
 import type { PositionResponseDTO } from "../../types";
@@ -58,15 +59,7 @@ export const PositionTableRow: FC<PositionTableRowProps> = ({
 
             <td className="py-3 px-3 whitespace-nowrap">
                 {isOpen ? (
-                    <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-wider inline-block ${
-                            isLong
-                                ? "bg-[#00873e]/15 text-[#00873e] border border-[#00873e]/30"
-                                : "bg-[#c83200]/15 text-[#c83200] border border-[#c83200]/30"
-                        }`}
-                    >
-                        {position.side}
-                    </span>
+                    <SideBadge side={position.side} variant="solid-border" />
                 ) : (
                     <span className="text-dash-text-muted font-mono pl-2 select-none">—</span>
                 )}

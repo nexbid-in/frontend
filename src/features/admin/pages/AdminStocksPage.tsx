@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useDebouncedValue } from "@/hooks";
+import { PaginationBar, RefreshButton, SearchInput, Spinner } from "@/components/ui";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Toast } from "@/components/ui/Toast";
 import {
@@ -294,27 +295,14 @@ export function AdminStocksPage() {
                         </div>
 
                         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-                            <button
-                                type="button"
+                            <RefreshButton
+                                variant="admin"
+                                isRefreshing={isFetching}
                                 onClick={() => refetch()}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-muted bg-panel-2 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                                disabled={false}
+                                label="Refresh"
                                 title="Refresh instrument directory"
-                            >
-                                <svg
-                                    className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-primary-green" : ""}`}
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                                    />
-                                </svg>
-                                <span>Refresh</span>
-                            </button>
+                            />
 
                             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-2 border border-border-muted text-xs text-text-secondary font-medium">
                                 <strong className="font-semibold text-text-primary">{totalStocks}</strong> Total Instruments
@@ -336,35 +324,14 @@ export function AdminStocksPage() {
                     {/* Filter Inputs Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 pt-1">
                         {/* Search Input */}
-                        <div className="lg:col-span-6 relative">
-                            <svg
-                                className="w-4 h-4 text-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => handleSearchChange(e.target.value)}
-                                placeholder="Search symbol, company name, or feed ticker..."
-                                className="w-full bg-panel-2 border border-border-muted rounded-lg pl-9 pr-8 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-primary-green transition-colors"
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    onClick={() => handleSearchChange("")}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary p-0.5 cursor-pointer"
-                                    aria-label="Clear search"
-                                >
-                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </button>
-                            )}
-                        </div>
+                        <SearchInput
+                            variant="admin"
+                            inputSize="md"
+                            value={searchQuery}
+                            onChange={handleSearchChange}
+                            placeholder="Search symbol, company name, or feed ticker..."
+                            containerClassName="lg:col-span-6"
+                        />
 
                         {/* Type Filter */}
                         <div className="lg:col-span-2">
@@ -440,7 +407,7 @@ export function AdminStocksPage() {
                     {isLoading && !stocksData && (
                         <div className="absolute inset-0 z-20 flex items-center justify-center bg-card/60 backdrop-blur-xs transition-all duration-200">
                             <div className="flex flex-col items-center gap-2">
-                                <div className="w-7 h-7 border-2 border-primary-green/20 border-t-primary-green rounded-full animate-spin" />
+                                <Spinner variant="ring" size="xl" />
                                 <span className="text-xs text-text-secondary font-medium">Loading instruments...</span>
                             </div>
                         </div>
@@ -631,49 +598,17 @@ export function AdminStocksPage() {
                 </div>
 
                 {/* Pagination Controls */}
-                <div className="p-4 border-t border-border-muted flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-secondary bg-card">
-                    <div>
-                        Showing{" "}
-                        <span className="font-semibold text-text-primary">
-                            {(page - 1) * limit + (stocks.length > 0 ? 1 : 0)}
-                        </span>{" "}
-                        to{" "}
-                        <span className="font-semibold text-text-primary">
-                            {Math.min(page * limit, totalStocks)}
-                        </span>{" "}
-                        of <span className="font-semibold text-text-primary">{totalStocks}</span> instruments
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            onClick={() => handlePageChange(page - 1)}
-                            disabled={page === 1}
-                            className="p-1.5 rounded-lg border border-border-muted bg-panel-2 text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            aria-label="Previous page"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
-                            </svg>
-                        </button>
-
-                        <span className="px-2 font-medium">
-                            Page {page} of {totalPages || 1}
-                        </span>
-
-                        <button
-                            type="button"
-                            onClick={() => handlePageChange(page + 1)}
-                            disabled={page === totalPages || totalPages === 0}
-                            className="p-1.5 rounded-lg border border-border-muted bg-panel-2 text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            aria-label="Next page"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
+                <PaginationBar
+                    variant="admin"
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                    totalItems={totalStocks}
+                    pageSize={limit}
+                    itemCount={stocks.length}
+                    itemLabel="instruments"
+                    className="bg-card"
+                />
             </section>
 
             {/* Add / Edit Instrument Modal */}

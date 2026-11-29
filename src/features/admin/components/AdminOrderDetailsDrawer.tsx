@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useCopyToClipboard } from "@/hooks";
-import { DrawerShell, ModalCloseButton } from "@/components/ui";
+import { DrawerShell, ModalCloseButton, StatusBadge } from "@/components/ui";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatDateTimeINR, formatINR } from "@/utils";
 import { useAdminOrderDetailsQuery } from "../hooks/useAdminOrders";
@@ -122,30 +122,7 @@ export function AdminOrderDetailsDrawer({
                     <div className="space-y-2">
                         <div className="flex items-center justify-between p-3 rounded-lg bg-panel-2/50 border border-border-muted">
                             <span className="text-text-secondary font-medium">Execution Status</span>
-                            <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${
-                                    orderItem.status === "EXECUTED"
-                                        ? "bg-green/10 text-green border border-green/20"
-                                        : orderItem.status === "PENDING"
-                                        ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                                        : orderItem.status === "CANCELLED"
-                                        ? "bg-muted text-text-secondary border border-border-muted"
-                                        : "bg-red/10 text-red border border-red/20"
-                                }`}
-                            >
-                                <span
-                                    className={`w-1.5 h-1.5 rounded-full ${
-                                        orderItem.status === "EXECUTED"
-                                            ? "bg-green"
-                                            : orderItem.status === "PENDING"
-                                            ? "bg-amber-400 animate-pulse"
-                                            : orderItem.status === "CANCELLED"
-                                            ? "bg-text-secondary"
-                                            : "bg-red"
-                                    }`}
-                                />
-                                {orderItem.status}
-                            </span>
+                            <StatusBadge status={orderItem.status} variant="admin" bordered />
                         </div>
 
                         {displayData.rejectionReason && (

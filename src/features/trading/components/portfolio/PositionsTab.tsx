@@ -1,5 +1,6 @@
 import { useState, useMemo, type FC } from "react";
 import { APP_ROUTES } from "@/constants/routes";
+import { Spinner, SummaryStatCard } from "@/components/ui";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useSquareOffPositionMutation } from "../../hooks/useTrading";
 import type { PortfolioPositionsSummary } from "../../hooks/usePortfolioLiveData";
@@ -156,18 +157,13 @@ export const PositionsTab: FC<PositionsTabProps> = ({
         <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 py-4 border-b border-dash-border shrink-0">
                 {summaryMetrics.map((metric) => (
-                    <div key={metric.label} className="p-3 bg-dash-panel-2 border border-dash-border rounded-lg">
-                        <span className="text-[11px] text-dash-text-muted block">
-                            {metric.label}
-                        </span>
-                        <span
-                            className={`text-sm md:text-base font-bold font-mono mt-1 block ${
-                                metric.value >= 0 ? "text-[#22c55e]" : "text-[#ef4444]"
-                            }`}
-                        >
-                            {formatSignedINR(metric.value)}
-                        </span>
-                    </div>
+                    <SummaryStatCard
+                        key={metric.label}
+                        variant="dash-tile"
+                        label={metric.label}
+                        value={formatSignedINR(metric.value)}
+                        valueClassName={metric.value >= 0 ? "text-[#22c55e]" : "text-[#ef4444]"}
+                    />
                 ))}
             </div>
 
@@ -186,7 +182,7 @@ export const PositionsTab: FC<PositionsTabProps> = ({
             <div className="flex-1 overflow-auto custom-scrollbar mt-3">
                 {isLoading ? (
                     <div className="h-full flex flex-col items-center justify-center text-dash-text-muted gap-2">
-                        <div className="w-6 h-6 border-2 border-primary-green/20 border-t-primary-green rounded-full animate-spin" />
+                        <Spinner variant="ring" size="lg" />
                         <span className="text-xs">Loading positions...</span>
                     </div>
                 ) : filteredPositions.length === 0 ? (

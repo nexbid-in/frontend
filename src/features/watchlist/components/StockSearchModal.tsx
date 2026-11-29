@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useDebouncedValue } from "@/hooks";
-import { ModalCloseButton, ModalShell } from "@/components/ui";
+import { ModalCloseButton, ModalShell, SearchInput, Spinner } from "@/components/ui";
 import { useInfiniteStockSearchQuery } from "../hooks/useWatchlist";
 import type { StockItemDTO } from "../types";
 import { formatStockDisplayName } from "../utils/stockPriceHelper";
@@ -145,40 +145,15 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
             panelClassName="bg-dash-panel border border-dash-border rounded-2xl shadow-2xl max-w-2xl h-[580px] max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
         >
                 <div className="h-14 px-4 border-b border-dash-border bg-dash-panel-2/40 flex items-center gap-3 shrink-0">
-                    <svg
-                        className="w-5 h-5 text-dash-text-muted shrink-0"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        strokeWidth="2"
-                    >
-                        <circle cx="11" cy="11" r="8" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.3-4.3" />
-                    </svg>
-
-                    <input
+                    <SearchInput
                         ref={inputRef}
-                        type="text"
+                        variant="ghost"
                         value={inputValue}
-                        onChange={(e) => setInputValue(e.target.value)}
+                        onChange={setInputValue}
+                        onClear={handleClear}
                         placeholder="Search stock or index"
-                        className="w-full bg-transparent text-sm md:text-base text-dash-text placeholder:text-dash-text-muted/60 focus:outline-none font-medium"
+                        containerClassName="flex-1 min-w-0"
                     />
-
-                    {inputValue.length > 0 && (
-                        <button
-                            type="button"
-                            onClick={handleClear}
-                            className="p-1 rounded-md text-dash-text-muted hover:text-dash-text hover:bg-dash-card transition-colors cursor-pointer shrink-0"
-                            title="Clear search"
-                            aria-label="Clear search"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                <line x1="18" y1="6" x2="6" y2="18" />
-                                <line x1="6" y1="6" x2="18" y2="18" />
-                            </svg>
-                        </button>
-                    )}
 
                     <ModalCloseButton
                         onClick={onClose}
@@ -233,7 +208,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                 >
                     {isLoading || (isFetching && allStocks.length === 0) ? (
                         <div className="h-full min-h-[340px] flex flex-col items-center justify-center text-center space-y-3 animate-in fade-in duration-150">
-                            <div className="w-7 h-7 rounded-full border-2 border-primary-green/20 border-t-primary-green animate-spin" />
+                            <Spinner variant="ring" size="xl" />
                             <span className="text-xs text-dash-text-muted font-medium">Loading instruments...</span>
                         </div>
                     ) : allStocks.length === 0 ? (
@@ -290,10 +265,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                                                     aria-label={`Remove ${stock.symbol} from watchlist`}
                                                 >
                                                     {isItemProcessing ? (
-                                                        <svg className="w-4 h-4 animate-spin text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                                        </svg>
+                                                        <Spinner size="md" className="text-primary-green" />
                                                     ) : (
                                                         <svg
                                                             className="w-4 h-4"
@@ -318,10 +290,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                                                     aria-label={`Add ${stock.symbol} to watchlist`}
                                                 >
                                                     {isItemProcessing ? (
-                                                        <svg className="w-4 h-4 animate-spin text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                                        </svg>
+                                                        <Spinner size="md" className="text-primary-green" />
                                                     ) : (
                                                         <svg
                                                             className="w-4 h-4"
@@ -345,10 +314,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
 
                             {isFetchingNextPage && (
                                 <div className="py-3 flex items-center justify-center gap-2 text-xs text-dash-text-muted select-none">
-                                    <svg className="w-4 h-4 animate-spin text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                    </svg>
+                                    <Spinner size="md" className="text-primary-green" />
                                     <span>Loading more instruments...</span>
                                 </div>
                             )}

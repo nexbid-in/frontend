@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Spinner } from "@/components/ui";
 import { validateDateRange } from "../../utils/pnlFormatters";
 import { DateRangePicker } from "./DateRangePicker";
 import { FilterSelect, type FilterSelectOption } from "./FilterSelect";
@@ -153,10 +154,7 @@ export function ReportFilterBar<TSecondary extends string>({
                         aria-label={submitTitle}
                     >
                         {isLoading ? (
-                            <svg className="w-4 h-4 animate-spin text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                            </svg>
+                            <Spinner size="md" className="text-white" />
                         ) : (
                             <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />

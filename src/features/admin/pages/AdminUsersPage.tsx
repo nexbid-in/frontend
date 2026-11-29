@@ -2,7 +2,14 @@ import { useState } from "react";
 import { useDebouncedValue } from "@/hooks";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService, type AdminUserListItemDTO } from "../services/adminService";
-import { ConfirmModal, UserAvatar } from "@/components/ui";
+import {
+    ConfirmModal,
+    PaginationBar,
+    SearchInput,
+    Spinner,
+    StatusBadge,
+    UserAvatar,
+} from "@/components/ui";
 import { QUERY_KEYS } from "@/constants/queryKeys";
 import { formatShortDate } from "@/utils";
 
@@ -74,17 +81,14 @@ export function AdminUsersPage() {
 
 
     const getStatusBadge = (isBlocked: boolean) => {
-        if (isBlocked) {
-            return (
-                <span className="inline-flex justify-center items-center w-20 py-1 rounded-lg text-xs font-medium bg-red/10 text-red">
-                    Blocked
-                </span>
-            );
-        }
         return (
-            <span className="inline-flex justify-center items-center w-20 py-1 rounded-lg text-xs font-medium bg-green/10 text-green">
-                Active
-            </span>
+            <StatusBadge
+                status={isBlocked ? "BLOCKED" : "ACTIVE"}
+                label={isBlocked ? "Blocked" : "Active"}
+                variant="admin"
+                showDot={false}
+                className="justify-center w-20 py-1 rounded-lg text-xs font-medium"
+            />
         );
     };
 
@@ -135,21 +139,18 @@ export function AdminUsersPage() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                        <div className="sm:col-span-2 relative">
-                            <svg className="w-4 h-4 text-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => {
-                                    setSearchQuery(e.target.value);
-                                    setPage(1);
-                                }}
-                                placeholder="Search by name, email, or user ID..."
-                                className="w-full bg-panel-2 border border-border-muted rounded-lg pl-9 pr-3 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-green transition-colors"
-                            />
-                        </div>
+                        <SearchInput
+                            variant="admin"
+                            inputSize="md"
+                            value={searchQuery}
+                            onChange={(value) => {
+                                setSearchQuery(value);
+                                setPage(1);
+                            }}
+                            placeholder="Search by name, email, or user ID..."
+                            containerClassName="sm:col-span-2"
+                            className="focus:border-green"
+                        />
 
                         <div>
                             <select
@@ -171,7 +172,7 @@ export function AdminUsersPage() {
                 <div className="overflow-x-auto min-h-[300px] relative">
                     {loading && (
                         <div className="absolute inset-0 z-10 flex items-center justify-center bg-card/60 transition-all duration-200">
-                            <div className="w-6 h-6 border-2 border-primary-green/20 border-t-primary-green rounded-full animate-spin"></div>
+                            <Spinner variant="ring" size="lg" />
                         </div>
                     )}
 
@@ -240,34 +241,16 @@ export function AdminUsersPage() {
                     )}
                 </div>
 
-                <div className="p-4 border-t border-border-muted flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-secondary">
-                    <div>
-                        Showing <span className="font-medium text-text-primary">{(page - 1) * limit + (users.length > 0 ? 1 : 0)}</span> to{" "}
-                        <span className="font-medium text-text-primary">{Math.min(page * limit, totalUsers)}</span> of{" "}
-                        <span className="font-medium text-text-primary">{totalUsers}</span> users
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            onClick={() => setPage(p => Math.max(1, p - 1))}
-                            disabled={page === 1}
-                            className="p-1.5 rounded-lg border border-border-muted bg-panel-2 text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
-                        </button>
-                        
-                        <span className="px-2 font-medium">Page {page} of {totalPages || 1}</span>
-
-                        <button
-                            type="button"
-                            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                            disabled={page === totalPages || totalPages === 0}
-                            className="p-1.5 rounded-lg border border-border-muted bg-panel-2 text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
-                        </button>
-                    </div>
-                </div>
+                <PaginationBar
+                    variant="admin"
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                    totalItems={totalUsers}
+                    pageSize={limit}
+                    itemCount={users.length}
+                    itemLabel="users"
+                />
             </section>
 
             <ConfirmModal

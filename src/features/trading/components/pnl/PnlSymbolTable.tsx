@@ -1,4 +1,5 @@
 import { useState, useMemo, type FC } from "react";
+import { PaginationBar, SearchInput, SkeletonTable } from "@/components/ui";
 import type { PnlSymbolSummary } from "../../types";
 import { formatCurrencyINR } from "../../utils/pnlFormatters";
 
@@ -45,17 +46,7 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
     }, [filteredList, currentPage]);
 
     if (isLoading) {
-        return (
-            <div className="bg-dash-panel border border-dash-border rounded-lg p-5 animate-pulse space-y-4">
-                <div className="h-9 bg-dash-panel-2 rounded w-60" />
-                <div className="h-10 bg-dash-panel-2 rounded w-full" />
-                <div className="space-y-2">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                        <div key={i} className="h-12 bg-dash-panel-2 rounded w-full" />
-                    ))}
-                </div>
-            </div>
-        );
+        return <SkeletonTable rows={5} />;
     }
 
     const startRow = totalCount === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
@@ -66,27 +57,18 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
             {/* Top Toolbar: Search on left, Manage Tags & Download on right */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-dash-border">
                 {/* Search */}
-                <div className="relative w-full sm:w-64">
-                    <input
-                        type="text"
-                        placeholder="Search"
-                        value={searchQuery}
-                        onChange={(e) => {
-                            setSearchQuery(e.target.value);
-                            setCurrentPage(1);
-                        }}
-                        className="w-full bg-dash-panel-2 border border-dash-border hover:border-dash-border-hover focus:border-primary-green rounded px-3 pl-8 py-2 text-xs text-dash-text placeholder-dash-text-muted focus:outline-none transition-colors"
-                    />
-                    <svg
-                        className="w-3.5 h-3.5 text-dash-text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <circle cx="11" cy="11" r="8" strokeWidth="2" />
-                        <path d="m21 21-4.3-4.3" strokeWidth="2" strokeLinecap="round" />
-                    </svg>
-                </div>
+                <SearchInput
+                    variant="dash"
+                    inputSize="md"
+                    value={searchQuery}
+                    onChange={(value) => {
+                        setSearchQuery(value);
+                        setCurrentPage(1);
+                    }}
+                    placeholder="Search"
+                    containerClassName="w-full sm:w-64"
+                    className="rounded hover:border-dash-border-hover"
+                />
 
                 {/* Right Actions */}
                 <div className="flex items-center gap-4 text-xs font-medium text-dash-text">
@@ -221,55 +203,20 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
                 </div>
             )}
 
-            {/* Table Footer: Rows Counter on left, Pagination on right (Screenshot 3) */}
             {totalCount > 0 && (
-                <div className="p-4 sm:p-5 border-t border-dash-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-dash-text-muted select-none">
-                    <span>
-                        Showing page {currentPage} (rows {startRow} - {endRow} out of {totalCount})
-                    </span>
-
-                    {/* Pagination Buttons */}
-                    <div className="flex items-center gap-1 self-center sm:self-auto">
-                        <button
-                            type="button"
-                            disabled={currentPage <= 1}
-                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                            className="w-8 h-8 rounded border border-dash-border flex items-center justify-center hover:bg-dash-panel-2 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors text-dash-text"
-                            aria-label="Previous page"
-                        >
-                            ‹
-                        </button>
-
-                        {Array.from({ length: totalPages }).map((_, i) => {
-                            const pageNum = i + 1;
-                            const isActive = pageNum === currentPage;
-                            return (
-                                <button
-                                    key={pageNum}
-                                    type="button"
-                                    onClick={() => setCurrentPage(pageNum)}
-                                    className={`w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
-                                        isActive
-                                            ? "border-primary-green text-primary-green bg-primary-green/10"
-                                            : "border-dash-border text-dash-text hover:bg-dash-panel-2"
-                                    }`}
-                                >
-                                    {pageNum}
-                                </button>
-                            );
-                        })}
-
-                        <button
-                            type="button"
-                            disabled={currentPage >= totalPages}
-                            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                            className="w-8 h-8 rounded border border-dash-border flex items-center justify-center hover:bg-dash-panel-2 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors text-dash-text"
-                            aria-label="Next page"
-                        >
-                            ›
-                        </button>
-                    </div>
-                </div>
+                <PaginationBar
+                    variant="dash"
+                    mode="numbered"
+                    page={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    className="p-4 sm:p-5"
+                    summary={
+                        <span>
+                            Showing page {currentPage} (rows {startRow} - {endRow} out of {totalCount})
+                        </span>
+                    }
+                />
             )}
         </div>
     );

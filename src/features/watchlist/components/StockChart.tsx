@@ -5,6 +5,7 @@ import type { Bar } from "openalgo-charts";
 import { registeredIndicators } from "openalgo-charts";
 import "openalgo-charts/indicators";
 import "openalgo-charts/draw";
+import { Spinner } from "@/components/ui";
 import { useAppSelector } from "@/store/hooks";
 import {
     NexbidOpenAlgoDataFeed,
@@ -1058,10 +1059,11 @@ export const StockChart: React.FC<StockChartProps> = ({
                     }`}
                 >
                     {isChartLoading && !chartError ? (
-                        <div className="relative w-10 h-10 flex items-center justify-center animate-in fade-in duration-150">
-                            <div className="w-10 h-10 rounded-full border-3 border-emerald-500/20" />
-                            <div className="absolute inset-0 w-10 h-10 rounded-full border-3 border-transparent border-t-emerald-500 animate-spin" />
-                        </div>
+                        <Spinner
+                            variant="ring"
+                            size="xl"
+                            className="w-10 h-10 border-3 border-emerald-500/20 border-t-emerald-500 animate-in fade-in duration-150"
+                        />
                     ) : (
                         <div
                             className={`flex flex-col items-center justify-center p-6 rounded-2xl border shadow-2xl max-w-sm w-full mx-4 text-center ${
@@ -1099,10 +1101,7 @@ export const StockChart: React.FC<StockChartProps> = ({
                             >
                                 {isRetrying ? (
                                     <>
-                                        <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                        </svg>
+                                        <Spinner size="sm" />
                                         <span>Retrying...</span>
                                     </>
                                 ) : (
@@ -1179,10 +1178,7 @@ export const StockChart: React.FC<StockChartProps> = ({
                             >
                                 {isRetrying ? (
                                     <>
-                                        <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                        </svg>
+                                        <Spinner size="sm" />
                                         <span>Checking...</span>
                                     </>
                                 ) : (

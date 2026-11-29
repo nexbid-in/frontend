@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import { Link } from "react-router-dom";
+import { RefreshButton, SearchInput } from "@/components/ui";
 import { APP_ROUTES } from "@/constants/routes";
 import type { PortfolioMainTab } from "../../types";
 import { PortfolioFilterPill } from "./PortfolioFilterPill";
@@ -64,54 +65,27 @@ export const PortfolioHeader: FC<PortfolioHeaderProps> = ({
             </div>
 
             <div className="flex items-center gap-3">
-                <div className="relative">
-                    <input
-                        type="text"
-                        placeholder={
-                            mainTab === "POSITIONS"
-                                ? "Search position..."
-                                : "Search holdings..."
-                        }
-                        value={searchQuery}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        className="w-48 sm:w-60 bg-dash-panel-2 border border-dash-border rounded-md pl-8 pr-3 py-1.5 text-xs text-dash-text placeholder-dash-text-muted focus:outline-none focus:border-primary-green transition-colors"
-                    />
-                    <svg
-                        className="w-3.5 h-3.5 text-dash-text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        strokeWidth="2"
-                    >
-                        <circle cx="11" cy="11" r="8" />
-                        <path d="m21 21-4.3-4.3" />
-                    </svg>
-                </div>
+                <SearchInput
+                    variant="dash"
+                    inputSize="sm"
+                    value={searchQuery}
+                    onChange={onSearchChange}
+                    placeholder={
+                        mainTab === "POSITIONS"
+                            ? "Search position..."
+                            : "Search holdings..."
+                    }
+                    containerClassName="w-48 sm:w-60"
+                />
 
-                <button
-                    type="button"
+                <RefreshButton
+                    variant="dash"
+                    isRefreshing={isFetching}
                     onClick={onRefresh}
-                    disabled={isFetching}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dash-border text-xs text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer disabled:opacity-50"
+                    label="Refresh"
+                    hideLabelOnMobile
                     title="Refresh portfolio"
-                >
-                    <svg
-                        className={`w-3.5 h-3.5 ${
-                            isFetching ? "animate-spin text-primary-green" : ""
-                        }`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        strokeWidth="2"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
-                        />
-                    </svg>
-                    <span className="hidden sm:inline">Refresh</span>
-                </button>
+                />
             </div>
         </div>
     );

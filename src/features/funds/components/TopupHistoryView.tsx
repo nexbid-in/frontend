@@ -1,4 +1,11 @@
 import React, { useState } from "react";
+import {
+    PaginationBar,
+    RefreshButton,
+    SearchInput,
+    SkeletonRows,
+    Spinner,
+} from "@/components/ui";
 import { useCopyToClipboard } from "@/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { fundsService } from "../services/fundsService";
@@ -140,79 +147,35 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) =
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <form onSubmit={handleSearchSubmit} className="relative flex items-center min-w-[280px] sm:w-80">
-                        <input
-                            type="text"
+                    <form onSubmit={handleSearchSubmit} className="min-w-[280px] sm:w-80">
+                        <SearchInput
+                            variant="dash"
+                            inputSize="sm"
                             value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
+                            onChange={setSearchInput}
+                            onClear={handleClearSearch}
                             placeholder="Search by Order ID or Payment ID..."
-                            className="w-full bg-dash-card border border-dash-border rounded-md pl-8 pr-8 py-1.5 text-xs text-dash-text focus:outline-none focus:border-primary-green transition-colors font-sans"
+                            className="bg-dash-card font-sans"
                         />
-                        <svg
-                            className="w-3.5 h-3.5 text-dash-text-muted absolute left-2.5 pointer-events-none"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                        >
-                            <circle cx="11" cy="11" r="8" />
-                            <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.3-4.3" />
-                        </svg>
-                        {searchInput && (
-                            <button
-                                type="button"
-                                onClick={handleClearSearch}
-                                className="absolute right-2 text-dash-text-muted hover:text-dash-text cursor-pointer outline-none focus:outline-none"
-                                aria-label="Clear search"
-                            >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                    <line x1="18" y1="6" x2="6" y2="18" />
-                                    <line x1="6" y1="6" x2="18" y2="18" />
-                                </svg>
-                            </button>
-                        )}
                     </form>
 
-                    <button
-                        type="button"
+                    <RefreshButton
+                        variant="dash"
+                        compact
+                        isRefreshing={isFetching}
                         onClick={handleRefresh}
-                        disabled={isFetching}
-                        className="p-1.5 rounded-md text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer disabled:opacity-50 border border-dash-border bg-dash-card outline-none focus:outline-none"
                         title="Refresh Top-up Orders"
-                    >
-                        <svg
-                            className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-primary-green" : ""}`}
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
-                            />
-                        </svg>
-                    </button>
+                    />
                 </div>
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                 {isLoading ? (
-                    <div className="space-y-3 py-4">
-                        {[1, 2, 3, 4, 5].map((i) => (
-                            <div
-                                key={i}
-                                className="h-12 rounded bg-dash-panel-2/60 border border-dash-border/40 animate-pulse flex items-center px-4 justify-between"
-                            >
-                                <div className="h-3 w-28 bg-dash-border/60 rounded"></div>
-                                <div className="h-3 w-36 bg-dash-border/60 rounded"></div>
-                                <div className="h-3 w-20 bg-dash-border/60 rounded"></div>
-                                <div className="h-3 w-24 bg-dash-border/60 rounded"></div>
-                                <div className="h-3 w-16 bg-dash-border/60 rounded"></div>
-                            </div>
-                        ))}
-                    </div>
+                    <SkeletonRows
+                        rows={5}
+                        rowHeightClassName="h-12"
+                        columnWidths={["w-28", "w-36", "w-20", "w-24", "w-16"]}
+                    />
                 ) : error ? (
                     <div className="text-center py-12">
                         <svg
@@ -384,9 +347,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) =
                                                     </span>
                                                 ) : (
                                                     <span className="text-amber-400/90 font-medium flex items-center gap-1">
-                                                        <svg className="w-3 h-3 text-amber-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5" />
-                                                        </svg>
+                                                        <Spinner size="xs" className="text-amber-400" />
                                                         Awaiting verification
                                                     </span>
                                                 )}
@@ -400,45 +361,23 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) =
                 )}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-3.5 border-t border-dash-border bg-dash-panel-2/50 gap-3 shrink-0">
-                <span className="text-xs text-dash-text-muted">
-                    {pagination.totalOrders > 0
-                        ? `Showing ${startRecord}-${endRecord} of ${pagination.totalOrders} order(s)`
-                        : "0 top-up orders"}
-                </span>
-
-                <div className="flex items-center gap-2">
-                    {pagination.totalPages > 1 && (
-                        <div className="flex items-center gap-1.5 mr-2">
-                            <button
-                                type="button"
-                                disabled={currentPage <= 1 || isLoading}
-                                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                                className="p-1.5 rounded-lg border border-dash-border bg-dash-card text-dash-text-muted hover:text-dash-text disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                                aria-label="Previous page"
-                            >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
-                                </svg>
-                            </button>
-                            <span className="px-2 font-medium text-xs text-dash-text">
-                                Page {pagination.page} of {pagination.totalPages}
-                            </span>
-                            <button
-                                type="button"
-                                disabled={currentPage >= pagination.totalPages || isLoading}
-                                onClick={() => setCurrentPage((p) => Math.min(p + 1, pagination.totalPages))}
-                                className="p-1.5 rounded-lg border border-dash-border bg-dash-card text-dash-text-muted hover:text-dash-text disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                                aria-label="Next page"
-                            >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </button>
-                        </div>
-                    )}
-
-                    {onClose && (
+            <PaginationBar
+                variant="dash"
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                onPageChange={setCurrentPage}
+                isLoading={isLoading}
+                hideControlsOnSinglePage
+                className="bg-dash-panel-2/50"
+                summary={
+                    <span>
+                        {pagination.totalOrders > 0
+                            ? `Showing ${startRecord}-${endRecord} of ${pagination.totalOrders} order(s)`
+                            : "0 top-up orders"}
+                    </span>
+                }
+                rightAction={
+                    onClose ? (
                         <button
                             type="button"
                             onClick={onClose}
@@ -446,9 +385,9 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) =
                         >
                             Close
                         </button>
-                    )}
-                </div>
-            </div>
+                    ) : undefined
+                }
+            />
         </div>
     );
 };

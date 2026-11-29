@@ -1,5 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { useDebouncedValue } from "@/hooks";
+import {
+    PaginationBar,
+    RefreshButton,
+    SearchInput,
+    SideBadge,
+    Spinner,
+    StatusBadge,
+} from "@/components/ui";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Toast } from "@/components/ui/Toast";
 import { formatINR, formatSplitDateTime } from "@/utils";
@@ -169,30 +177,17 @@ export function AdminOrdersPage() {
                         </div>
 
                         <div className="flex items-center gap-2 self-start sm:self-auto">
-                            <button
-                                type="button"
+                            <RefreshButton
+                                variant="admin"
+                                isRefreshing={isOrdersFetching}
                                 onClick={() => {
                                     refetchOrders();
                                     refetchMetrics();
                                 }}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-muted bg-panel-2 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                                disabled={false}
+                                label="Refresh"
                                 title="Refresh order feed"
-                            >
-                                <svg
-                                    className={`w-3.5 h-3.5 ${isOrdersFetching ? "animate-spin text-primary-green" : ""}`}
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                                    />
-                                </svg>
-                                <span>Refresh</span>
-                            </button>
+                            />
 
                             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-2 border border-border-muted text-xs text-text-secondary font-medium">
                                 <strong className="font-semibold text-text-primary">{totalOrders}</strong> Total Orders
@@ -203,34 +198,14 @@ export function AdminOrdersPage() {
                     {/* Filter Inputs Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 pt-1">
                         {/* Search Input */}
-                        <div className="lg:col-span-4 relative">
-                            <svg
-                                className="w-4 h-4 text-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => handleSearchChange(e.target.value)}
-                                placeholder="Search order ID, symbol, user ID..."
-                                className="w-full bg-panel-2 border border-border-muted rounded-lg pl-9 pr-3 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-primary-green transition-colors"
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    onClick={() => handleSearchChange("")}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary p-0.5 cursor-pointer"
-                                >
-                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </button>
-                            )}
-                        </div>
+                        <SearchInput
+                            variant="admin"
+                            inputSize="md"
+                            value={searchQuery}
+                            onChange={handleSearchChange}
+                            placeholder="Search order ID, symbol, user ID..."
+                            containerClassName="lg:col-span-4"
+                        />
 
                         {/* Status Filter */}
                         <div className="lg:col-span-2">
@@ -347,7 +322,7 @@ export function AdminOrdersPage() {
                     {isOrdersLoading && !ordersData && (
                         <div className="absolute inset-0 z-20 flex items-center justify-center bg-card/60 backdrop-blur-xs transition-all duration-200">
                             <div className="flex flex-col items-center gap-2">
-                                <div className="w-7 h-7 border-2 border-primary-green/20 border-t-primary-green rounded-full animate-spin" />
+                                <Spinner variant="ring" size="xl" />
                                 <span className="text-xs text-text-secondary font-medium">Loading orders...</span>
                             </div>
                         </div>
@@ -407,8 +382,6 @@ export function AdminOrdersPage() {
                                         includeYear: true,
                                     });
                                     const isPending = order.status === "PENDING";
-                                    const isExecuted = order.status === "EXECUTED";
-                                    const isCancelled = order.status === "CANCELLED";
                                     const isRejected = order.status === "REJECTED";
 
                                     return (
@@ -457,15 +430,7 @@ export function AdminOrdersPage() {
                                             {/* Type / Side */}
                                             <td className="py-3 px-4">
                                                 <div className="flex items-center gap-1.5">
-                                                    <span
-                                                        className={`px-1.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
-                                                            order.side === "BUY"
-                                                                ? "bg-green/10 text-green"
-                                                                : "bg-red/10 text-red"
-                                                        }`}
-                                                    >
-                                                        {order.side}
-                                                    </span>
+                                                    <SideBadge side={order.side} variant="admin" />
                                                     <span className="text-[11px] font-medium text-text-secondary">
                                                         {order.orderType}
                                                     </span>
@@ -496,30 +461,7 @@ export function AdminOrdersPage() {
 
                                             {/* Status Badge */}
                                             <td className="py-3 px-4">
-                                                <span
-                                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                                                        isExecuted
-                                                            ? "bg-green/10 text-green"
-                                                            : isPending
-                                                            ? "bg-amber-500/10 text-amber-400"
-                                                            : isCancelled
-                                                            ? "bg-muted text-text-secondary"
-                                                            : "bg-red/10 text-red"
-                                                    }`}
-                                                >
-                                                    <span
-                                                        className={`w-1.5 h-1.5 rounded-full ${
-                                                            isExecuted
-                                                                ? "bg-green"
-                                                                : isPending
-                                                                ? "bg-amber-400 animate-pulse"
-                                                                : isCancelled
-                                                                ? "bg-text-secondary"
-                                                                : "bg-red"
-                                                        }`}
-                                                    />
-                                                    {order.status}
-                                                </span>
+                                                <StatusBadge status={order.status} variant="admin" />
                                                 {isRejected && order.rejectionReason && (
                                                     <p className="text-[10px] text-red/80 truncate max-w-[120px] mt-0.5" title={order.rejectionReason}>
                                                         {order.rejectionReason}
@@ -560,40 +502,16 @@ export function AdminOrdersPage() {
                 </div>
 
                 {/* Pagination Controls */}
-                <div className="p-4 border-t border-border-muted flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-secondary">
-                    <div>
-                        Showing <span className="font-semibold text-text-primary">{(page - 1) * limit + (orders.length > 0 ? 1 : 0)}</span> to{" "}
-                        <span className="font-semibold text-text-primary">{Math.min(page * limit, totalOrders)}</span> of{" "}
-                        <span className="font-semibold text-text-primary">{totalOrders}</span> orders
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            onClick={() => handlePageChange(page - 1)}
-                            disabled={page === 1}
-                            className="p-1.5 rounded-lg border border-border-muted bg-panel-2 text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            aria-label="Previous page"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
-                            </svg>
-                        </button>
-
-                        <span className="px-2 font-medium">Page {page} of {totalPages || 1}</span>
-
-                        <button
-                            type="button"
-                            onClick={() => handlePageChange(page + 1)}
-                            disabled={page === totalPages || totalPages === 0}
-                            className="p-1.5 rounded-lg border border-border-muted bg-panel-2 text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            aria-label="Next page"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
+                <PaginationBar
+                    variant="admin"
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                    totalItems={totalOrders}
+                    pageSize={limit}
+                    itemCount={orders.length}
+                    itemLabel="orders"
+                />
             </section>
 
             {/* Diagnostics Inspection Slide-over Drawer */}
