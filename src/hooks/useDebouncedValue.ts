@@ -4,6 +4,10 @@ interface UseDebouncedValueOptions {
     flushEmptyString?: boolean;
 }
 
+/**
+ * Debounces a rapidly changing value and optionally returns empty strings immediately
+ * so clearing a search input triggers an instant query reset.
+ */
 export function useDebouncedValue<T>(
     value: T,
     delayMs: number = 300,

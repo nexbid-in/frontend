@@ -102,6 +102,7 @@ export function useRazorpayTopup({
                 },
                 modal: {
                     ondismiss: async () => {
+                        // Read stepRef instead of React state so Razorpay's closure sees live verification progress
                         if (
                             hasSucceededRef.current ||
                             stepRef.current === "verifying" ||
@@ -167,6 +168,7 @@ export function useRazorpayTopup({
                         if (verification.success) {
                             updateStep("success");
                             clearSuccessTimer();
+                            // Brief pause lets the user see the success state before closing the modal
                             successTimerRef.current = setTimeout(() => {
                                 successTimerRef.current = null;
                                 onPaymentSuccess(verification.virtualAmountAdded, verification.balance);

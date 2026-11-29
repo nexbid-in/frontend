@@ -192,6 +192,9 @@ export interface FyPresetRange {
     label: string;
 }
 
+/**
+ * Computes Indian Financial Year (Apr 1 – Mar 31) and rolling preset date ranges.
+ */
 export function getIndianFinancialYearPresets(now: Date = new Date()): {
     currentFy: FyPresetRange;
     previousFy: FyPresetRange;
@@ -201,6 +204,7 @@ export function getIndianFinancialYearPresets(now: Date = new Date()): {
     const year = now.getFullYear();
     const month = now.getMonth();
 
+    // Indian FY begins in April (month index 3); Jan–Mar belong to the FY started the prior year
     const currentFyStartYear = month >= 3 ? year : year - 1;
     const currentFyEndYear = currentFyStartYear + 1;
 

@@ -8,12 +8,16 @@ import { setCredentials } from "../store/authSlice";
 
 type AuthenticatedUser = Parameters<typeof setCredentials>[0]["user"];
 
+/**
+ * Centralizes post-authentication session setup and suspended-account redirects.
+ */
 export function useAuthSession() {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
 
     const completeAuthSession = useCallback(
         (user: AuthenticatedUser, redirectTo: string = APP_ROUTES.USER.DASHBOARD) => {
+            // Clear any cached queries from a prior session before storing new credentials
             queryClient.clear();
             dispatch(setCredentials({ user }));
             navigate(redirectTo);

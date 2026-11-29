@@ -74,6 +74,7 @@ const OrderPlacementForm: React.FC<OrderPlacementFormProps> = ({
     );
     const [manualAmo, setManualAmo] = useState<boolean>(false);
 
+    // When market hours are enforced, AMO follows exchange status rather than the manual toggle
     const isAmo = isEnforcingHours ? isMarketClosed : manualAmo;
     const qtyInputRef = useRef<HTMLInputElement>(null);
 

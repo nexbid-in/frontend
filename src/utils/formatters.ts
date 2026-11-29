@@ -10,6 +10,9 @@ export function formatINR(val: number | null | undefined): string {
     return INR_DECIMAL_FORMATTER.format(val);
 }
 
+/**
+ * Formats a number in compact Indian units (`k`, `L`, `Cr`) with 2 decimals.
+ */
 export function formatCompactINRMetric(
     val: number | null | undefined,
     showPlusSign: boolean = false

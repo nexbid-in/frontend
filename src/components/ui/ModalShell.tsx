@@ -17,6 +17,9 @@ export interface ModalShellProps {
     panelClassName?: string;
 }
 
+/**
+ * Accessible modal wrapper handling backdrop clicks, Escape stack closing, and body scroll locking.
+ */
 export function ModalShell({
     isOpen,
     onClose,

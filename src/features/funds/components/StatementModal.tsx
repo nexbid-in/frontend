@@ -269,6 +269,7 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                     </div>
                 )}
 
+                {/* Keep mounted with CSS hidden to preserve tab filter state; query is gated via enabled */}
                 <div className={`flex flex-col flex-1 overflow-hidden ${activeTab === "topup_history" ? "flex" : "hidden"}`}>
                     <TopupHistoryView
                         onClose={onClose}

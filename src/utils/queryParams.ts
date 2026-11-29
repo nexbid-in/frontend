@@ -4,6 +4,10 @@ export interface BuildQueryParamsOptions {
     filterSentinelKeys?: readonly string[];
 }
 
+/**
+ * Builds a clean API query object by omitting empty/nullish values,
+ * trimming strings, and optionally stripping `"ALL"` filter sentinels.
+ */
 export function buildQueryParams(
     raw: Record<string, QueryParamPrimitive | null | undefined>,
     options?: BuildQueryParamsOptions

@@ -5,6 +5,7 @@ import { queryClient } from '@/config/queryClient';
 import { registerApiAuthHandlers } from '@/config/apiClient';
 import { marketWebSocketService } from '@/features/watchlist';
 
+// Clear cached server state and close market streams whenever the auth session ends
 const listenerMiddleware = createListenerMiddleware();
 
 listenerMiddleware.startListening({

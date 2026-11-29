@@ -14,6 +14,10 @@ function formatFyersVolume(val: number): string {
 
 let hasAppliedGlobalPatches = false;
 
+/**
+ * Registers custom drawing tools and overrides OpenAlgo's volume formatter
+ * once per application lifecycle.
+ */
 export function applyOpenAlgoGlobalPatches(): void {
     if (hasAppliedGlobalPatches) return;
     hasAppliedGlobalPatches = true;

@@ -16,6 +16,9 @@ export interface DrawerShellProps {
     panelClassName?: string;
 }
 
+/**
+ * Slide-over drawer built on top of `ModalShell` with configurable left/right placement.
+ */
 export function DrawerShell({
     placement = "right",
     panelClassName = "max-w-xl bg-panel border-l border-border-muted h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200",

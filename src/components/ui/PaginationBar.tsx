@@ -16,6 +16,7 @@ export interface PaginationBarProps {
     itemCount?: number;
     itemLabel?: string;
     rightAction?: ReactNode;
+    /** Hides prev/next or numbered controls when `totalPages <= 1` */
     hideControlsOnSinglePage?: boolean;
     maxVisiblePages?: number;
     className?: string;

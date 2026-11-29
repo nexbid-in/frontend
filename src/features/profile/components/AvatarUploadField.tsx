@@ -38,6 +38,7 @@ export function AvatarUploadField({
             return;
         }
 
+        // Revoke only locally generated blob URLs; remote CDN URLs cannot be revoked
         if (previewUrl && previewUrl.startsWith("blob:")) {
             URL.revokeObjectURL(previewUrl);
         }
@@ -47,6 +48,7 @@ export function AvatarUploadField({
     };
 
     const handleRemove = () => {
+        // Revoke only locally generated blob URLs; remote CDN URLs cannot be revoked
         if (previewUrl && previewUrl.startsWith("blob:")) {
             URL.revokeObjectURL(previewUrl);
         }

@@ -10,6 +10,10 @@ interface ApiAuthHandlers {
 
 let authHandlers: ApiAuthHandlers = {};
 
+/**
+ * Registers Redux auth callbacks from the store layer to avoid a circular
+ * dependency between `apiClient` and `store` / `auth` feature modules.
+ */
 export function registerApiAuthHandlers(handlers: ApiAuthHandlers) {
     authHandlers = handlers;
 }
@@ -84,6 +88,7 @@ apiClient.interceptors.response.use(
                 return Promise.reject(new Error(message));
             }
 
+            // Queue concurrent 401 requests so only a single refresh call runs at a time
             if (isRefreshing) {
                 return new Promise((resolve, reject) => {
                     failedQueue.push({ resolve, reject });

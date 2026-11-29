@@ -11,6 +11,7 @@ export function useWatchlistQuery() {
         queryKey: QUERY_KEYS.watchlist.user(),
         queryFn: watchlistService.getWatchlist,
         staleTime: 1000 * 60 * 5,
+        // Live ticks stream via WebSocket; avoid redundant REST refetches on window focus
         refetchOnWindowFocus: false,
     });
 }

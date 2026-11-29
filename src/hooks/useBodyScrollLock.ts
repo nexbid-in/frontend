@@ -1,8 +1,12 @@
 import { useEffect } from "react";
 
+// Reference-counted lock so closing one stacked modal does not unlock scroll under another
 let activeLockCount = 0;
 let previousBodyOverflow: string | null = null;
 
+/**
+ * Locks `document.body` vertical scrolling while `locked` is true.
+ */
 export function useBodyScrollLock(locked: boolean): void {
     useEffect(() => {
         if (!locked || typeof document === "undefined") return;

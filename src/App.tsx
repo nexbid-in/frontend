@@ -7,6 +7,7 @@ function App() {
     const dispatch = useAppDispatch();
 
     useEffect(() => {
+        // Skip the /me bootstrap request when no session hint cookie is present
         const hasSession = document.cookie.includes("has_session=true");
         if (!hasSession) {
             dispatch(setAuthFailed());

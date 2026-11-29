@@ -3,6 +3,9 @@ import { forwardRef, type InputHTMLAttributes } from "react";
 export type SearchInputVariant = "dash" | "admin" | "ghost";
 export type SearchInputSize = "sm" | "md";
 
+/**
+ * Controlled search input with optional clear button and theme variants (`dash`, `admin`, `ghost`).
+ */
 export interface SearchInputProps
     extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "size"> {
     value: string;

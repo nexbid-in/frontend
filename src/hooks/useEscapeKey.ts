@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef } from "react";
 
+// Tracks nested overlays in LIFO order so Escape closes only the topmost active layer
 const activeEscapeStack: string[] = [];
 
+/**
+ * Listens for Escape key presses while `enabled` and invokes `onEscape`
+ * only when this overlay is the topmost entry on the active stack.
+ */
 export function useEscapeKey(enabled: boolean, onEscape: () => void): void {
     const id = useId();
     const onEscapeRef = useRef(onEscape);

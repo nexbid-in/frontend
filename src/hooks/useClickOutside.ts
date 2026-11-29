@@ -1,5 +1,9 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+/**
+ * Invokes `onOutsideClick` when a pointer press occurs outside `ref`.
+ * Stores the callback in a ref to avoid re-subscribing document listeners on re-renders.
+ */
 export function useClickOutside<T extends HTMLElement>(
     ref: RefObject<T | null>,
     enabled: boolean,
