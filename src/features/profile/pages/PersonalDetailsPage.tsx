@@ -38,6 +38,41 @@ function InfoTooltip({ text }: InfoTooltipProps) {
     );
 }
 
+interface ProfileDetailFieldProps {
+    label: string;
+    isLoading: boolean;
+    skeletonWidthClass?: string;
+    tooltip?: string;
+    children: React.ReactNode;
+}
+
+function ProfileDetailField({
+    label,
+    isLoading,
+    skeletonWidthClass = "w-28",
+    tooltip,
+    children,
+}: ProfileDetailFieldProps) {
+    return (
+        <div>
+            <div className="flex items-center gap-1.5 mb-1">
+                <p className="text-dash-text-muted">{label}</p>
+                {tooltip && <InfoTooltip text={tooltip} />}
+            </div>
+            {isLoading ? (
+                <div className={`h-5 ${skeletonWidthClass} bg-dash-panel-2 animate-pulse rounded`} />
+            ) : (
+                children
+            )}
+        </div>
+    );
+}
+
+const THEME_OPTIONS = [
+    { value: "light", label: "Light" },
+    { value: "dark", label: "Dark" },
+] as const;
+
 export function PersonalDetailsPage() {
     const dispatch = useAppDispatch();
     const queryClient = useQueryClient();
@@ -113,73 +148,55 @@ export function PersonalDetailsPage() {
 
             <section className="mb-10">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-6 gap-x-8 text-sm">
-                    <div>
-                        <p className="text-dash-text-muted mb-1">Client ID</p>
-                        {isLoading ? (
-                            <div className="h-5 w-28 bg-dash-panel-2 animate-pulse rounded" />
-                        ) : (
-                            <p className="font-medium text-dash-text">{clientId}</p>
-                        )}
-                    </div>
-                    <div>
-                        <p className="text-dash-text-muted mb-1">Email</p>
-                        {isLoading ? (
-                            <div className="h-5 w-36 bg-dash-panel-2 animate-pulse rounded" />
-                        ) : (
-                            <p className="font-medium text-dash-text">{userEmail}</p>
-                        )}
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-1.5 mb-1">
-                            <p className="text-dash-text-muted">Mobile number</p>
-                            {!isLoading && !hasMobile && (
-                                <InfoTooltip text="Use edit to add number" />
-                            )}
+                    <ProfileDetailField label="Client ID" isLoading={isLoading}>
+                        <p className="font-medium text-dash-text">{clientId}</p>
+                    </ProfileDetailField>
+
+                    <ProfileDetailField
+                        label="Email"
+                        isLoading={isLoading}
+                        skeletonWidthClass="w-36"
+                    >
+                        <p className="font-medium text-dash-text">{userEmail}</p>
+                    </ProfileDetailField>
+
+                    <ProfileDetailField
+                        label="Mobile number"
+                        isLoading={isLoading}
+                        tooltip={!isLoading && !hasMobile ? "Use edit to add number" : undefined}
+                    >
+                        <p className="font-medium text-dash-text">{userPhone}</p>
+                    </ProfileDetailField>
+
+                    <ProfileDetailField
+                        label="Password"
+                        isLoading={isLoading}
+                        skeletonWidthClass="w-24"
+                        tooltip={!isLoading && !hasPassword ? "Use forgot password to add password" : undefined}
+                    >
+                        <p className="font-medium text-dash-text">{getPasswordDisplay()}</p>
+                    </ProfileDetailField>
+
+                    <ProfileDetailField label="Member since" isLoading={isLoading}>
+                        <p className="font-medium text-dash-text">{memberSince}</p>
+                    </ProfileDetailField>
+
+                    <ProfileDetailField
+                        label="Google account"
+                        isLoading={isLoading}
+                        skeletonWidthClass="w-24"
+                    >
+                        <div className="flex items-center gap-1.5">
+                            <span
+                                className={`w-2 h-2 rounded-full ${
+                                    profile?.isGoogleLinked ? "bg-primary-green" : "bg-gray-500"
+                                }`}
+                            />
+                            <p className="font-medium text-dash-text">
+                                {profile?.isGoogleLinked ? "Linked" : "Not linked"}
+                            </p>
                         </div>
-                        {isLoading ? (
-                            <div className="h-5 w-28 bg-dash-panel-2 animate-pulse rounded" />
-                        ) : (
-                            <p className="font-medium text-dash-text">{userPhone}</p>
-                        )}
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-1.5 mb-1">
-                            <p className="text-dash-text-muted">Password</p>
-                            {!isLoading && !hasPassword && (
-                                <InfoTooltip text="Use forgot password to add password" />
-                            )}
-                        </div>
-                        {isLoading ? (
-                            <div className="h-5 w-24 bg-dash-panel-2 animate-pulse rounded" />
-                        ) : (
-                            <p className="font-medium text-dash-text">{getPasswordDisplay()}</p>
-                        )}
-                    </div>
-                    <div>
-                        <p className="text-dash-text-muted mb-1">Member since</p>
-                        {isLoading ? (
-                            <div className="h-5 w-28 bg-dash-panel-2 animate-pulse rounded" />
-                        ) : (
-                            <p className="font-medium text-dash-text">{memberSince}</p>
-                        )}
-                    </div>
-                    <div>
-                        <p className="text-dash-text-muted mb-1">Google account</p>
-                        {isLoading ? (
-                            <div className="h-5 w-24 bg-dash-panel-2 animate-pulse rounded" />
-                        ) : (
-                            <div className="flex items-center gap-1.5">
-                                <span
-                                    className={`w-2 h-2 rounded-full ${
-                                        profile?.isGoogleLinked ? "bg-primary-green" : "bg-gray-500"
-                                    }`}
-                                />
-                                <p className="font-medium text-dash-text">
-                                    {profile?.isGoogleLinked ? "Linked" : "Not linked"}
-                                </p>
-                            </div>
-                        )}
-                    </div>
+                    </ProfileDetailField>
                 </div>
             </section>
 
@@ -191,50 +208,36 @@ export function PersonalDetailsPage() {
                     <div className="flex items-center gap-8">
                         <label className="text-dash-text-muted text-sm pt-1 min-w-[80px]">Theme</label>
                         <div className="flex items-center space-x-6 text-sm">
-                            <label className="flex items-center space-x-2.5 cursor-pointer select-none group">
-                                <input
-                                    type="radio"
-                                    name="theme"
-                                    value="light"
-                                    checked={theme === "light"}
-                                    onChange={() => handleThemeChange("light")}
-                                    className="sr-only"
-                                />
-                                <div
-                                    className={`w-4 h-4 rounded-full border flex items-center justify-center transition-all ${
-                                        theme === "light"
-                                            ? "border-primary-green bg-dash-panel-2"
-                                            : "border-dash-border bg-dash-panel-2 group-hover:border-dash-text-muted"
-                                    }`}
-                                >
-                                    {theme === "light" && (
-                                        <div className="w-2 h-2 rounded-full bg-primary-green" />
-                                    )}
-                                </div>
-                                <span className="text-dash-text">Light</span>
-                            </label>
-                            <label className="flex items-center space-x-2.5 cursor-pointer select-none group">
-                                <input
-                                    type="radio"
-                                    name="theme"
-                                    value="dark"
-                                    checked={theme === "dark"}
-                                    onChange={() => handleThemeChange("dark")}
-                                    className="sr-only"
-                                />
-                                <div
-                                    className={`w-4 h-4 rounded-full border flex items-center justify-center transition-all ${
-                                        theme === "dark"
-                                            ? "border-primary-green bg-dash-panel-2"
-                                            : "border-dash-border bg-dash-panel-2 group-hover:border-dash-text-muted"
-                                    }`}
-                                >
-                                    {theme === "dark" && (
-                                        <div className="w-2 h-2 rounded-full bg-primary-green" />
-                                    )}
-                                </div>
-                                <span className="text-dash-text">Dark</span>
-                            </label>
+                            {THEME_OPTIONS.map((option) => {
+                                const isSelected = theme === option.value;
+                                return (
+                                    <label
+                                        key={option.value}
+                                        className="flex items-center space-x-2.5 cursor-pointer select-none group"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="theme"
+                                            value={option.value}
+                                            checked={isSelected}
+                                            onChange={() => handleThemeChange(option.value)}
+                                            className="sr-only"
+                                        />
+                                        <div
+                                            className={`w-4 h-4 rounded-full border flex items-center justify-center transition-all ${
+                                                isSelected
+                                                    ? "border-primary-green bg-dash-panel-2"
+                                                    : "border-dash-border bg-dash-panel-2 group-hover:border-dash-text-muted"
+                                            }`}
+                                        >
+                                            {isSelected && (
+                                                <div className="w-2 h-2 rounded-full bg-primary-green" />
+                                            )}
+                                        </div>
+                                        <span className="text-dash-text">{option.label}</span>
+                                    </label>
+                                );
+                            })}
                         </div>
                     </div>
 

@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ModalCloseButton, ModalShell, PasswordInput, Spinner } from "@/components/ui";
+import { PasswordRequirementsChecklist } from "./PasswordRequirementsChecklist";
 import { profileService, type ChangePasswordDTO } from "../services/profileService";
 import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
@@ -65,15 +66,7 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
 
     const newPasswordValue = watch("newPassword") || "";
 
-    const requirements = [
-        { label: "8 to 20 characters", valid: newPasswordValue.length >= 8 && newPasswordValue.length <= 20 },
-        { label: "At least one uppercase letter (A-Z)", valid: /[A-Z]/.test(newPasswordValue) },
-        { label: "At least one lowercase letter (a-z)", valid: /[a-z]/.test(newPasswordValue) },
-        { label: "At least one number (0-9)", valid: /[0-9]/.test(newPasswordValue) },
-        { label: "At least one special character (!@#$...)", valid: /[^A-Za-z0-9]/.test(newPasswordValue) },
-    ];
-
-    const handleClose = () => {
+    const resetFormState = useCallback(() => {
         reset({
             currentPassword: "",
             newPassword: "",
@@ -82,21 +75,18 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
         clearErrors();
         setApiError(null);
         setIsSubmitting(false);
+    }, [reset, clearErrors]);
+
+    const handleClose = () => {
+        resetFormState();
         onClose();
     };
 
     useEffect(() => {
         if (!isOpen) {
-            reset({
-                currentPassword: "",
-                newPassword: "",
-                confirmPassword: "",
-            });
-            clearErrors();
-            setApiError(null);
-            setIsSubmitting(false);
+            resetFormState();
         }
-    }, [isOpen, reset, clearErrors]);
+    }, [isOpen, resetFormState]);
 
     const onSubmit = async (data: ChangePasswordFormData) => {
         setIsSubmitting(true);
@@ -184,34 +174,7 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
                             error={errors.newPassword?.message}
                         />
 
-                        <div className="mt-2.5 p-3 rounded-lg bg-dash-panel-2 border border-dash-border/60 space-y-1.5">
-                            <p className="text-[11px] font-medium text-dash-text-muted">Password must contain:</p>
-                            <div className="grid grid-cols-1 gap-1 text-[11px]">
-                                {requirements.map((req, index) => (
-                                    <div
-                                        key={index}
-                                        className={`flex items-center gap-1.5 transition-colors ${
-                                            req.valid ? "text-primary-green" : "text-dash-text-muted"
-                                        }`}
-                                    >
-                                        <svg
-                                            className="w-3.5 h-3.5 shrink-0"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                        >
-                                            {req.valid ? (
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                            ) : (
-                                                <circle cx="12" cy="12" r="3" fill="currentColor" />
-                                            )}
-                                        </svg>
-                                        <span>{req.label}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                        <PasswordRequirementsChecklist password={newPasswordValue} />
                     </div>
 
                     <PasswordInput
