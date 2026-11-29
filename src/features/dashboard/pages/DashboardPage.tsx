@@ -142,26 +142,10 @@ export const DashboardPage: FC = () => {
         navigate(APP_ROUTES.USER.WATCHLIST);
     };
 
-    const handleOpenChart = (item: WatchlistItemDTO) => {
-        handleSelectStock(item);
-    };
-
-    const handleOpenOverview = (item: WatchlistItemDTO) => {
-        handleSelectStock(item);
-    };
-
-    const handleBuy = (item: WatchlistItemDTO) => {
+    const openOrderModal = (type: "BUY" | "SELL", item: WatchlistItemDTO) => {
         setOrderModal({
             isOpen: true,
-            type: "BUY",
-            item,
-        });
-    };
-
-    const handleSell = (item: WatchlistItemDTO) => {
-        setOrderModal({
-            isOpen: true,
-            type: "SELL",
+            type,
             item,
         });
     };
@@ -192,10 +176,10 @@ export const DashboardPage: FC = () => {
                 isLoading={isWatchlistLoading}
                 selectedStockId={selectedStockId}
                 onSelectStock={handleSelectStock}
-                onOpenChart={handleOpenChart}
-                onOpenOverview={handleOpenOverview}
-                onBuy={handleBuy}
-                onSell={handleSell}
+                onOpenChart={handleSelectStock}
+                onOpenOverview={handleSelectStock}
+                onBuy={(item) => openOrderModal("BUY", item)}
+                onSell={(item) => openOrderModal("SELL", item)}
                 onAddStock={handleAddStock}
                 onDeleteStock={handleDeleteStock}
                 isAdding={addMutation.isPending}
