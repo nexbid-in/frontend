@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { PnlSummary } from "../../types";
-import { formatCurrencyINR, formatZerodhaMetric } from "../../utils/pnlFormatters";
+import { formatCurrencyINR, formatCompactINRMetric } from "../../utils/pnlFormatters";
 
 interface PnlSummaryRowProps {
     summary?: PnlSummary;
@@ -50,7 +50,7 @@ export const PnlSummaryRow: FC<PnlSummaryRowProps> = ({
                         }`}
                         title={`Exact: ${formatCurrencyINR(grossRealized, true)}`}
                     >
-                        {formatZerodhaMetric(grossRealized, true)}
+                        {formatCompactINRMetric(grossRealized, true)}
                     </span>
                 </div>
 
@@ -63,7 +63,7 @@ export const PnlSummaryRow: FC<PnlSummaryRowProps> = ({
                             className="text-2xl sm:text-[28px] font-medium tracking-normal text-dash-text font-sans cursor-help"
                             title={`Exact: ${formatCurrencyINR(charges, false)}`}
                         >
-                            {formatZerodhaMetric(charges, false)}
+                            {formatCompactINRMetric(charges, false)}
                         </span>
                         <button
                             type="button"
@@ -91,7 +91,7 @@ export const PnlSummaryRow: FC<PnlSummaryRowProps> = ({
                         }`}
                         title={`Exact: ${formatCurrencyINR(netRealized, true)}`}
                     >
-                        {formatZerodhaMetric(netRealized, true)}
+                        {formatCompactINRMetric(netRealized, true)}
                     </span>
                 </div>
 
@@ -105,7 +105,7 @@ export const PnlSummaryRow: FC<PnlSummaryRowProps> = ({
                         }`}
                         title={`Exact: ${formatCurrencyINR(unrealized, true)}`}
                     >
-                        {formatZerodhaMetric(unrealized, true)}
+                        {formatCompactINRMetric(unrealized, true)}
                     </span>
                 </div>
             </div>

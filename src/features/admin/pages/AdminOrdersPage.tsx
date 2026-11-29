@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useDebouncedValue } from "@/hooks";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Toast } from "@/components/ui/Toast";
-import { formatINR } from "@/features/watchlist";
+import { formatINR, formatSplitDateTime } from "@/utils";
 import {
     useAdminOrdersQuery,
     useAdminOrderMetricsQuery,
@@ -141,28 +141,6 @@ export function AdminOrdersPage() {
                 message: err instanceof Error ? err.message : "An error occurred while cancelling the order.",
                 type: "error",
             });
-        }
-    };
-
-    // Formatters
-    const formatOrderDate = (dateStr: string) => {
-        try {
-            const date = new Date(dateStr);
-            return {
-                time: date.toLocaleTimeString("en-IN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
-                    hour12: true,
-                }),
-                date: date.toLocaleDateString("en-IN", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                }),
-            };
-        } catch {
-            return { time: "—", date: "—" };
         }
     };
 
@@ -424,7 +402,10 @@ export function AdminOrdersPage() {
                             </thead>
                             <tbody className="text-xs divide-y divide-border-muted/60">
                                 {orders.map((order) => {
-                                    const timeInfo = formatOrderDate(order.createdAt);
+                                    const timeInfo = formatSplitDateTime(order.createdAt, {
+                                        hour12: true,
+                                        includeYear: true,
+                                    });
                                     const isPending = order.status === "PENDING";
                                     const isExecuted = order.status === "EXECUTED";
                                     const isCancelled = order.status === "CANCELLED";

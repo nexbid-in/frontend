@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService, type AdminUserListItemDTO } from "../services/adminService";
 import { ConfirmModal, UserAvatar } from "@/components/ui";
 import { QUERY_KEYS } from "@/constants/queryKeys";
+import { formatShortDate } from "@/utils";
 
 export function AdminUsersPage() {
     const queryClient = useQueryClient();
@@ -87,12 +88,6 @@ export function AdminUsersPage() {
         );
     };
 
-    const formatDate = (dateValue: string | Date | null) => {
-        if (!dateValue) return "Never";
-        const date = new Date(dateValue);
-        return date.toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' });
-    };
-
     const formatLastActive = (dateValue: string | Date | null) => {
         if (!dateValue) return "Never";
         const date = new Date(dateValue);
@@ -112,7 +107,7 @@ export function AdminUsersPage() {
         if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
         if (diffWeeks <= 4) return `${diffWeeks} week${diffWeeks > 1 ? 's' : ''} ago`;
         
-        return formatDate(dateValue);
+        return formatShortDate(dateValue, "Never");
     };
 
     return (
@@ -223,7 +218,7 @@ export function AdminUsersPage() {
                                             </div>
                                         </td>
                                         <td className="py-3 px-5">{getStatusBadge(user.isBlocked)}</td>
-                                        <td className="py-3 px-5 text-xs text-text-secondary">{formatDate(user.createdAt)}</td>
+                                        <td className="py-3 px-5 text-xs text-text-secondary">{formatShortDate(user.createdAt, "Never")}</td>
                                         <td className="py-3 px-5 text-xs text-text-secondary">{formatLastActive(user.lastActiveAt)}</td>
                                         <td className="py-3 px-5 text-right">
                                             <button

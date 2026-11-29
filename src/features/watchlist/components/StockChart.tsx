@@ -54,13 +54,6 @@ export interface StockChartProps {
     onSell?: () => void;
 }
 
-function formatPrice(num: number): string {
-    return num.toLocaleString("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
-}
-
 /**
  * Uniform 2-decimal price formatter (0.00 format) for OpenAlgo price scales,
  * crosshairs, horizontal lines, and price badges (matching Fyers & TradingView).
@@ -1315,25 +1308,25 @@ export const StockChart: React.FC<StockChartProps> = ({
                         <div className="flex items-center gap-0.5">
                             <span className="text-[#787b86] text-[12px] font-sans font-medium">O</span>
                             <span className={openVal !== null ? valueColor : "text-[#787b86]"}>
-                                {openVal !== null ? formatPrice(openVal) : "—"}
+                                {openVal !== null ? formatINR(openVal) : "—"}
                             </span>
                         </div>
                         <div className="flex items-center gap-0.5">
                             <span className="text-[#787b86] text-[12px] font-sans font-medium">H</span>
                             <span className={highVal !== null ? valueColor : "text-[#787b86]"}>
-                                {highVal !== null ? formatPrice(highVal) : "—"}
+                                {highVal !== null ? formatINR(highVal) : "—"}
                             </span>
                         </div>
                         <div className="flex items-center gap-0.5">
                             <span className="text-[#787b86] text-[12px] font-sans font-medium">L</span>
                             <span className={lowVal !== null ? valueColor : "text-[#787b86]"}>
-                                {lowVal !== null ? formatPrice(lowVal) : "—"}
+                                {lowVal !== null ? formatINR(lowVal) : "—"}
                             </span>
                         </div>
                         <div className="flex items-center gap-0.5">
                             <span className="text-[#787b86] text-[12px] font-sans font-medium">C</span>
                             <span className={closeVal !== null ? valueColor : "text-[#787b86]"}>
-                                {closeVal !== null ? formatPrice(closeVal) : "—"}
+                                {closeVal !== null ? formatINR(closeVal) : "—"}
                             </span>
                         </div>
                         {diff !== null && diffPercent !== null && (

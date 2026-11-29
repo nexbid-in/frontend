@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useOrdersQuery, useCancelOrderMutation, useMarketStatusQuery } from "../hooks/useTrading";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { formatINR } from "@/features/watchlist";
+import { formatINR, formatSplitDateTime } from "@/utils";
 import { APP_ROUTES } from "@/constants/routes";
 import type { OrderResponseDTO, OrdersTabFilter } from "../types";
 
@@ -59,26 +59,6 @@ export const OrdersPage: React.FC = () => {
             setCancellingOrder(null);
         } catch {
             /* Handled in mutation hook */
-        }
-    };
-
-    const formatOrderTime = (dateStr: string) => {
-        try {
-            const date = new Date(dateStr);
-            return {
-                time: date.toLocaleTimeString("en-IN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
-                    hour12: false,
-                }),
-                date: date.toLocaleDateString("en-IN", {
-                    day: "2-digit",
-                    month: "short",
-                }),
-            };
-        } catch {
-            return { time: "—", date: "—" };
         }
     };
 
@@ -243,7 +223,10 @@ export const OrdersPage: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-dash-border">
                                 {filteredOrders.map((order) => {
-                                    const { time, date } = formatOrderTime(order.createdAt);
+                                    const { time, date } = formatSplitDateTime(order.createdAt, {
+                                        hour12: false,
+                                        includeYear: false,
+                                    });
                                     const isBuy = order.side === "BUY";
                                     const isPending = order.status === "PENDING";
                                     const isExecuted = order.status === "EXECUTED";

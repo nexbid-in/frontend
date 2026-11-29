@@ -3,6 +3,7 @@ import { ModalCloseButton, ModalShell } from "@/components/ui";
 import { useQuery } from "@tanstack/react-query";
 import { fundsService } from "../services/fundsService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
+import { formatCurrencyINR, formatDateTimeINR } from "@/utils";
 import type {
     WalletOverviewDTO,
     WalletTransactionType,
@@ -16,7 +17,6 @@ interface StatementModalProps {
     isOpen: boolean;
     onClose: () => void;
     overview?: WalletOverviewDTO | null;
-    formatINR: (num: number) => string;
     initialTab?: StatementModalTab;
 }
 
@@ -28,33 +28,10 @@ const FILTER_TYPES: { label: string; value: WalletTransactionType | "ALL" }[] = 
     { label: "Bonus", value: "BONUS" },
 ];
 
-const formatDate = (dateString: string) => {
-    try {
-        const d = new Date(dateString);
-        if (isNaN(d.getTime())) return dateString;
-        return (
-            d.toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-            }) +
-            ", " +
-            d.toLocaleTimeString("en-IN", {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-            })
-        );
-    } catch {
-        return dateString;
-    }
-};
-
 export const StatementModal: React.FC<StatementModalProps> = ({
     isOpen,
     onClose,
     overview,
-    formatINR,
     initialTab = "statement",
 }) => {
     const [activeTab, setActiveTab] = useState<StatementModalTab>(initialTab);
@@ -274,32 +251,32 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                         <div className="flex items-center justify-between text-xs bg-dash-card/70 border border-dash-border/60 rounded-lg px-4 py-2.5">
                             <span className="text-dash-text-muted">Total Real Deposited:</span>
                             <span className="font-mono font-semibold text-dash-text">
-                                {formatINR(overview.totalRealMoneyUsed)}
+                                {formatCurrencyINR(overview.totalRealMoneyUsed)}
                             </span>
                         </div>
                         <div className="flex items-center justify-between text-xs bg-dash-card/70 border border-dash-border/60 rounded-lg px-4 py-2.5">
                             <span className="text-dash-text-muted">Total Virtual Bought:</span>
                             <span className="font-mono font-semibold text-dash-text">
-                                {formatINR(overview.totalVirtualMoneyBought)} V-INR
+                                {formatCurrencyINR(overview.totalVirtualMoneyBought)} V-INR
                             </span>
                         </div>
                         <div className="flex items-center justify-between text-xs bg-dash-card/70 border border-dash-border/60 rounded-lg px-4 py-2.5">
                             <span className="text-dash-text-muted">Ledger Balance:</span>
                             <span className="font-mono font-semibold text-dash-text">
-                                {formatINR(overview.balance)} V-INR
+                                {formatCurrencyINR(overview.balance)} V-INR
                             </span>
                         </div>
                         <div className="flex items-center justify-between text-xs bg-dash-card/70 border border-dash-border/60 rounded-lg px-4 py-2.5">
                             <span className="text-dash-text-muted">Available Margin:</span>
                             <span className="font-mono font-semibold text-primary-green">
-                                {formatINR(overview.availableMargin ?? overview.balance)} V-INR
+                                {formatCurrencyINR(overview.availableMargin ?? overview.balance)} V-INR
                             </span>
                         </div>
                     </div>
                 )}
 
                 <div className={`flex flex-col flex-1 overflow-hidden ${activeTab === "topup_history" ? "flex" : "hidden"}`}>
-                    <TopupHistoryView formatINR={formatINR} onClose={onClose} />
+                    <TopupHistoryView onClose={onClose} />
                 </div>
 
                 <div className={`flex flex-col flex-1 overflow-hidden ${activeTab === "statement" ? "flex" : "hidden"}`}>
@@ -476,7 +453,7 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                                         return (
                                             <tr key={tx.id} className="hover:bg-dash-panel-2/50 transition-colors">
                                                 <td className="px-5 py-3.5 text-dash-text whitespace-nowrap">
-                                                    {formatDate(tx.createdAt)}
+                                                    {formatDateTimeINR(tx.createdAt)}
                                                 </td>
                                                 <td className="px-5 py-3.5 font-mono text-[11px] text-dash-text-muted whitespace-nowrap">
                                                     {tx.referenceId}
@@ -495,13 +472,13 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                                                     }`}
                                                 >
                                                     {impact === "CREDIT"
-                                                        ? `+ ${formatINR(Math.abs(tx.amount))}`
+                                                        ? `+ ${formatCurrencyINR(Math.abs(tx.amount))}`
                                                         : impact === "DEBIT"
-                                                        ? `- ${formatINR(Math.abs(tx.amount))}`
-                                                        : formatINR(0)}
+                                                        ? `- ${formatCurrencyINR(Math.abs(tx.amount))}`
+                                                        : formatCurrencyINR(0)}
                                                 </td>
                                                 <td className="px-5 py-3.5 font-mono font-semibold text-right text-dash-text whitespace-nowrap">
-                                                    {formatINR(tx.balanceAfter)}
+                                                    {formatCurrencyINR(tx.balanceAfter)}
                                                 </td>
                                             </tr>
                                         );

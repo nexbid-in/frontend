@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { TradebookSummary } from "../../types";
-import { formatCurrencyINR, formatZerodhaMetric } from "../../utils/pnlFormatters";
+import { formatCurrencyINR, formatCompactINRMetric } from "../../utils/pnlFormatters";
 
 interface TradebookSummaryRowProps {
     summary?: TradebookSummary;
@@ -57,7 +57,7 @@ export const TradebookSummaryRow: FC<TradebookSummaryRowProps> = ({
                         className="text-2xl sm:text-[28px] font-medium tracking-normal text-dash-text font-sans cursor-help"
                         title={`Exact: ${formatCurrencyINR(buyTurnover, false, true)}`}
                     >
-                        {formatZerodhaMetric(buyTurnover, false)}
+                        {formatCompactINRMetric(buyTurnover, false)}
                     </span>
                 </div>
 
@@ -69,7 +69,7 @@ export const TradebookSummaryRow: FC<TradebookSummaryRowProps> = ({
                         className="text-2xl sm:text-[28px] font-medium tracking-normal text-dash-text font-sans cursor-help"
                         title={`Exact: ${formatCurrencyINR(sellTurnover, false, true)}`}
                     >
-                        {formatZerodhaMetric(sellTurnover, false)}
+                        {formatCompactINRMetric(sellTurnover, false)}
                     </span>
                 </div>
 
@@ -82,7 +82,7 @@ export const TradebookSummaryRow: FC<TradebookSummaryRowProps> = ({
                             className="text-2xl sm:text-[28px] font-medium tracking-normal text-dash-text font-sans cursor-help"
                             title={`Exact: ${formatCurrencyINR(totalCharges, false, true)}`}
                         >
-                            {formatZerodhaMetric(totalCharges, false)}
+                            {formatCompactINRMetric(totalCharges, false)}
                         </span>
                         <button
                             type="button"

@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { Link } from "react-router-dom";
 import type { DashboardHoldingsOverview } from "../types";
 import { APP_ROUTES } from "@/constants/routes";
-import { formatCurrencyINR, formatZerodhaMetric } from "@/features/trading";
+import { formatCurrencyINR, formatCompactINRMetric } from "@/features/trading";
 
 interface HoldingsOverviewCardProps {
     holdings?: DashboardHoldingsOverview;
@@ -73,7 +73,7 @@ export const HoldingsOverviewCard: FC<HoldingsOverviewCardProps> = ({
                         className="text-xl sm:text-2xl font-bold font-mono text-dash-text tracking-tight cursor-help"
                         title={`Exact: ${formatCurrencyINR(current, false, true)}`}
                     >
-                        ₹{formatZerodhaMetric(current, false)}
+                        ₹{formatCompactINRMetric(current, false)}
                     </span>
                 </div>
 
@@ -85,7 +85,7 @@ export const HoldingsOverviewCard: FC<HoldingsOverviewCardProps> = ({
                         className="text-xl sm:text-2xl font-bold font-mono text-dash-text tracking-tight cursor-help"
                         title={`Exact: ${formatCurrencyINR(invested, false, true)}`}
                     >
-                        ₹{formatZerodhaMetric(invested, false)}
+                        ₹{formatCompactINRMetric(invested, false)}
                     </span>
                 </div>
 

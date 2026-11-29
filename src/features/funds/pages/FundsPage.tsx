@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { formatCurrencyINR } from "@/utils";
 import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
 import { useWalletOverview } from "../hooks/useWalletOverview";
@@ -8,16 +9,6 @@ import { StatementModal, type StatementModalTab } from "../components/StatementM
 import { PaymentModal } from "../components/PaymentModal";
 
 const PRESET_AMOUNTS = [500, 1000, 2500, 5000, 10000];
-
-const formatINR = (number: number) => {
-    return (
-        "₹ " +
-        number.toLocaleString("en-IN", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        })
-    );
-};
 
 export const FundsPage: React.FC = () => {
     const dispatch = useAppDispatch();
@@ -108,7 +99,7 @@ export const FundsPage: React.FC = () => {
             showToast({
                 type: "success",
                 title: "Margin Credited Successfully",
-                message: `${formatINR(virtualAmountAdded)} V-INR has been added to your trading account.`,
+                message: `${formatCurrencyINR(virtualAmountAdded)} V-INR has been added to your trading account.`,
                 duration: 5000,
             })
         );
@@ -257,7 +248,7 @@ export const FundsPage: React.FC = () => {
                                         id="availableVirtualDisplay"
                                         className="text-3xl font-semibold text-dash-text font-mono tracking-tight"
                                     >
-                                        {formatINR(ledgerBalance)}
+                                        {formatCurrencyINR(ledgerBalance)}
                                     </p>
                                 )}
                                 <span className="text-xs text-dash-text-muted font-medium">V-INR</span>
@@ -280,7 +271,7 @@ export const FundsPage: React.FC = () => {
                                             <div className="h-4 w-24 bg-dash-border/60 rounded animate-pulse"></div>
                                         ) : (
                                             <span className="font-mono font-semibold text-primary-green">
-                                                {formatINR(availableMargin)}
+                                                {formatCurrencyINR(availableMargin)}
                                             </span>
                                         )}
                                     </div>
@@ -290,7 +281,7 @@ export const FundsPage: React.FC = () => {
                                             <div className="h-4 w-20 bg-dash-border/60 rounded animate-pulse"></div>
                                         ) : (
                                             <span className="font-mono font-medium text-dash-text">
-                                                {formatINR(overview?.usedMargin ?? 0)}
+                                                {formatCurrencyINR(overview?.usedMargin ?? 0)}
                                             </span>
                                         )}
                                     </div>
@@ -303,7 +294,7 @@ export const FundsPage: React.FC = () => {
                                                 id="totalVirtualDisplay"
                                                 className="font-mono font-semibold text-dash-text"
                                             >
-                                                {formatINR(overview?.totalVirtualMoneyBought ?? 0)}
+                                                {formatCurrencyINR(overview?.totalVirtualMoneyBought ?? 0)}
                                             </span>
                                         )}
                                     </div>
@@ -313,7 +304,7 @@ export const FundsPage: React.FC = () => {
                                             <div className="h-4 w-24 bg-dash-border/60 rounded animate-pulse"></div>
                                         ) : (
                                             <span id="totalRealDisplay" className="font-mono font-semibold text-dash-text">
-                                                {formatINR(overview?.totalRealMoneyUsed ?? 0)}
+                                                {formatCurrencyINR(overview?.totalRealMoneyUsed ?? 0)}
                                             </span>
                                         )}
                                     </div>
@@ -404,7 +395,7 @@ export const FundsPage: React.FC = () => {
                                 <div className="flex justify-between items-center text-xs text-dash-text-muted">
                                     <span>Real Money to Deposit:</span>
                                     <span id="summaryRealAmount" className="font-mono text-dash-text">
-                                        {formatINR(numericReal)}
+                                        {formatCurrencyINR(numericReal)}
                                     </span>
                                 </div>
                                 <div className="flex justify-between items-center pt-2.5 border-t border-dash-border">
@@ -415,13 +406,13 @@ export const FundsPage: React.FC = () => {
                                         id="virtualAmountDisplay"
                                         className="font-mono text-base font-semibold text-primary-green"
                                     >
-                                        {formatINR(virtualReceived)}
+                                        {formatCurrencyINR(virtualReceived)}
                                     </span>
                                 </div>
                                 <div className="flex justify-between items-center text-xs text-dash-text-muted pt-1">
                                     <span>Projected Available Margin:</span>
                                     <span id="projectedBalance" className="font-mono text-dash-text font-medium">
-                                        {formatINR(projectedMargin)}
+                                        {formatCurrencyINR(projectedMargin)}
                                     </span>
                                 </div>
                             </div>
@@ -448,7 +439,6 @@ export const FundsPage: React.FC = () => {
                 isOpen={isStatementOpen}
                 onClose={() => setIsStatementOpen(false)}
                 overview={overview}
-                formatINR={formatINR}
                 initialTab={historyModalTab}
             />
 
@@ -459,7 +449,6 @@ export const FundsPage: React.FC = () => {
                 virtualAmount={virtualReceived}
                 conversionRate={conversionRate}
                 onPaymentSuccess={handlePaymentSuccess}
-                formatINR={formatINR}
             />
         </div>
     );

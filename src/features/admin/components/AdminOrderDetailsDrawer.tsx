@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useCopyToClipboard } from "@/hooks";
 import { DrawerShell, ModalCloseButton } from "@/components/ui";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { formatINR } from "@/features/watchlist";
+import { formatDateTimeINR, formatINR } from "@/utils";
 import { useAdminOrderDetailsQuery } from "../hooks/useAdminOrders";
 import type { AdminOrderListItemDTO } from "../types";
 
@@ -35,20 +35,6 @@ export function AdminOrderDetailsDrawer({
     }
 
     const isCopied = copiedKey === orderItem.id;
-
-    const formatDate = (dateValue: string | Date | null | undefined) => {
-        if (!dateValue) return "—";
-        const date = new Date(dateValue);
-        return date.toLocaleString("en-IN", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-            hour12: true,
-        });
-    };
 
     const isPending = orderItem.status === "PENDING";
     const displayData = orderDetails || orderItem;
@@ -292,11 +278,11 @@ export function AdminOrderDetailsDrawer({
                         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border-muted/60 text-xs">
                             <div>
                                 <span className="text-text-secondary block">Placed At</span>
-                                <span className="text-text-primary">{formatDate(orderItem.createdAt)}</span>
+                                <span className="text-text-primary">{formatDateTimeINR(orderItem.createdAt, { includeSeconds: true })}</span>
                             </div>
                             <div>
                                 <span className="text-text-secondary block">Updated At</span>
-                                <span className="text-text-primary">{formatDate(orderItem.updatedAt)}</span>
+                                <span className="text-text-primary">{formatDateTimeINR(orderItem.updatedAt, { includeSeconds: true })}</span>
                             </div>
                         </div>
                     </section>
@@ -363,7 +349,7 @@ export function AdminOrderDetailsDrawer({
                                                 <td className="py-2 px-3 text-text-primary">₹{formatINR(t.price)}</td>
                                                 <td className="py-2 px-3 font-medium text-text-primary">₹{formatINR(t.tradeValue)}</td>
                                                 <td className="py-2 px-3 text-right text-text-secondary">
-                                                    {formatDate(t.executedAt)}
+                                                    {formatDateTimeINR(t.executedAt, { includeSeconds: true })}
                                                 </td>
                                             </tr>
                                         ))}

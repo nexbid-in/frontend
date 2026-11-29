@@ -1,3 +1,5 @@
+export { formatINR, formatVolume } from "@/utils/formatters";
+
 export interface StockMarketQuote {
     price: number;
     change: number;
@@ -65,13 +67,6 @@ export function getStockMarketQuote(symbol: string): StockMarketQuote {
         changePercent,
         isPositive: change >= 0,
     };
-}
-
-export function formatINR(val: number): string {
-    return new Intl.NumberFormat("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(val);
 }
 
 export function formatStockDisplayName(name: string, symbol?: string): string {
@@ -144,17 +139,4 @@ export function getStockFundamentals(symbol: string): StockFundamentals {
         lowerCircuit,
         upperCircuit,
     };
-}
-
-export function formatVolume(volume: number): string {
-    if (volume >= 10000000) {
-        return `${(volume / 10000000).toFixed(2)} Cr`;
-    }
-    if (volume >= 100000) {
-        return `${(volume / 100000).toFixed(2)} L`;
-    }
-    if (volume >= 1000) {
-        return `${(volume / 1000).toFixed(2)} K`;
-    }
-    return volume.toLocaleString("en-IN");
 }

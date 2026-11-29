@@ -3,10 +3,10 @@ import { useCopyToClipboard } from "@/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { fundsService } from "../services/fundsService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
+import { formatCurrencyINR, formatDateTimeINR } from "@/utils";
 import type { PaymentOrderStatus } from "../types";
 
 interface TopupHistoryViewProps {
-    formatINR: (num: number) => string;
     onClose?: () => void;
 }
 
@@ -17,29 +17,7 @@ const STATUS_FILTERS: { label: string; value: PaymentOrderStatus | "ALL" }[] = [
     { label: "Pending", value: "PENDING" },
 ];
 
-const formatDate = (dateString: string) => {
-    try {
-        const d = new Date(dateString);
-        if (isNaN(d.getTime())) return dateString;
-        return (
-            d.toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-            }) +
-            ", " +
-            d.toLocaleTimeString("en-IN", {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-            })
-        );
-    } catch {
-        return dateString;
-    }
-};
-
-export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, onClose }) => {
+export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) => {
     const [selectedStatus, setSelectedStatus] = useState<PaymentOrderStatus | "ALL">("ALL");
     const [searchInput, setSearchInput] = useState<string>("");
     const [activeSearch, setActiveSearch] = useState<string>("");
@@ -314,7 +292,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
                                     return (
                                         <tr key={order.id} className="hover:bg-dash-panel-2/50 transition-colors">
                                             <td className="px-5 py-3.5 text-dash-text whitespace-nowrap">
-                                                {formatDate(order.createdAt)}
+                                                {formatDateTimeINR(order.createdAt)}
                                             </td>
 
                                             <td className="px-5 py-3.5 whitespace-nowrap min-w-[240px]">
@@ -374,12 +352,12 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
                                             </td>
 
                                             <td className="px-5 py-3.5 font-mono font-medium text-right text-dash-text whitespace-nowrap">
-                                                {formatINR(order.realAmount)}
+                                                {formatCurrencyINR(order.realAmount)}
                                             </td>
 
                                             <td className="px-5 py-3.5 font-mono font-semibold text-right whitespace-nowrap">
                                                 <span className={isSuccess ? "text-primary-green" : "text-dash-text-muted"}>
-                                                    +{formatINR(order.virtualAmount)} V-INR
+                                                    +{formatCurrencyINR(order.virtualAmount)} V-INR
                                                 </span>
                                             </td>
 

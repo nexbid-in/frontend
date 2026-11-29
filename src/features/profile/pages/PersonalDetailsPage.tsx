@@ -6,6 +6,7 @@ import { profileService } from "../services/profileService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
 import { EditProfileModal } from "../components/EditProfileModal";
 import { ChangePasswordModal } from "../components/ChangePasswordModal";
+import { formatShortDate } from "@/utils";
 
 interface InfoTooltipProps {
     text: string;
@@ -58,13 +59,7 @@ export function PersonalDetailsPage() {
     const hasMobile = Boolean(profile?.mobile && profile.mobile.trim() !== "");
     const hasPassword = Boolean(profile?.hasPassword);
     const clientId = profile?.id || authUser?.id || "—";
-    const memberSince = profile?.createdAt
-        ? new Date(profile.createdAt).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-          })
-        : "—";
+    const memberSince = formatShortDate(profile?.createdAt);
 
     const getPasswordDisplay = () => {
         if (profile?.hasPassword) {

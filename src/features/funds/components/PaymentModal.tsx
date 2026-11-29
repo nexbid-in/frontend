@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { formatCurrencyINR } from "@/utils";
 import { ModalCloseButton, ModalShell } from "@/components/ui";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
@@ -13,7 +14,6 @@ interface PaymentModalProps {
     virtualAmount: number;
     conversionRate?: number;
     onPaymentSuccess: (virtualAmountAdded: number, newBalance: number) => void;
-    formatINR: (num: number) => string;
 }
 
 type PaymentStep = "idle" | "creating_order" | "awaiting_payment" | "verifying" | "success" | "error";
@@ -25,7 +25,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     virtualAmount,
     conversionRate = 10,
     onPaymentSuccess,
-    formatINR,
 }) => {
     const dispatch = useAppDispatch();
     const authUser = useAppSelector((state) => state.auth.user);
@@ -280,11 +279,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     <div className="rounded-lg border border-dash-border bg-dash-card p-4 space-y-3">
                         <div className="flex justify-between items-center text-xs text-dash-text-muted">
                             <span>Amount to Pay (Real INR):</span>
-                            <span className="font-mono text-sm font-semibold text-dash-text">{formatINR(realAmount)}</span>
+                            <span className="font-mono text-sm font-semibold text-dash-text">{formatCurrencyINR(realAmount)}</span>
                         </div>
                         <div className="flex justify-between items-center text-xs text-dash-text-muted">
                             <span>Virtual Credits (1:{conversionRate}):</span>
-                            <span className="font-mono text-sm font-semibold text-primary-green">+{formatINR(virtualAmount)} V-INR</span>
+                            <span className="font-mono text-sm font-semibold text-primary-green">+{formatCurrencyINR(virtualAmount)} V-INR</span>
                         </div>
                         <div className="pt-2.5 border-t border-dash-border space-y-1.5 text-[11px] text-dash-text-muted">
                             <div className="flex justify-between items-center">
@@ -370,7 +369,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-6.75 4.5h16.5a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5H3.75A2.25 2.25 0 0 0 1.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Z" />
                                     </svg>
-                                    <span>Pay {formatINR(realAmount)} via Razorpay</span>
+                                    <span>Pay {formatCurrencyINR(realAmount)} via Razorpay</span>
                                 </>
                             )}
                         </button>

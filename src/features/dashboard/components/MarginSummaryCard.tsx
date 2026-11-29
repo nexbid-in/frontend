@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { DashboardMargins } from "../types";
-import { formatCurrencyINR, formatZerodhaMetric } from "@/features/trading";
+import { formatCurrencyINR, formatCompactINRMetric } from "@/features/trading";
 
 interface MarginSummaryCardProps {
     margins?: DashboardMargins;
@@ -48,7 +48,7 @@ export const MarginSummaryCard: FC<MarginSummaryCardProps> = ({
                         className="text-xl sm:text-2xl font-bold font-mono text-emerald-400 tracking-tight cursor-help"
                         title={`Exact: ${formatCurrencyINR(availableMargin, false, true)}`}
                     >
-                        ₹{formatZerodhaMetric(availableMargin, false)}
+                        ₹{formatCompactINRMetric(availableMargin, false)}
                     </span>
                 </div>
 
@@ -60,7 +60,7 @@ export const MarginSummaryCard: FC<MarginSummaryCardProps> = ({
                         className="text-xl sm:text-2xl font-bold font-mono text-dash-text tracking-tight cursor-help"
                         title={`Exact: ${formatCurrencyINR(usedMargin, false, true)}`}
                     >
-                        ₹{formatZerodhaMetric(usedMargin, false)}
+                        ₹{formatCompactINRMetric(usedMargin, false)}
                     </span>
                 </div>
 
@@ -72,7 +72,7 @@ export const MarginSummaryCard: FC<MarginSummaryCardProps> = ({
                         className="text-xl sm:text-2xl font-bold font-mono text-dash-text tracking-tight cursor-help"
                         title={`Exact: ${formatCurrencyINR(availableCash, false, true)}`}
                     >
-                        ₹{formatZerodhaMetric(availableCash, false)}
+                        ₹{formatCompactINRMetric(availableCash, false)}
                     </span>
                 </div>
             </div>
