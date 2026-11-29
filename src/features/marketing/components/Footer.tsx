@@ -1,3 +1,53 @@
+const FOOTER_COLUMNS = [
+  {
+    title: "Resources",
+    links: [
+      "Downloads",
+      "Haircut",
+      "Fund Transfer",
+      "Bug Bounty Program",
+      "nexbid System Status",
+      "Industry Stocks",
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      "Career",
+      "Contact Us",
+      "Send Feedback",
+      "Become a Partner",
+      "Trust & Security",
+      "Awards & Recognition",
+    ],
+  },
+  {
+    title: "Offerings",
+    links: [
+      "Investments",
+      "Research Reports",
+      "Integrated Partners",
+      "TradingView",
+      "Institutional Broking",
+      "Calculators",
+    ],
+  },
+  {
+    title: "Policy",
+    links: [
+      "Terms & Conditions",
+      "API - Terms & Conditions",
+      "AP - Terms & Conditions",
+      "Privacy Policy",
+      "App - Privacy Policy",
+      "Investor Charter - Depositories",
+      "Investor Charter - Stock Brokers",
+    ],
+  },
+] as const;
+
+const LEGAL_LINKS = ["Terms", "Privacy", "Disclaimer"] as const;
+
 export default function Footer() {
   return (
     <footer className="bg-gray-900 text-gray-300 py-16 px-4 sm:px-6 lg:px-8">
@@ -10,54 +60,20 @@ export default function Footer() {
             </p>
           </div>
 
-          <div>
-            <h4 className="font-bold text-white mb-4 text-sm">Resources</h4>
-            <ul className="space-y-2 text-xs">
-              <li><a href="#" className="text-gray-400 hover:text-white">Downloads</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Haircut</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Fund Transfer</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Bug Bounty Program</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">nexbid System Status</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Industry Stocks</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-bold text-white mb-4 text-sm">Company</h4>
-            <ul className="space-y-2 text-xs">
-              <li><a href="#" className="text-gray-400 hover:text-white">Career</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Contact Us</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Send Feedback</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Become a Partner</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Trust & Security</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Awards & Recognition</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-bold text-white mb-4 text-sm">Offerings</h4>
-            <ul className="space-y-2 text-xs">
-              <li><a href="#" className="text-gray-400 hover:text-white">Investments</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Research Reports</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Integrated Partners</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">TradingView</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Institutional Broking</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Calculators</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-bold text-white mb-4 text-sm">Policy</h4>
-            <ul className="space-y-2 text-xs">
-              <li><a href="#" className="text-gray-400 hover:text-white">Terms & Conditions</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">API - Terms & Conditions</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">AP - Terms & Conditions</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Privacy Policy</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">App - Privacy Policy</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Investor Charter - Depositories</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white">Investor Charter - Stock Brokers</a></li>
-            </ul>
-          </div>
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.title}>
+              <h4 className="font-bold text-white mb-4 text-sm">{column.title}</h4>
+              <ul className="space-y-2 text-xs">
+                {column.links.map((label) => (
+                  <li key={label}>
+                    <a href="#" className="text-gray-400 hover:text-white">
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
         <div className="flex gap-6 mb-12 justify-center md:justify-start">
@@ -84,9 +100,11 @@ export default function Footer() {
               © NexBid 2025. All rights reserved.
             </p>
             <div className="flex gap-4 md:justify-end">
-              <a href="#" className="text-gray-400 hover:text-white">Terms</a>
-              <a href="#" className="text-gray-400 hover:text-white">Privacy</a>
-              <a href="#" className="text-gray-400 hover:text-white">Disclaimer</a>
+              {LEGAL_LINKS.map((label) => (
+                <a key={label} href="#" className="text-gray-400 hover:text-white">
+                  {label}
+                </a>
+              ))}
             </div>
           </div>
         </div>

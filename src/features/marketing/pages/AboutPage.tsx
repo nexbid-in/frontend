@@ -1,4 +1,5 @@
 import { CtaBanner } from '../components/CTABanner';
+import { MarketingHeroSection } from '../components/MarketingHeroSection';
 
 import heroIllustration from '../assets/about/hero-illustration.png';
 import ourStoryImg from '../assets/about/our-story.png';
@@ -7,24 +8,21 @@ import financialChartsImg from '../assets/about/financial-charts.png';
 export default function AboutPage() {
     return (
         <>
-            <header className="relative bg-gradient-to-br from-primary-green-light via-white to-blue-50 pt-24 pb-32">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
-                        <div className="relative z-10">
-                            <h1 className="text-4xl sm:text-5xl font-bold text-nexbid-dark">
-                                We’re on a mission to make trading education <span className="text-primary-green">real, safe, and accessible</span> to everyone.
-                            </h1>
-                            <p className="mt-6 text-lg text-nexbid-neutral max-w-xl">
-                                NexBid empowers aspiring traders to learn and practice in real market conditions — without risking their hard-earned money.
-                            </p>
-                        </div>
-
-                        <div className="flex items-center justify-center lg:justify-end">
-                            <img className="w-full max-w-lg h-auto rounded-lg" src={heroIllustration} alt="Abstract illustration of a team collaborating on the NexBid mission" />
-                        </div>
-                    </div>
-                </div>
-            </header>
+            <MarketingHeroSection
+                gridClassName="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center"
+                contentClassName="relative z-10"
+                imageWrapperClassName="flex items-center justify-center lg:justify-end"
+                imageClassName="w-full max-w-lg h-auto rounded-lg"
+                imageSrc={heroIllustration}
+                imageAlt="Abstract illustration of a team collaborating on the NexBid mission"
+            >
+                <h1 className="text-4xl sm:text-5xl font-bold text-nexbid-dark">
+                    We’re on a mission to make trading education <span className="text-primary-green">real, safe, and accessible</span> to everyone.
+                </h1>
+                <p className="mt-6 text-lg text-nexbid-neutral max-w-xl">
+                    NexBid empowers aspiring traders to learn and practice in real market conditions — without risking their hard-earned money.
+                </p>
+            </MarketingHeroSection>
 
             <section className="py-20 bg-white">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
