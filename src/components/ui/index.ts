@@ -7,6 +7,7 @@ export * from './ModalShell';
 export * from './OtpInputGroup';
 export * from './PaginationBar';
 export * from './PasswordInput';
+export * from './RadioPillOption';
 export * from './RefreshButton';
 export * from './SearchInput';
 export * from './Skeleton';
