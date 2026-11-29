@@ -6,7 +6,7 @@ import { Input, ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
 import { AvatarUploadField } from "./AvatarUploadField";
 import { profileService, type UserProfileDTO, type UpdateProfileDTO } from "../services/profileService";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { setCredentials } from "@/features/auth/store/authSlice";
+import { setCredentials } from "@/features/auth";
 import { showToast } from "@/store/uiSlice";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/queryKeys";

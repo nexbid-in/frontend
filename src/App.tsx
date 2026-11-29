@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { AppRoutes } from "./routes/app-routes";
 import { useAppDispatch } from "./store/hooks";
-import { authService } from "./features/auth/services/authService";
-import { setAuthFailed, setCredentials } from "./features/auth/store/authSlice";
+import { authService, setAuthFailed, setCredentials } from "@/features/auth";
 
 function App() {
     const dispatch = useAppDispatch();

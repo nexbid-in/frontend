@@ -1,5 +1,8 @@
-export * from "./pages/FundsPage";
-export * from "./services/fundsService";
-export * from "./hooks/useWalletOverview";
-export * from "./utils/loadRazorpay";
+import { lazy } from "react";
+
+export const FundsPage = lazy(() =>
+    import("./pages/FundsPage").then((m) => ({ default: m.FundsPage }))
+);
+
+export { useWalletOverview } from "./hooks/useWalletOverview";
 export type * from "./types";

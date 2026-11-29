@@ -1,5 +1,5 @@
-import type { AdminOrdersQueryDTO, AdminStocksQuery } from "@/features/admin/types";
-import type { PnlStatementQueryParams, TradebookQueryParams } from "@/features/trading/types";
+import type { AdminOrdersQueryDTO, AdminStocksQuery } from "@/features/admin";
+import type { PnlStatementQueryParams, TradebookQueryParams } from "@/features/trading";
 
 export const QUERY_KEYS = {
     wallet: {

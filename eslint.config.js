@@ -5,6 +5,29 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+const FEATURE_NAMES = [
+  'admin',
+  'auth',
+  'dashboard',
+  'funds',
+  'marketing',
+  'profile',
+  'trading',
+  'watchlist',
+]
+
+function buildFeatureImportRestrictions(blockedFeatures) {
+  return blockedFeatures.map((feature) => ({
+    group: [
+      `@/features/${feature}/*`,
+      `@/features/${feature}/**`,
+      `**/features/${feature}/*`,
+      `**/features/${feature}/**`,
+    ],
+    message: `Import from '@/features/${feature}' (its index.ts gatekeeper) instead of deep internal paths.`,
+  }))
+}
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -19,5 +42,26 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: buildFeatureImportRestrictions(FEATURE_NAMES),
+        },
+      ],
+    },
   },
+  ...FEATURE_NAMES.map((ownFeature) => ({
+    files: [`src/features/${ownFeature}/**/*.{ts,tsx}`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: buildFeatureImportRestrictions(
+            FEATURE_NAMES.filter((feature) => feature !== ownFeature)
+          ),
+        },
+      ],
+    },
+  })),
 ])

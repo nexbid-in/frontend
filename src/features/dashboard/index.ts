@@ -1,5 +1,10 @@
-export * from "./types";
-export * from "./services/dashboardService";
-export * from "./hooks/useDashboardOverview";
-export * from "./components";
-export * from "./pages/DashboardPage";
+import { lazy } from "react";
+
+export const AppLayout = lazy(() =>
+    import("./components/AppLayout").then((m) => ({ default: m.AppLayout }))
+);
+export const DashboardPage = lazy(() =>
+    import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
+);
+
+export type * from "./types";

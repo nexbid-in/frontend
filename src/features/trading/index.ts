@@ -1,11 +1,18 @@
-export * from "./types";
-export * from "./services/tradingService";
-export * from "./hooks/useTrading";
-export * from "./hooks/usePortfolioLiveData";
-export * from "./utils/pnlFormatters";
-export * from "./components/OrderPlacementModal";
-export * from "./pages/OrdersPage";
-export * from "./pages/PortfolioPage";
-export * from "./pages/PnLStatementPage";
-export * from "./pages/TradeBookPage";
+import { lazy } from "react";
 
+export const OrdersPage = lazy(() =>
+    import("./pages/OrdersPage").then((m) => ({ default: m.OrdersPage }))
+);
+export const PortfolioPage = lazy(() =>
+    import("./pages/PortfolioPage").then((m) => ({ default: m.PortfolioPage }))
+);
+export const PnLStatementPage = lazy(() =>
+    import("./pages/PnLStatementPage").then((m) => ({ default: m.PnLStatementPage }))
+);
+export const TradeBookPage = lazy(() =>
+    import("./pages/TradeBookPage").then((m) => ({ default: m.TradeBookPage }))
+);
+
+export { OrderPlacementModal } from "./components/OrderPlacementModal";
+export { usePortfolioLiveData } from "./hooks/usePortfolioLiveData";
+export type * from "./types";

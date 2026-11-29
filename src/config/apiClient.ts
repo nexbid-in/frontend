@@ -1,9 +1,18 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
-import { store } from "@/store/store";
-import { logout, setAccountBlocked } from "@/features/auth/store/authSlice";
 import { API_ROUTES } from "@/constants/routes";
 import { queryClient } from "./queryClient";
 import { env } from "./env";
+
+interface ApiAuthHandlers {
+    onLogout?: () => void;
+    onAccountBlocked?: () => void;
+}
+
+let authHandlers: ApiAuthHandlers = {};
+
+export function registerApiAuthHandlers(handlers: ApiAuthHandlers) {
+    authHandlers = handlers;
+}
 
 export const apiClient = axios.create({
     baseURL: env.API_URL,
@@ -52,7 +61,7 @@ apiClient.interceptors.response.use(
             'An unexpected error occurred';
 
         if (errorCode === 'ACCOUNT_BLOCKED') {
-            store.dispatch(setAccountBlocked());
+            authHandlers.onAccountBlocked?.();
             return Promise.reject(new Error(message));
         }
 
@@ -71,7 +80,7 @@ apiClient.interceptors.response.use(
         if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthRoute) {
             if (originalRequest.url?.includes(API_ROUTES.AUTH.REFRESH)) {
                 queryClient.clear();
-                store.dispatch(logout());
+                authHandlers.onLogout?.();
                 return Promise.reject(new Error(message));
             }
 
@@ -93,7 +102,7 @@ apiClient.interceptors.response.use(
             } catch (refreshError) {
                 processQueue(refreshError);
                 queryClient.clear();
-                store.dispatch(logout());
+                authHandlers.onLogout?.();
                 return Promise.reject(new Error(message));
             } finally {
                 isRefreshing = false;

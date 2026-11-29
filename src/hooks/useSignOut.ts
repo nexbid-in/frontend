@@ -1,8 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch } from "@/store/hooks";
-import { logout } from "@/features/auth/store/authSlice";
-import { authService } from "@/features/auth/services/authService";
+import { authService, logout } from "@/features/auth";
 import { queryClient } from "@/config/queryClient";
 import { APP_ROUTES } from "@/constants/routes";
 

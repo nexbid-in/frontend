@@ -1,101 +1,37 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Spinner } from "@/components/ui";
 import { APP_ROUTES } from "@/constants/routes";
-import { PrivateRoute, PublicRoute, AdminRoute } from "@/features/auth";
-
-function lazyNamed<TModule, TExport extends ComponentType<Record<string, never>>>(
-    loader: () => Promise<TModule>,
-    selector: (mod: TModule) => TExport
-) {
-    return lazy(async () => {
-        const mod = await loader();
-        return { default: selector(mod) };
-    });
-}
-
-const MarketingLayout = lazy(() => import("@/features/marketing/components/MarketingLayout"));
-const LandingPage = lazy(() => import("@/features/marketing/pages/LandingPage"));
-const AboutPage = lazy(() => import("@/features/marketing/pages/AboutPage"));
-const ProductsPage = lazy(() => import("@/features/marketing/pages/ProductsPage"));
-const PricingPage = lazy(() => import("@/features/marketing/pages/PricingPage"));
-const SupportPage = lazy(() => import("@/features/marketing/pages/SupportPage"));
-
-const SignUpPage = lazy(() => import("@/features/auth/pages/SignUpPage"));
-const SignInPage = lazy(() => import("@/features/auth/pages/SignInPage"));
-const AdminSignInPage = lazy(() => import("@/features/auth/pages/AdminSignInPage"));
-const ForgotPasswordPage = lazy(() => import("@/features/auth/pages/ForgotPasswordPage"));
-const AccountSuspendedPage = lazy(() => import("@/features/auth/pages/AccountSuspendedPage"));
-
-const AppLayout = lazyNamed(
-    () => import("@/features/dashboard/components/AppLayout"),
-    (m) => m.AppLayout
-);
-const DashboardPage = lazyNamed(
-    () => import("@/features/dashboard/pages/DashboardPage"),
-    (m) => m.DashboardPage
-);
-const WatchlistPage = lazyNamed(
-    () => import("@/features/watchlist/pages/WatchlistPage"),
-    (m) => m.WatchlistPage
-);
-const PortfolioPage = lazyNamed(
-    () => import("@/features/trading/pages/PortfolioPage"),
-    (m) => m.PortfolioPage
-);
-const OrdersPage = lazyNamed(
-    () => import("@/features/trading/pages/OrdersPage"),
-    (m) => m.OrdersPage
-);
-const FundsPage = lazyNamed(
-    () => import("@/features/funds/pages/FundsPage"),
-    (m) => m.FundsPage
-);
-const ProfileLayout = lazyNamed(
-    () => import("@/features/profile/components/ProfileLayout"),
-    (m) => m.ProfileLayout
-);
-const PersonalDetailsPage = lazyNamed(
-    () => import("@/features/profile/pages/PersonalDetailsPage"),
-    (m) => m.PersonalDetailsPage
-);
-const PnLStatementPage = lazyNamed(
-    () => import("@/features/trading/pages/PnLStatementPage"),
-    (m) => m.PnLStatementPage
-);
-const TradeBookPage = lazyNamed(
-    () => import("@/features/trading/pages/TradeBookPage"),
-    (m) => m.TradeBookPage
-);
-const JournalPage = lazyNamed(
-    () => import("@/features/profile/pages/JournalPage"),
-    (m) => m.JournalPage
-);
-const MyTicketsPage = lazyNamed(
-    () => import("@/features/profile/pages/MyTicketsPage"),
-    (m) => m.MyTicketsPage
-);
-
-const AdminLayout = lazyNamed(
-    () => import("@/features/admin/components/AdminLayout"),
-    (m) => m.AdminLayout as ComponentType<Record<string, never>>
-);
-const AdminDashboardPage = lazyNamed(
-    () => import("@/features/admin/pages/AdminDashboardPage"),
-    (m) => m.AdminDashboardPage
-);
-const AdminUsersPage = lazyNamed(
-    () => import("@/features/admin/pages/AdminUsersPage"),
-    (m) => m.AdminUsersPage
-);
-const AdminStocksPage = lazyNamed(
-    () => import("@/features/admin/pages/AdminStocksPage"),
-    (m) => m.AdminStocksPage
-);
-const AdminOrdersPage = lazyNamed(
-    () => import("@/features/admin/pages/AdminOrdersPage"),
-    (m) => m.AdminOrdersPage
-);
+import {
+    AccountSuspendedPage,
+    AdminRoute,
+    AdminSignInPage,
+    ForgotPasswordPage,
+    PrivateRoute,
+    PublicRoute,
+    SignInPage,
+    SignUpPage,
+} from "@/features/auth";
+import {
+    AboutPage,
+    LandingPage,
+    MarketingLayout,
+    PricingPage,
+    ProductsPage,
+    SupportPage,
+} from "@/features/marketing";
+import { AppLayout, DashboardPage } from "@/features/dashboard";
+import { WatchlistPage } from "@/features/watchlist";
+import { OrdersPage, PnLStatementPage, PortfolioPage, TradeBookPage } from "@/features/trading";
+import { FundsPage } from "@/features/funds";
+import { JournalPage, MyTicketsPage, PersonalDetailsPage, ProfileLayout } from "@/features/profile";
+import {
+    AdminDashboardPage,
+    AdminLayout,
+    AdminOrdersPage,
+    AdminStocksPage,
+    AdminUsersPage,
+} from "@/features/admin";
 
 function RouteLoadingFallback() {
     return (
