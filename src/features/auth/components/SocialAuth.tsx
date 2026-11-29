@@ -1,14 +1,10 @@
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
-import { useNavigate } from "react-router-dom";
 import { useAppDispatch } from "@/store/hooks";
-import { setCredentials } from "../store/authSlice";
 import { showToast } from "@/store/uiSlice";
 import { authService } from "../services/authService";
 import { Spinner } from "@/components/ui";
-import { APP_ROUTES } from "@/constants/routes";
 import { useState } from "react";
-import { store } from "@/store/store";
-import { queryClient } from "@/config/queryClient";
+import { useAuthSession } from "../hooks/useAuthSession";
 
 interface SocialAuthProps {
     actionText: string;
@@ -17,8 +13,8 @@ interface SocialAuthProps {
 }
 
 export function SocialAuth({ actionText, buttonText = "Continue with Google", onError }: SocialAuthProps) {
-    const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const { completeAuthSession, redirectIfSuspended } = useAuthSession();
     const [isLoading, setIsLoading] = useState(false);
 
     const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
@@ -50,13 +46,9 @@ export function SocialAuth({ actionText, buttonText = "Continue with Google", on
                 }));
             }
 
-            // Save credentials and navigate
-            queryClient.clear();
-            dispatch(setCredentials({ user: response.data.user }));
-            navigate(APP_ROUTES.USER.DASHBOARD);
+            completeAuthSession(response.data.user);
         } catch (err: unknown) {
-            if (store.getState().auth.isBlocked) {
-                navigate(APP_ROUTES.USER.ACCOUNT_SUSPENDED);
+            if (redirectIfSuspended()) {
                 return;
             }
             const errorMessage = err instanceof Error ? err.message : "Google authentication failed";

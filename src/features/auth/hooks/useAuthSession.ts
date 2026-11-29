@@ -1,0 +1,36 @@
+import { useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { APP_ROUTES } from "@/constants/routes";
+import { queryClient } from "@/config/queryClient";
+import { useAppDispatch } from "@/store/hooks";
+import { store } from "@/store/store";
+import { setCredentials } from "../store/authSlice";
+
+type AuthenticatedUser = Parameters<typeof setCredentials>[0]["user"];
+
+export function useAuthSession() {
+    const dispatch = useAppDispatch();
+    const navigate = useNavigate();
+
+    const completeAuthSession = useCallback(
+        (user: AuthenticatedUser, redirectTo: string = APP_ROUTES.USER.DASHBOARD) => {
+            queryClient.clear();
+            dispatch(setCredentials({ user }));
+            navigate(redirectTo);
+        },
+        [dispatch, navigate]
+    );
+
+    const redirectIfSuspended = useCallback((): boolean => {
+        if (store.getState().auth.isBlocked) {
+            navigate(APP_ROUTES.USER.ACCOUNT_SUSPENDED);
+            return true;
+        }
+        return false;
+    }, [navigate]);
+
+    return {
+        completeAuthSession,
+        redirectIfSuspended,
+    };
+}

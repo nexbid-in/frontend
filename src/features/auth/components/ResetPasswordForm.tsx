@@ -1,9 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resetPasswordSchema, type ResetPasswordFormData } from "../schemas";
-import { Button, OtpInputGroup, PasswordInput, Spinner } from "@/components/ui";
+import { PasswordInput } from "@/components/ui";
 import { authService } from "../services/authService";
+import { useOtpResendTimer } from "../hooks/useOtpResendTimer";
+import { OtpVerificationShell } from "./OtpVerificationShell";
 
 interface ResetPasswordFormProps {
     email: string;
@@ -14,36 +16,19 @@ interface ResetPasswordFormProps {
 export function ResetPasswordForm({ email, onSuccess, onBack }: ResetPasswordFormProps) {
     const { register, handleSubmit, formState: { errors } } = useForm<ResetPasswordFormData>({
         resolver: zodResolver(resetPasswordSchema),
-        mode: "onChange"
+        mode: "onChange",
     });
 
+    const { timeLeft, restartTimer } = useOtpResendTimer(60);
     const [isLoading, setIsLoading] = useState(false);
     const [otp, setOtp] = useState("");
     const [isResending, setIsResending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [successMsg, setSuccessMsg] = useState<string | null>(null);
-    const [timeLeft, setTimeLeft] = useState(60);
-    const [timerKey, setTimerKey] = useState(0);
-
-    useEffect(() => {
-        setTimeLeft(60);
-
-        const timerId = setInterval(() => {
-            setTimeLeft((prevTime) => {
-                if (prevTime <= 1) {
-                    clearInterval(timerId);
-                    return 0;
-                }
-                return prevTime - 1;
-            });
-        }, 1000);
-
-        return () => clearInterval(timerId);
-    }, [timerKey]);
 
     const onSubmit = async (data: ResetPasswordFormData) => {
         if (otp.length !== 6) {
-            setError('Please enter the complete 6-digit code.');
+            setError("Please enter the complete 6-digit code.");
             return;
         }
 
@@ -55,15 +40,11 @@ export function ResetPasswordForm({ email, onSuccess, onBack }: ResetPasswordFor
             await authService.resetPassword({
                 email,
                 otp,
-                password: data.password
+                password: data.password,
             });
             onSuccess();
         } catch (err: unknown) {
-            if (err instanceof Error) {
-                setError(err.message);
-            } else {
-                setError("An unexpected error occurred.");
-            }
+            setError(err instanceof Error ? err.message : "An unexpected error occurred.");
         } finally {
             setIsLoading(false);
         }
@@ -78,7 +59,7 @@ export function ResetPasswordForm({ email, onSuccess, onBack }: ResetPasswordFor
         try {
             await authService.forgotPassword(email);
             setSuccessMsg("A new verification code has been sent to your email!");
-            setTimerKey(prev => prev + 1);
+            restartTimer();
         } catch (err: unknown) {
             const errorMsg = err instanceof Error ? err.message : "";
             if (errorMsg.toLowerCase().includes("not found")) {
@@ -92,71 +73,27 @@ export function ResetPasswordForm({ email, onSuccess, onBack }: ResetPasswordFor
     };
 
     return (
-        <>
-            <h2 className="text-2xl font-bold mb-1.5 text-gray-900">Check your email</h2>
-            <div className="mb-6 mt-1">
-                <p className="text-sm text-gray-500">We sent a 6-digit code to</p>
-                <div className="flex items-center space-x-2 mt-1">
-                    <span className="text-sm font-bold text-gray-900">{email}</span>
-                    <button type="button" onClick={onBack} className="text-xs text-primary-green hover:text-primary-green-hover font-medium flex items-center transition cursor-pointer">
-                        <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                        Change email
-                    </button>
-                </div>
-            </div>
-
-            {successMsg && (
-                <div className="bg-primary-green-light border border-green-200 rounded-md py-2.5 px-3 mb-4 flex items-center">
-                    <span className="text-primary-green font-bold mr-2 flex-shrink-0">✓</span>
-                    <p className="text-xs text-primary-green-hover font-medium whitespace-nowrap tracking-tight">{successMsg}</p>
-                </div>
-            )}
-            {error && (
-                <div className="mb-4 p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
-                    {error}
-                </div>
-            )}
-
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                <div>
-                    <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-2">Verification Code</label>
-                    <OtpInputGroup onComplete={(code) => setOtp(code)} />
-                </div>
-
-                <PasswordInput 
-                    label="New Password" 
-                    placeholder="Min. 8 characters" 
-                    {...register("password")}
-                    error={errors.password?.message}
-                />
-
-                <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Updating..." : "Update Password"}
-                </Button>
-            </form>
-
-            <div className="mt-5">
-                {timeLeft > 0 ? (
-                    <p className="text-sm text-gray-500">
-                        Resend code in <span className="font-semibold text-primary-green">{timeLeft}s</span>
-                    </p>
-                ) : (
-                    <button
-                        onClick={handleResendCode}
-                        disabled={isResending}
-                        className="text-sm text-primary-green hover:text-primary-green-hover font-semibold transition cursor-pointer bg-transparent border-none p-0 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {isResending ? (
-                            <>
-                                <Spinner size="md" className="-ml-1 mr-2 text-primary-green" />
-                                Resending...
-                            </>
-                        ) : (
-                            "Resend Code"
-                        )}
-                    </button>
-                )}
-            </div>
-        </>
+        <OtpVerificationShell
+            title="Check your email"
+            email={email}
+            onChangeEmail={onBack}
+            successMessage={successMsg}
+            errorMessage={error}
+            onOtpComplete={setOtp}
+            onSubmit={handleSubmit(onSubmit)}
+            isSubmitting={isLoading}
+            submitLabel="Update Password"
+            submittingLabel="Updating..."
+            timeLeft={timeLeft}
+            isResending={isResending}
+            onResend={handleResendCode}
+        >
+            <PasswordInput
+                label="New Password"
+                placeholder="Min. 8 characters"
+                {...register("password")}
+                error={errors.password?.message}
+            />
+        </OtpVerificationShell>
     );
 }
