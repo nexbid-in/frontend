@@ -2,10 +2,6 @@ import React, { useState } from "react";
 import {
     ModalCloseButton,
     ModalShell,
-    PaginationBar,
-    RefreshButton,
-    SearchInput,
-    SkeletonRows,
     SummaryStatCard,
 } from "@/components/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -17,6 +13,7 @@ import type {
     WalletTransactionType,
 } from "../types";
 
+import { FundsHistoryShell } from "./FundsHistoryShell";
 import { TopupHistoryView } from "./TopupHistoryView";
 
 export type StatementModalTab = "statement" | "topup_history";
@@ -82,7 +79,7 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                 type: selectedType,
                 search: activeSearch.trim() || undefined,
             }),
-        enabled: isOpen,
+        enabled: isOpen && activeTab === "statement",
     });
 
     const transactions = statementData?.transactions ?? [];
@@ -273,119 +270,69 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                 )}
 
                 <div className={`flex flex-col flex-1 overflow-hidden ${activeTab === "topup_history" ? "flex" : "hidden"}`}>
-                    <TopupHistoryView onClose={onClose} />
+                    <TopupHistoryView
+                        onClose={onClose}
+                        enabled={isOpen && activeTab === "topup_history"}
+                    />
                 </div>
 
-                <div className={`flex flex-col flex-1 overflow-hidden ${activeTab === "statement" ? "flex" : "hidden"}`}>
-                    <div className="px-6 py-3 border-b border-dash-border bg-dash-panel-2/30 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        {FILTER_TYPES.map((filter) => {
-                            const isSelected = selectedType === filter.value;
-                            return (
-                                <button
-                                    key={filter.value}
-                                    type="button"
-                                    onClick={() => handleTypeChange(filter.value)}
-                                    className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${
-                                        isSelected
-                                            ? "bg-primary-green border border-primary-green text-white font-medium shadow-xs"
-                                            : "bg-dash-card border border-dash-border text-dash-text-muted hover:text-dash-text hover:border-dash-text-muted"
-                                    }`}
-                                >
-                                    {filter.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <form onSubmit={handleSearchSubmit} className="min-w-[260px] sm:w-72">
-                            <SearchInput
-                                variant="dash"
-                                inputSize="sm"
-                                value={searchInput}
-                                onChange={setSearchInput}
-                                onClear={handleClearSearch}
-                                placeholder="Search by ref or description..."
-                                className="bg-dash-card font-sans"
+                <FundsHistoryShell
+                    className={`flex flex-col flex-1 overflow-hidden ${activeTab === "statement" ? "flex" : "hidden"}`}
+                    filters={FILTER_TYPES}
+                    selectedFilter={selectedType}
+                    onFilterChange={handleTypeChange}
+                    searchInput={searchInput}
+                    onSearchInputChange={setSearchInput}
+                    onSearchSubmit={handleSearchSubmit}
+                    onClearSearch={handleClearSearch}
+                    searchPlaceholder="Search by ref or description..."
+                    isRefreshing={isLoading}
+                    onRefresh={handleRefresh}
+                    refreshTitle="Refresh Statement"
+                    refreshAriaLabel="Refresh statement"
+                    isLoading={isLoading}
+                    skeletonRowHeightClassName="h-11"
+                    error={error}
+                    isEmpty={transactions.length === 0}
+                    emptyIcon={
+                        <svg
+                            className="w-12 h-12 text-dash-text-muted/40 mx-auto mb-3"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            strokeWidth="1.5"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
                             />
-                        </form>
-
-                        <RefreshButton
-                            variant="dash"
-                            compact
-                            isRefreshing={isLoading}
-                            onClick={handleRefresh}
-                            title="Refresh Statement"
-                            aria-label="Refresh statement"
-                        />
-                    </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
-                    {isLoading ? (
-                        <SkeletonRows rows={5} rowHeightClassName="h-11" />
-                    ) : error ? (
-                        <div className="text-center py-12">
-                            <svg
-                                className="w-10 h-10 text-rose-400 mx-auto mb-2"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                                strokeWidth="1.5"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 7.5h.01"
-                                />
-                            </svg>
-                            <p className="text-sm font-medium text-dash-text">{error}</p>
-                            <button
-                                type="button"
-                                onClick={handleRefresh}
-                                className="mt-3 px-3 py-1.5 text-xs font-medium rounded border border-dash-border text-dash-text hover:bg-dash-card transition-colors cursor-pointer"
-                            >
-                                Retry
-                            </button>
-                        </div>
-                    ) : transactions.length === 0 ? (
-                        <div className="text-center py-12">
-                            <svg
-                                className="w-12 h-12 text-dash-text-muted/40 mx-auto mb-3"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                                strokeWidth="1.5"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-                                />
-                            </svg>
-                            <p className="text-sm font-medium text-dash-text">No Transactions Found</p>
-                            <p className="text-xs text-dash-text-muted mt-1">
-                                {activeSearch || selectedType !== "ALL"
-                                    ? "No transactions match your current filters. Try resetting search or type."
-                                    : "Your transaction statement will appear here once you deposit funds or make trades."}
-                            </p>
-                            {(activeSearch || selectedType !== "ALL") && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSelectedType("ALL");
-                                        handleClearSearch();
-                                    }}
-                                    className="mt-3 text-xs text-primary-green hover:underline cursor-pointer"
-                                >
-                                    Clear all filters
-                                </button>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
+                        </svg>
+                    }
+                    emptyTitle="No Transactions Found"
+                    emptyDescription={
+                        activeSearch || selectedType !== "ALL"
+                            ? "No transactions match your current filters. Try resetting search or type."
+                            : "Your transaction statement will appear here once you deposit funds or make trades."
+                    }
+                    hasActiveFilters={Boolean(activeSearch || selectedType !== "ALL")}
+                    onClearAllFilters={() => {
+                        setSelectedType("ALL");
+                        handleClearSearch();
+                    }}
+                    page={pagination.page}
+                    totalPages={pagination.totalPages}
+                    onPageChange={setCurrentPage}
+                    paginationSummary={
+                        <span>
+                            {pagination.totalTransactions > 0
+                                ? `Showing ${startRecord}-${endRecord} of ${pagination.totalTransactions} transaction(s)`
+                                : "0 transactions"}
+                        </span>
+                    }
+                    onClose={onClose}
+                >
+                    <table className="w-full text-left text-xs">
                                 <thead>
                                     <tr className="border-b border-dash-border text-dash-text-muted uppercase text-[10px] tracking-wider bg-dash-panel-2/30">
                                         <th className="px-5 py-3 font-semibold">Date & Time</th>
@@ -433,37 +380,8 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                                         );
                                     })}
                                 </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
-
-                <PaginationBar
-                    variant="dash"
-                    page={pagination.page}
-                    totalPages={pagination.totalPages}
-                    onPageChange={setCurrentPage}
-                    isLoading={isLoading}
-                    hideControlsOnSinglePage
-                    className="bg-dash-panel-2/50"
-                    summary={
-                        <span>
-                            {pagination.totalTransactions > 0
-                                ? `Showing ${startRecord}-${endRecord} of ${pagination.totalTransactions} transaction(s)`
-                                : "0 transactions"}
-                        </span>
-                    }
-                    rightAction={
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-4 py-1.5 text-xs font-medium rounded-md border border-dash-border text-dash-text hover:bg-dash-card transition-colors cursor-pointer"
-                        >
-                            Close
-                        </button>
-                    }
-                />
-            </div>
+                    </table>
+                </FundsHistoryShell>
         </ModalShell>
     );
 };

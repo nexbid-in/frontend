@@ -1,20 +1,16 @@
 import React, { useState } from "react";
-import {
-    PaginationBar,
-    RefreshButton,
-    SearchInput,
-    SkeletonRows,
-    Spinner,
-} from "@/components/ui";
+import { Spinner } from "@/components/ui";
 import { useCopyToClipboard } from "@/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { fundsService } from "../services/fundsService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
 import { formatCurrencyINR, formatDateTimeINR } from "@/utils";
+import { FundsHistoryShell } from "./FundsHistoryShell";
 import type { PaymentOrderStatus } from "../types";
 
 interface TopupHistoryViewProps {
     onClose?: () => void;
+    enabled?: boolean;
 }
 
 const STATUS_FILTERS: { label: string; value: PaymentOrderStatus | "ALL" }[] = [
@@ -24,7 +20,10 @@ const STATUS_FILTERS: { label: string; value: PaymentOrderStatus | "ALL" }[] = [
     { label: "Pending", value: "PENDING" },
 ];
 
-export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) => {
+export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({
+    onClose,
+    enabled = true,
+}) => {
     const [selectedStatus, setSelectedStatus] = useState<PaymentOrderStatus | "ALL">("ALL");
     const [searchInput, setSearchInput] = useState<string>("");
     const [activeSearch, setActiveSearch] = useState<string>("");
@@ -52,6 +51,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) =
                 status: selectedStatus,
                 search: activeSearch.trim() || undefined,
             }),
+        enabled,
     });
 
     const orders = historyData?.orders ?? [];
@@ -124,119 +124,63 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) =
     const endRecord = Math.min(pagination.page * pagination.limit, pagination.totalOrders);
 
     return (
-        <div className="flex flex-col flex-1 overflow-hidden">
-            <div className="px-6 py-3 border-b border-dash-border bg-dash-panel-2/30 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                    {STATUS_FILTERS.map((filter) => {
-                        const isSelected = selectedStatus === filter.value;
-                        return (
-                            <button
-                                key={filter.value}
-                                type="button"
-                                onClick={() => handleStatusChange(filter.value)}
-                                className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${
-                                    isSelected
-                                        ? "bg-primary-green border border-primary-green text-white font-medium shadow-xs"
-                                        : "bg-dash-card border border-dash-border text-dash-text-muted hover:text-dash-text hover:border-dash-text-muted"
-                                }`}
-                            >
-                                {filter.label}
-                            </button>
-                        );
-                    })}
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <form onSubmit={handleSearchSubmit} className="min-w-[280px] sm:w-80">
-                        <SearchInput
-                            variant="dash"
-                            inputSize="sm"
-                            value={searchInput}
-                            onChange={setSearchInput}
-                            onClear={handleClearSearch}
-                            placeholder="Search by Order ID or Payment ID..."
-                            className="bg-dash-card font-sans"
-                        />
-                    </form>
-
-                    <RefreshButton
-                        variant="dash"
-                        compact
-                        isRefreshing={isFetching}
-                        onClick={handleRefresh}
-                        title="Refresh Top-up Orders"
+        <FundsHistoryShell
+            filters={STATUS_FILTERS}
+            selectedFilter={selectedStatus}
+            onFilterChange={handleStatusChange}
+            searchInput={searchInput}
+            onSearchInputChange={setSearchInput}
+            onSearchSubmit={handleSearchSubmit}
+            onClearSearch={handleClearSearch}
+            searchPlaceholder="Search by Order ID or Payment ID..."
+            searchFormClassName="min-w-[280px] sm:w-80"
+            isRefreshing={isFetching}
+            onRefresh={handleRefresh}
+            refreshTitle="Refresh Top-up Orders"
+            isLoading={isLoading}
+            skeletonRowHeightClassName="h-12"
+            skeletonColumnWidths={["w-28", "w-36", "w-20", "w-24", "w-16"]}
+            error={error}
+            isEmpty={orders.length === 0}
+            emptyIcon={
+                <svg
+                    className="w-12 h-12 text-dash-text-muted/40 mx-auto mb-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    strokeWidth="1.5"
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-6.75 4.5h16.5a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5H3.75A2.25 2.25 0 0 0 1.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Z"
                     />
-                </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
-                {isLoading ? (
-                    <SkeletonRows
-                        rows={5}
-                        rowHeightClassName="h-12"
-                        columnWidths={["w-28", "w-36", "w-20", "w-24", "w-16"]}
-                    />
-                ) : error ? (
-                    <div className="text-center py-12">
-                        <svg
-                            className="w-10 h-10 text-rose-400 mx-auto mb-2"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="1.5"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 7.5h.01"
-                            />
-                        </svg>
-                        <p className="text-sm font-medium text-dash-text">{error}</p>
-                        <button
-                            type="button"
-                            onClick={handleRefresh}
-                            className="mt-3 px-3 py-1.5 text-xs font-medium rounded border border-dash-border text-dash-text hover:bg-dash-card transition-colors cursor-pointer"
-                        >
-                            Retry
-                        </button>
-                    </div>
-                ) : orders.length === 0 ? (
-                    <div className="text-center py-12">
-                        <svg
-                            className="w-12 h-12 text-dash-text-muted/40 mx-auto mb-3"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="1.5"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-6.75 4.5h16.5a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5H3.75A2.25 2.25 0 0 0 1.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Z"
-                            />
-                        </svg>
-                        <p className="text-sm font-medium text-dash-text">No Top-up Orders Found</p>
-                        <p className="text-xs text-dash-text-muted mt-1 max-w-sm mx-auto">
-                            {activeSearch || selectedStatus !== "ALL"
-                                ? "No orders match your filter criteria. Try resetting status or clearing search."
-                                : "You haven't initiated any virtual margin top-ups yet. Deposit funds to start trading."}
-                        </p>
-                        {(activeSearch || selectedStatus !== "ALL") && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSelectedStatus("ALL");
-                                    handleClearSearch();
-                                }}
-                                className="mt-3 text-xs text-primary-green hover:underline cursor-pointer"
-                            >
-                                Clear all filters
-                            </button>
-                        )}
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+                </svg>
+            }
+            emptyTitle="No Top-up Orders Found"
+            emptyDescription={
+                activeSearch || selectedStatus !== "ALL"
+                    ? "No orders match your filter criteria. Try resetting status or clearing search."
+                    : "You haven't initiated any virtual margin top-ups yet. Deposit funds to start trading."
+            }
+            hasActiveFilters={Boolean(activeSearch || selectedStatus !== "ALL")}
+            onClearAllFilters={() => {
+                setSelectedStatus("ALL");
+                handleClearSearch();
+            }}
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={setCurrentPage}
+            paginationSummary={
+                <span>
+                    {pagination.totalOrders > 0
+                        ? `Showing ${startRecord}-${endRecord} of ${pagination.totalOrders} order(s)`
+                        : "0 top-up orders"}
+                </span>
+            }
+            onClose={onClose}
+        >
+            <table className="w-full text-left text-xs">
                             <thead>
                                 <tr className="border-b border-dash-border text-dash-text-muted uppercase text-[10px] tracking-wider bg-dash-panel-2/30">
                                     <th className="px-5 py-3 font-semibold">Date & Time</th>
@@ -356,38 +300,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ onClose }) =
                                     );
                                 })}
                             </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            <PaginationBar
-                variant="dash"
-                page={pagination.page}
-                totalPages={pagination.totalPages}
-                onPageChange={setCurrentPage}
-                isLoading={isLoading}
-                hideControlsOnSinglePage
-                className="bg-dash-panel-2/50"
-                summary={
-                    <span>
-                        {pagination.totalOrders > 0
-                            ? `Showing ${startRecord}-${endRecord} of ${pagination.totalOrders} order(s)`
-                            : "0 top-up orders"}
-                    </span>
-                }
-                rightAction={
-                    onClose ? (
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-4 py-1.5 text-xs font-medium rounded-md border border-dash-border text-dash-text hover:bg-dash-card transition-colors cursor-pointer"
-                        >
-                            Close
-                        </button>
-                    ) : undefined
-                }
-            />
-        </div>
+            </table>
+        </FundsHistoryShell>
     );
 };
