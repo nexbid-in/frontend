@@ -1,5 +1,8 @@
 import { useState, useRef, type ReactNode } from "react";
 import { Outlet } from "react-router-dom";
+import { Toast } from "@/components/ui";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { hideToast } from "@/store/uiSlice";
 import { useScrollToTopOnRouteChange } from "@/hooks/useScrollToTopOnRouteChange";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminNavbar } from "./AdminNavbar";
@@ -10,6 +13,8 @@ interface AdminLayoutProps {
 }
 
 export function AdminLayout({ children, title }: AdminLayoutProps) {
+    const dispatch = useAppDispatch();
+    const toast = useAppSelector((state) => state.ui.toast);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const contentScrollRef = useRef<HTMLDivElement>(null);
 
@@ -28,6 +33,16 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
                 />
                 {children || <Outlet />}
             </div>
+
+            {toast && (
+                <Toast
+                    title={toast.title}
+                    message={toast.message}
+                    type={toast.type}
+                    duration={toast.duration}
+                    onClose={() => dispatch(hideToast())}
+                />
+            )}
         </div>
     );
 }

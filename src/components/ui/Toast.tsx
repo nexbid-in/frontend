@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 
 export interface ToastProps {
     title: string;
@@ -23,17 +23,29 @@ export function Toast({
 }: ToastProps) {
     const [isVisible, setIsVisible] = useState(false);
     const [isPaused, setIsPaused] = useState(false);
+    const closeTimerRef = useRef<number | null>(null);
 
     const effectiveDuration = duration !== undefined ? duration : DEFAULT_DURATIONS[type];
 
     useEffect(() => {
-        const timer = setTimeout(() => setIsVisible(true), 20);
-        return () => clearTimeout(timer);
+        const timer = window.setTimeout(() => setIsVisible(true), 20);
+        return () => window.clearTimeout(timer);
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            if (closeTimerRef.current !== null) {
+                window.clearTimeout(closeTimerRef.current);
+            }
+        };
     }, []);
 
     const handleClose = useCallback(() => {
         setIsVisible(false);
-        setTimeout(onClose, 250);
+        if (closeTimerRef.current !== null) {
+            window.clearTimeout(closeTimerRef.current);
+        }
+        closeTimerRef.current = window.setTimeout(onClose, 250);
     }, [onClose]);
 
     useEffect(() => {
