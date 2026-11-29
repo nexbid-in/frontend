@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
+import { ModalCloseButton, ModalShell } from "@/components/ui";
 import { useQuery } from "@tanstack/react-query";
 import { fundsService } from "../services/fundsService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
@@ -56,8 +57,6 @@ export const StatementModal: React.FC<StatementModalProps> = ({
     formatINR,
     initialTab = "statement",
 }) => {
-    const modalRef = useRef<HTMLDivElement>(null);
-
     const [activeTab, setActiveTab] = useState<StatementModalTab>(initialTab);
     const [prevInitialTab, setPrevInitialTab] = useState<StatementModalTab>(initialTab);
     const [prevIsOpen, setPrevIsOpen] = useState<boolean>(isOpen);
@@ -131,24 +130,6 @@ export const StatementModal: React.FC<StatementModalProps> = ({
         refetch();
     };
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose();
-        };
-
-        if (isOpen) {
-            document.addEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "hidden";
-        }
-
-        return () => {
-            document.removeEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "unset";
-        };
-    }, [isOpen, onClose]);
-
-    if (!isOpen) return null;
-
     const renderTypeBadge = (type: WalletTransactionType) => {
         switch (type) {
             case "TOPUP":
@@ -202,20 +183,13 @@ export const StatementModal: React.FC<StatementModalProps> = ({
     const endRecord = Math.min(pagination.page * pagination.limit, pagination.totalTransactions);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
-                onClick={onClose}
-                aria-hidden="true"
-            />
-
-            <div
-                ref={modalRef}
-                className="relative w-full max-w-6xl max-h-[90vh] bg-dash-panel border border-dash-border rounded-xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 z-10"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="statement-title"
-            >
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabelledBy="statement-title"
+            backdropClassName="bg-black/60 backdrop-blur-sm"
+            panelClassName="max-w-6xl max-h-[90vh] bg-dash-panel border border-dash-border rounded-xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-b border-dash-border shrink-0 bg-dash-panel-2/50 gap-3">
                     <div className="min-w-0 pr-4 min-h-[46px] flex flex-col justify-center">
                         <div className="flex items-center gap-2">
@@ -288,17 +262,10 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                             </button>
                         </div>
 
-                        <button
-                            type="button"
+                        <ModalCloseButton
                             onClick={onClose}
                             className="text-dash-text-muted hover:text-dash-text p-1.5 rounded-md hover:bg-dash-panel-2 transition-colors cursor-pointer outline-none focus:outline-none"
-                            aria-label="Close modal"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                <line x1="18" y1="6" x2="6" y2="18" />
-                                <line x1="6" y1="6" x2="18" y2="18" />
-                            </svg>
-                        </button>
+                        />
                     </div>
                 </div>
 
@@ -593,7 +560,6 @@ export const StatementModal: React.FC<StatementModalProps> = ({
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </ModalShell>
     );
 };

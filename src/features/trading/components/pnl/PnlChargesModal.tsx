@@ -1,4 +1,5 @@
-import type { FC } from "react";
+import { useId, type FC } from "react";
+import { ModalCloseButton, ModalShell } from "@/components/ui";
 import type { PnlChargesBreakdown } from "../../types";
 import { formatCurrencyINR } from "../../utils/pnlFormatters";
 
@@ -17,7 +18,7 @@ export const PnlChargesModal: FC<PnlChargesModalProps> = ({
     title = "Charges & Taxes Transparency",
     subtitle = "Itemized breakdown of all statutory levies and platform fees deducted from your gross trading returns.",
 }) => {
-    if (!isOpen) return null;
+    const titleId = useId();
 
     const charges = breakdown ?? {
         brokerage: 0,
@@ -81,21 +82,18 @@ export const PnlChargesModal: FC<PnlChargesModalProps> = ({
     ];
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
-            onClick={onClose}
-            role="dialog"
-            aria-modal="true"
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabelledBy={titleId}
+            backdropClassName="bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
+            panelClassName="max-w-lg bg-dash-panel border border-dash-border rounded-xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-150"
         >
-            <div
-                className="w-full max-w-lg bg-dash-panel border border-dash-border rounded-xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-150"
-                onClick={(e) => e.stopPropagation()}
-            >
                 {/* Header */}
                 <div className="flex items-start justify-between p-5 border-b border-dash-border shrink-0">
                     <div>
                         <div className="flex items-center gap-2">
-                            <h2 className="text-base font-bold text-dash-text">{title}</h2>
+                            <h2 id={titleId} className="text-base font-bold text-dash-text">{title}</h2>
                             <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-primary-green/10 text-primary-green border border-primary-green/20">
                                 100% Transparent
                             </span>
@@ -104,16 +102,7 @@ export const PnlChargesModal: FC<PnlChargesModalProps> = ({
                             {subtitle}
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="text-dash-text-muted hover:text-dash-text p-1.5 rounded-lg hover:bg-dash-panel-2 transition-colors cursor-pointer"
-                        aria-label="Close modal"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                    <ModalCloseButton onClick={onClose} iconClassName="w-5 h-5" />
                 </div>
 
                 {/* Items List */}
@@ -169,7 +158,6 @@ export const PnlChargesModal: FC<PnlChargesModalProps> = ({
                         Close
                     </button>
                 </div>
-            </div>
-        </div>
+        </ModalShell>
     );
 };

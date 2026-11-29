@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { ModalCloseButton, ModalShell } from "@/components/ui";
 import { useInfiniteStockSearchQuery } from "../hooks/useWatchlist";
 import type { StockItemDTO } from "../types";
 import { formatStockDisplayName } from "../utils/stockPriceHelper";
@@ -55,29 +56,6 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
 
         return () => clearTimeout(timer);
     }, [inputValue]);
-
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                onClose();
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, onClose]);
-
-    useEffect(() => {
-        if (isOpen) {
-            const originalOverflow = document.body.style.overflow;
-            document.body.style.overflow = "hidden";
-            return () => {
-                document.body.style.overflow = originalOverflow;
-            };
-        }
-    }, [isOpen]);
 
     const {
         data,
@@ -167,21 +145,14 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
         );
     };
 
-    if (!isOpen) return null;
-
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
-            onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                    onClose();
-                }
-            }}
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabel="Search instruments"
+            backdropClassName="bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
+            panelClassName="bg-dash-panel border border-dash-border rounded-2xl shadow-2xl max-w-2xl h-[580px] max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
         >
-            <div
-                className="bg-dash-panel border border-dash-border rounded-2xl shadow-2xl w-full max-w-2xl h-[580px] max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
-                onClick={(e) => e.stopPropagation()}
-            >
                 <div className="h-14 px-4 border-b border-dash-border bg-dash-panel-2/40 flex items-center gap-3 shrink-0">
                     <svg
                         className="w-5 h-5 text-dash-text-muted shrink-0"
@@ -218,18 +189,11 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                         </button>
                     )}
 
-                    <button
-                        type="button"
+                    <ModalCloseButton
                         onClick={onClose}
-                        className="p-1.5 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-card border border-transparent hover:border-dash-border transition-colors cursor-pointer shrink-0"
                         title="Close modal (Esc)"
-                        aria-label="Close modal"
-                    >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                            <line x1="18" y1="6" x2="6" y2="18" />
-                            <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                    </button>
+                        className="p-1.5 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-card border border-transparent hover:border-dash-border transition-colors cursor-pointer shrink-0"
+                    />
                 </div>
 
                 <div className="h-11 px-4 border-b border-dash-border bg-dash-panel flex items-center justify-between gap-2 shrink-0 overflow-hidden select-none">
@@ -417,7 +381,6 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                         </span>
                     </div>
                 </div>
-            </div>
-        </div>
+        </ModalShell>
     );
 };

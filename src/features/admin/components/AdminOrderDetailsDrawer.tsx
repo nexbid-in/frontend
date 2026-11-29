@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useId, useState } from "react";
+import { DrawerShell, ModalCloseButton } from "@/components/ui";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatINR } from "@/features/watchlist";
 import { useAdminOrderDetailsQuery } from "../hooks/useAdminOrders";
@@ -15,6 +16,7 @@ export function AdminOrderDetailsDrawer({
     onClose,
     onRequestCancel,
 }: AdminOrderDetailsDrawerProps) {
+    const titleId = useId();
     const [copiedId, setCopiedId] = useState(false);
 
     const {
@@ -23,15 +25,13 @@ export function AdminOrderDetailsDrawer({
         error,
     } = useAdminOrderDetailsQuery(orderItem?.id ?? null);
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose();
-        };
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [onClose]);
-
-    if (!orderItem) return null;
+    if (!orderItem) {
+        return (
+            <DrawerShell isOpen={false} onClose={onClose}>
+                {null}
+            </DrawerShell>
+        );
+    }
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
@@ -69,12 +69,13 @@ export function AdminOrderDetailsDrawer({
         : 0;
 
     return (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end">
-            <div
-                className="w-full max-w-xl bg-panel border-l border-border-muted h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
-                role="dialog"
-                aria-modal="true"
-            >
+        <DrawerShell
+            isOpen
+            onClose={onClose}
+            ariaLabelledBy={titleId}
+            backdropClassName="bg-black/60 backdrop-blur-xs"
+            panelClassName="max-w-xl bg-panel border-l border-border-muted h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
+        >
                 {/* Header */}
                 <header className="p-5 border-b border-border-muted flex items-center justify-between shrink-0 bg-panel-2/40">
                     <div className="flex items-center gap-3">
@@ -89,7 +90,7 @@ export function AdminOrderDetailsDrawer({
                         </span>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h3 className="text-base font-bold text-text-primary tracking-tight">
+                                <h3 id={titleId} className="text-base font-bold text-text-primary tracking-tight">
                                     {orderItem.symbol}
                                 </h3>
                                 <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-panel-2 border border-border-muted text-text-secondary">
@@ -108,16 +109,12 @@ export function AdminOrderDetailsDrawer({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <button
-                            type="button"
+                        <ModalCloseButton
                             onClick={onClose}
+                            ariaLabel="Close drawer"
                             className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-panel-2 transition-colors cursor-pointer"
-                            aria-label="Close drawer"
-                        >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
+                            iconClassName="w-5 h-5"
+                        />
                     </div>
                 </header>
 
@@ -403,7 +400,6 @@ export function AdminOrderDetailsDrawer({
                         </button>
                     )}
                 </footer>
-            </div>
-        </div>
+        </DrawerShell>
     );
 }

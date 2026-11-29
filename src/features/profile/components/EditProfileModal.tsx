@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Input, UserAvatar } from "@/components/ui";
+import { Input, ModalCloseButton, ModalShell, UserAvatar } from "@/components/ui";
 import { profileService, type UserProfileDTO, type UpdateProfileDTO } from "../services/profileService";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setCredentials } from "@/features/auth/store/authSlice";
@@ -46,6 +46,7 @@ export function EditProfileModal({
     currentProfile,
     onProfileUpdated,
 }: EditProfileModalProps) {
+    const titleId = useId();
     const dispatch = useAppDispatch();
     const queryClient = useQueryClient();
     const authUser = useAppSelector((state) => state.auth.user);
@@ -94,10 +95,6 @@ export function EditProfileModal({
             }
         };
     }, [previewUrl]);
-
-    if (!isOpen) return null;
-
-
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         setImageError(null);
@@ -196,25 +193,29 @@ export function EditProfileModal({
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-            <div className="bg-dash-panel border border-dash-border rounded-xl p-6 max-w-md w-full shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabelledBy={titleId}
+            closeOnBackdropClick={!isSubmitting}
+            closeOnEscape={!isSubmitting}
+            zIndexClassName="z-[100]"
+            backdropClassName="bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
+            panelClassName="bg-dash-panel border border-dash-border rounded-xl p-6 max-w-md shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95 duration-150"
+        >
                 <div className="flex items-center justify-between pb-4 mb-4 border-b border-dash-border">
                     <div>
-                        <h3 className="text-lg font-semibold text-dash-text">Edit Profile</h3>
+                        <h3 id={titleId} className="text-lg font-semibold text-dash-text">Edit Profile</h3>
                         <p className="text-xs text-dash-text-muted mt-0.5">
                             Update your personal information and photo
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <ModalCloseButton
                         onClick={onClose}
-                        className="text-dash-text-muted hover:text-dash-text p-1.5 rounded-lg hover:bg-dash-panel-2 transition-colors cursor-pointer"
-                        aria-label="Close"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                        disabled={isSubmitting}
+                        ariaLabel="Close"
+                        iconClassName="w-5 h-5"
+                    />
                 </div>
 
                 {apiError && (
@@ -364,7 +365,6 @@ export function EditProfileModal({
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </ModalShell>
     );
 }

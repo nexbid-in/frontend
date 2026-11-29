@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ModalCloseButton, ModalShell } from "@/components/ui";
 import { ToggleSwitch } from "./ToggleSwitch";
 import type {
     AdminStockItem,
@@ -30,6 +31,7 @@ export function AdminStockModal({
     onSubmitCreate,
     onSubmitUpdate,
 }: AdminStockModalProps) {
+    const titleId = useId();
     const isEdit = mode === "edit";
 
     // Form state initialized directly from props
@@ -50,8 +52,6 @@ export function AdminStockModal({
         name?: string;
         exchange?: string;
     }>({});
-
-    if (!isOpen) return null;
 
     // Handle Type Change: If INDEX is selected, enforce isTradable = false
     const handleTypeChange = (newType: InstrumentType) => {
@@ -121,19 +121,19 @@ export function AdminStockModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <div
-                className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
-                onClick={onClose}
-            />
-
-            {/* Modal Dialog */}
-            <div className="relative w-full max-w-xl rounded-2xl bg-panel border border-border-muted shadow-2xl overflow-hidden z-10 flex flex-col max-h-[92vh]">
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabelledBy={titleId}
+            closeOnBackdropClick={!isSubmitting}
+            closeOnEscape={!isSubmitting}
+            backdropClassName="bg-black/70 backdrop-blur-sm"
+            panelClassName="max-w-xl rounded-2xl bg-panel border border-border-muted shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150"
+        >
                 {/* Header */}
                 <div className="px-6 py-4.5 border-b border-border-muted flex items-center justify-between shrink-0">
                     <div>
-                        <h3 className="text-base font-semibold text-text-primary">
+                        <h3 id={titleId} className="text-base font-semibold text-text-primary">
                             {isEdit ? "Edit Instrument Metadata" : "Register New Instrument"}
                         </h3>
                         <p className="text-xs text-text-secondary mt-0.5">
@@ -142,16 +142,12 @@ export function AdminStockModal({
                                 : "Add an equity or index instrument to the master catalog"}
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <ModalCloseButton
                         onClick={onClose}
-                        className="text-text-secondary hover:text-text-primary p-1.5 rounded-lg hover:bg-panel-2 transition-colors cursor-pointer"
-                        aria-label="Close modal"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                        disabled={isSubmitting}
+                        className="text-text-secondary hover:text-text-primary p-1.5 rounded-lg hover:bg-panel-2 transition-colors cursor-pointer disabled:opacity-50"
+                        iconClassName="w-5 h-5"
+                    />
                 </div>
 
                 {/* Form */}
@@ -377,7 +373,6 @@ export function AdminStockModal({
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </ModalShell>
     );
 }
