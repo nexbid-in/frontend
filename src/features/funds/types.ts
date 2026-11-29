@@ -1,3 +1,5 @@
+import type { PaginationMeta } from "@/types";
+
 export type WalletTransactionType = 'TOPUP' | 'BUY' | 'SELL' | 'BONUS';
 
 export interface WalletExchangeRate {
@@ -28,11 +30,8 @@ export interface WalletStatementItemDTO {
     createdAt: string;
 }
 
-export interface WalletStatementPagination {
-    page: number;
-    limit: number;
+export interface WalletStatementPagination extends PaginationMeta {
     totalTransactions: number;
-    totalPages: number;
 }
 
 export interface PaginatedWalletStatementResponseDTO {
@@ -98,11 +97,8 @@ export interface TopupHistoryItemDTO {
     createdAt: string;
 }
 
-export interface TopupHistoryPagination {
-    page: number;
-    limit: number;
+export interface TopupHistoryPagination extends PaginationMeta {
     totalOrders: number;
-    totalPages: number;
 }
 
 export interface PaginatedTopupHistoryResponseDTO {

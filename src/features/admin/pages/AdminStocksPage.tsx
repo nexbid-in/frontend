@@ -18,7 +18,7 @@ import type {
     AdminStocksQuery,
     CreateStockInput,
     UpdateStockInput,
-} from "@/types/adminStock";
+} from "../types";
 
 export function AdminStocksPage() {
     // Filters state

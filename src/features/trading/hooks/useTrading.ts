@@ -10,18 +10,9 @@ import type {
     PnlStatementQueryParams,
     TradebookQueryParams,
 } from "../types";
-import { AxiosError } from "axios";
 
 function extractErrorMessage(error: unknown, fallback: string): string {
-    if (error instanceof AxiosError) {
-        return (
-            error.response?.data?.message ||
-            error.response?.data?.error?.message ||
-            error.message ||
-            fallback
-        );
-    }
-    if (error instanceof Error) {
+    if (error instanceof Error && error.message) {
         return error.message;
     }
     return fallback;
@@ -57,7 +48,7 @@ export function useHoldingsQuery() {
 
 export function usePnlStatementQuery(params?: PnlStatementQueryParams) {
     return useQuery({
-        queryKey: QUERY_KEYS.portfolio.pnl(params as Record<string, unknown>),
+        queryKey: QUERY_KEYS.portfolio.pnl(params),
         queryFn: () => tradingService.getPnlStatement(params),
         placeholderData: keepPreviousData,
         staleTime: 1000 * 15,
@@ -66,7 +57,7 @@ export function usePnlStatementQuery(params?: PnlStatementQueryParams) {
 
 export function useTradebookQuery(params?: TradebookQueryParams) {
     return useQuery({
-        queryKey: QUERY_KEYS.portfolio.tradebook(params as Record<string, unknown>),
+        queryKey: QUERY_KEYS.portfolio.tradebook(params),
         queryFn: () => tradingService.getTradebook(params),
         placeholderData: keepPreviousData,
         staleTime: 1000 * 10,

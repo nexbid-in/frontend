@@ -7,6 +7,7 @@ import type {
     SymbolMatch,
     LiveBarMeta,
 } from "openalgo-charts";
+import { env } from "@/config/env";
 import { marketService } from "./marketService";
 import { stockService } from "./stockService";
 import { marketWebSocketService, type MarketTick } from "./marketWebSocketService";
@@ -491,7 +492,7 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
         // In Mock mode, bypass the strict 09:15-15:30 IST market check to allow 24/7 testing and candle formation.
         // In Production/Fyers mode, strictly enforce market hours: when the market is closed (night/weekend/holiday),
         // completely drop incoming ticks so the chart remains 100% frozen and static (production Zerodha/Fyers standard).
-        const isMock = (import.meta.env.VITE_MARKET_DATA_PROVIDER || "mock").toLowerCase() === "mock";
+        const isMock = env.MARKET_DATA_PROVIDER === "mock";
         const marketOpen = isMock || isIndianMarketOpen(tick.timestamp);
 
         if (!marketOpen) {

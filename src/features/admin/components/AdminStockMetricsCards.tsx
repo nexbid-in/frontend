@@ -1,5 +1,5 @@
 import { SkeletonCardGrid, SummaryStatCard, type SummaryStatCardProps } from "@/components/ui";
-import type { AdminStockMetrics, AdminStockItem } from "@/types/adminStock";
+import type { AdminStockMetrics, AdminStockItem } from "../types";
 
 interface AdminStockMetricsCardsProps {
     metrics?: AdminStockMetrics;

@@ -7,11 +7,11 @@ import type {
     UpdateStockInput,
     UpdateStockStatusInput,
     AdminStockItem,
-} from "@/types/adminStock";
+} from "../types";
 
 export function useAdminStocksQuery(query: AdminStocksQuery) {
     return useQuery({
-        queryKey: QUERY_KEYS.admin.stocks(query as unknown as Record<string, unknown>),
+        queryKey: QUERY_KEYS.admin.stocks(query),
         queryFn: () => adminStockService.getAdminStocks(query),
         placeholderData: keepPreviousData,
     });

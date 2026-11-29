@@ -6,7 +6,7 @@ import type {
     CreateStockInput,
     UpdateStockInput,
     InstrumentType,
-} from "@/types/adminStock";
+} from "../types";
 
 interface AdminStockModalProps {
     isOpen: boolean;

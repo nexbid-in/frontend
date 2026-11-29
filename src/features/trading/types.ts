@@ -1,8 +1,21 @@
-export type OrderSide = 'BUY' | 'SELL';
-export type OrderType = 'MARKET' | 'LIMIT';
-export type ProductType = 'CNC' | 'MIS';
-export type OrderStatus = 'PENDING' | 'EXECUTED' | 'CANCELLED' | 'REJECTED';
-export type PositionSide = 'LONG' | 'SHORT';
+import type {
+    ApiSuccessResponse,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PaginationMeta,
+    PositionSide,
+    ProductType,
+} from "@/types";
+
+export type {
+    ApiSuccessResponse,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PositionSide,
+    ProductType,
+};
 
 export type MarketSession = 'REGULAR' | 'PRE_MARKET' | 'POST_MARKET' | 'CLOSED';
 
@@ -164,18 +177,16 @@ export interface PnlSymbolSummary {
   openQuantity: number;     // Open inventory still holding
 }
 
-export interface PnlStatementResponse {
-  success: boolean;
-  message: string;
-  data: {
-    summary: PnlSummary;
-    heatmap: PnlHeatmapSummary;
-    symbols: PnlSymbolSummary[];
-    fromDate?: string;
-    toDate?: string;
-    segment: PnlSegment;
-  };
+export interface PnlStatementData {
+  summary: PnlSummary;
+  heatmap: PnlHeatmapSummary;
+  symbols: PnlSymbolSummary[];
+  fromDate?: string;
+  toDate?: string;
+  segment: PnlSegment;
 }
+
+export type PnlStatementResponse = ApiSuccessResponse<PnlStatementData>;
 
 export interface PnlStatementQueryParams {
   from?: string;
@@ -223,11 +234,8 @@ export interface TradebookSummary {
   chargesBreakdown?: PnlChargesBreakdown;
 }
 
-export interface TradebookPagination {
-  page: number;
-  limit: number;
+export interface TradebookPagination extends PaginationMeta {
   totalCount: number;
-  totalPages: number;
 }
 
 export interface TradebookQueryParams {
@@ -246,10 +254,6 @@ export interface GetTradebookResponse {
   pagination: TradebookPagination;
 }
 
-export interface TradebookApiResponse {
-  success: boolean;
-  message: string;
-  data: GetTradebookResponse;
-}
+export type TradebookApiResponse = ApiSuccessResponse<GetTradebookResponse>;
 
 

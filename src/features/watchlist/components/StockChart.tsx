@@ -5,6 +5,7 @@ import type { Bar } from "openalgo-charts";
 import { registeredIndicators } from "openalgo-charts";
 import "openalgo-charts/indicators";
 import "openalgo-charts/draw";
+import { env } from "@/config/env";
 import { Spinner } from "@/components/ui";
 import { useAppSelector } from "@/store/hooks";
 import {
@@ -1001,7 +1002,7 @@ export const StockChart: React.FC<StockChartProps> = ({
         ? null
         : fallbackQuote.price;
 
-    const isMock = (import.meta.env.VITE_MARKET_DATA_PROVIDER || "mock").toLowerCase() === "mock";
+    const isMock = env.MARKET_DATA_PROVIDER === "mock";
     const isMarketActive = isMock || isIndianMarketOpen();
 
     const hasBid = typeof liveQuote.bidPrice === "number" && liveQuote.bidPrice > 0;

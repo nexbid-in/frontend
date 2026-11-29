@@ -5,7 +5,7 @@ import type { AdminOrdersQueryDTO } from "../types";
 
 export function useAdminOrdersQuery(query: AdminOrdersQueryDTO) {
     return useQuery({
-        queryKey: QUERY_KEYS.admin.orders(query as unknown as Record<string, unknown>),
+        queryKey: QUERY_KEYS.admin.orders(query),
         queryFn: () => adminService.getOrders(query),
         placeholderData: keepPreviousData,
     });
