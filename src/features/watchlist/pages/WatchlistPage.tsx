@@ -143,7 +143,6 @@ export function WatchlistPage() {
         try {
             await removeMutation.mutateAsync(stockId);
         } catch {
-            // Error notification is dispatched within the mutation hook
         }
     };
 

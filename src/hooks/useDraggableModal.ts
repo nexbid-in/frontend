@@ -30,7 +30,6 @@ function loadSavedPosition(storageKey: string): ModalPosition | null {
             }
         }
     } catch {
-        /* Ignore storage errors */
     }
     return null;
 }
@@ -40,7 +39,6 @@ function savePosition(storageKey: string, pos: ModalPosition): void {
     try {
         sessionStorage.setItem(storageKey, JSON.stringify(pos));
     } catch {
-        /* Ignore storage errors */
     }
 }
 
@@ -81,10 +79,6 @@ function computeInitialPosition(
     };
 }
 
-/**
- * Provides viewport-bounded pointer dragging, requestAnimationFrame positioning,
- * window resize clamping, and sessionStorage persistence for floating modals.
- */
 export function useDraggableModal({
     storageKey,
     defaultWidth = 576,
@@ -102,7 +96,6 @@ export function useDraggableModal({
         posRef.current = position;
     }, [position]);
 
-    // Center on initial mount only when no prior position exists in session
     useEffect(() => {
         if (loadSavedPosition(storageKey) || !modalRef.current) return;
 

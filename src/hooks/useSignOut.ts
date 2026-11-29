@@ -10,10 +10,6 @@ interface UseSignOutOptions {
     onAfterSignOut?: () => void;
 }
 
-/**
- * Coordinates backend logout, React Query cache clear, Redux session reset,
- * and post-logout navigation across layouts.
- */
 export function useSignOut(options?: UseSignOutOptions) {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();

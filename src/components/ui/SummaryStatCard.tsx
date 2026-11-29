@@ -20,9 +20,6 @@ export interface SummaryStatCardProps {
     className?: string;
 }
 
-/**
- * Reusable metric/summary stat card shared across portfolio, funds, P&L, and admin dashboards.
- */
 export const SummaryStatCard: FC<SummaryStatCardProps> = ({
     label,
     value,

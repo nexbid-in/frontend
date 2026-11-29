@@ -18,9 +18,6 @@ const VARIANT_CLASSES: Record<RefreshButtonVariant, string> = {
     ghost: "text-dash-text-muted hover:text-dash-text gap-1.5 text-xs",
 };
 
-/**
- * Standardized refresh action button with spin feedback in brand primary green.
- */
 export const RefreshButton: FC<RefreshButtonProps> = ({
     isRefreshing = false,
     label,

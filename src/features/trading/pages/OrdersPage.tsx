@@ -65,7 +65,6 @@ export const OrdersPage: React.FC = () => {
             await cancelMutation.mutateAsync(cancellingOrder.id);
             setCancellingOrder(null);
         } catch {
-            /* Handled in mutation hook */
         }
     };
 

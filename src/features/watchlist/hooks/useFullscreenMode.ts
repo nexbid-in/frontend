@@ -26,10 +26,6 @@ function getFullscreenElement(): Element | null {
     );
 }
 
-/**
- * Manages native Fullscreen API state with viewport-maximization fallback,
- * Alt/Shift+F shortcut, Escape exit handling, and resize dispatch for chart canvases.
- */
 export function useFullscreenMode(targetRef: RefObject<HTMLElement | null>) {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isFallbackMaximized, setIsFallbackMaximized] = useState(false);

@@ -32,9 +32,6 @@ const SELECT_CLASS =
 const DATE_INPUT_CLASS =
     "bg-panel-2 border border-border-muted rounded-lg px-2 py-1 text-xs text-text-secondary focus:outline-none focus:border-primary-green transition-colors cursor-pointer";
 
-/**
- * Filter toolbar and date range controls for AdminOrdersPage.
- */
 export const AdminOrdersFilterBar: FC<AdminOrdersFilterBarProps> = ({
     searchQuery,
     statusFilter,

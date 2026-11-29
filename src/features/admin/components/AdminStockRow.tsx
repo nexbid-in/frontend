@@ -10,9 +10,6 @@ export interface AdminStockRowProps {
     onDelete: (stock: AdminStockItem) => void;
 }
 
-/**
- * Single row in the Admin Instrument Directory table.
- */
 export const AdminStockRow: FC<AdminStockRowProps> = ({
     stock,
     onToggleActive,

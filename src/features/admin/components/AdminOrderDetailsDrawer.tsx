@@ -59,7 +59,6 @@ export function AdminOrderDetailsDrawer({
             backdropClassName="bg-black/60 backdrop-blur-xs"
             panelClassName="max-w-xl bg-panel border-l border-border-muted h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
         >
-                {/* Header */}
                 <header className="p-5 border-b border-border-muted flex items-center justify-between shrink-0 bg-panel-2/40">
                     <div className="flex items-center gap-3">
                         <span
@@ -101,9 +100,7 @@ export function AdminOrderDetailsDrawer({
                     </div>
                 </header>
 
-                {/* Body Content */}
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-6 text-xs">
-                    {/* Order ID Banner */}
                     <div className="flex items-center justify-between p-3 rounded-lg bg-panel-2 border border-border-muted">
                         <div>
                             <span className="text-[11px] text-text-secondary uppercase tracking-wider font-medium">Order ID</span>
@@ -118,7 +115,6 @@ export function AdminOrderDetailsDrawer({
                         </button>
                     </div>
 
-                    {/* Status & Rejection Reason Banner */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between p-3 rounded-lg bg-panel-2/50 border border-border-muted">
                             <span className="text-text-secondary font-medium">Execution Status</span>
@@ -133,7 +129,6 @@ export function AdminOrderDetailsDrawer({
                         )}
                     </div>
 
-                    {/* User Profile Details */}
                     <section className="rounded-lg border border-border-muted bg-panel-2/40 p-4 space-y-3">
                         <h4 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                             Trader Information
@@ -186,7 +181,6 @@ export function AdminOrderDetailsDrawer({
                         </div>
                     </section>
 
-                    {/* Order Specs & Lifecycle */}
                     <section className="rounded-lg border border-border-muted bg-panel-2/40 p-4 space-y-3">
                         <h4 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                             Order Specifications
@@ -229,7 +223,6 @@ export function AdminOrderDetailsDrawer({
                             </div>
                         </div>
 
-                        {/* Fill Progress */}
                         <div className="pt-2 border-t border-border-muted/60 space-y-1.5">
                             <div className="flex justify-between text-xs">
                                 <span className="text-text-secondary">Execution Fill Progress</span>
@@ -251,7 +244,6 @@ export function AdminOrderDetailsDrawer({
                             </div>
                         </div>
 
-                        {/* Timing */}
                         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border-muted/60 text-xs">
                             <div>
                                 <span className="text-text-secondary block">Placed At</span>
@@ -264,7 +256,6 @@ export function AdminOrderDetailsDrawer({
                         </div>
                     </section>
 
-                    {/* Stock Attributes */}
                     <section className="rounded-lg border border-border-muted bg-panel-2/40 p-4 space-y-2">
                         <h4 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                             Instrument Details
@@ -287,7 +278,6 @@ export function AdminOrderDetailsDrawer({
                         </div>
                     </section>
 
-                    {/* Executed Trades Sub-Table */}
                     <section className="space-y-2">
                         <div className="flex items-center justify-between">
                             <h4 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
@@ -337,7 +327,6 @@ export function AdminOrderDetailsDrawer({
                     </section>
                 </div>
 
-                {/* Footer Controls */}
                 <footer className="p-4 border-t border-border-muted flex items-center justify-between shrink-0 bg-panel-2/40">
                     <button
                         type="button"

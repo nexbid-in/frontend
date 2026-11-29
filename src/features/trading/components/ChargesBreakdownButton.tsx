@@ -6,9 +6,6 @@ export interface ChargesBreakdownButtonProps {
     iconClassName?: string;
 }
 
-/**
- * Compact layer-stack icon button that opens the tax & regulatory charges breakdown modal.
- */
 export const ChargesBreakdownButton: FC<ChargesBreakdownButtonProps> = ({
     onClick,
     title = "View charges breakdown",

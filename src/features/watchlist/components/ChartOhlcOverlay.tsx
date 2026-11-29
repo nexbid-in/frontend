@@ -18,10 +18,6 @@ export interface ChartOhlcOverlayProps {
     onSell?: () => void;
 }
 
-/**
- * Top-left HUD overlay showing active symbol, timeframe, crosshair/latest OHLC readout,
- * offline cache status, and floating Sell/Buy quick execution buttons.
- */
 export const ChartOhlcOverlay: FC<ChartOhlcOverlayProps> = ({
     isDark,
     symbol,

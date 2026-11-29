@@ -52,7 +52,6 @@ export const TradebookTable: FC<TradebookTableProps> = ({
         <div className={`bg-dash-panel border border-dash-border rounded-lg flex flex-col transition-opacity duration-300 ${
             isFetching ? "opacity-75" : "opacity-100"
         }`}>
-            {/* Top Toolbar */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-dash-border">
                 <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-dash-text uppercase tracking-wider">
@@ -79,7 +78,6 @@ export const TradebookTable: FC<TradebookTableProps> = ({
                 )}
             </div>
 
-            {/* Zero State */}
             {totalCount === 0 ? (
                 <div className="p-12 text-center flex flex-col items-center justify-center">
                     <div className="w-12 h-12 rounded-full bg-dash-panel-2 flex items-center justify-center text-dash-text-muted mb-3">
@@ -126,12 +124,10 @@ export const TradebookTable: FC<TradebookTableProps> = ({
                                         key={item.id}
                                         className="hover:bg-dash-panel-2/50 transition-colors"
                                     >
-                                        {/* Execution Time */}
                                         <td className="py-3.5 px-4 font-mono text-dash-text-muted whitespace-nowrap text-[11px]">
                                             {formatTradeDateTime(item.executedAt, true)}
                                         </td>
 
-                                        {/* Symbol & Exchange */}
                                         <td className="py-3.5 px-4 whitespace-nowrap font-medium text-dash-text">
                                             <div className="flex items-center gap-1.5">
                                                 <span className="font-semibold text-xs tracking-tight">
@@ -143,12 +139,10 @@ export const TradebookTable: FC<TradebookTableProps> = ({
                                             </div>
                                         </td>
 
-                                        {/* Type (BUY / SELL) */}
                                         <td className="py-3.5 px-4 whitespace-nowrap">
                                             <SideBadge side={item.side} variant="subtle" />
                                         </td>
 
-                                        {/* Segment (CNC / MIS) */}
                                         <td className="py-3.5 px-4 whitespace-nowrap text-[11px] font-mono text-dash-text-muted">
                                             <span
                                                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
@@ -161,22 +155,18 @@ export const TradebookTable: FC<TradebookTableProps> = ({
                                             </span>
                                         </td>
 
-                                        {/* Qty */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text font-medium">
                                             {item.quantity.toLocaleString()}
                                         </td>
 
-                                        {/* Price */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text">
                                             {formatCurrencyINR(item.price, false, true)}
                                         </td>
 
-                                        {/* Trade Value */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text font-medium">
                                             {formatCurrencyINR(item.tradeValue, false, true)}
                                         </td>
 
-                                        {/* Charges with Breakdown Action */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text">
                                             <div className="inline-flex items-center justify-end gap-1.5">
                                                 <span>
@@ -197,7 +187,6 @@ export const TradebookTable: FC<TradebookTableProps> = ({
                                             </div>
                                         </td>
 
-                                        {/* Order ID */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap">
                                             <button
                                                 type="button"

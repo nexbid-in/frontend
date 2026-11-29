@@ -27,9 +27,6 @@ export interface StockChartProps {
     onSell?: () => void;
 }
 
-/**
- * TradingView-style financial charting terminal powered by OpenAlgo Charts.
- */
 export const StockChart: React.FC<StockChartProps> = ({
     symbol,
     exchange = "NSE",

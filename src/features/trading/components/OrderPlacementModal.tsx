@@ -144,7 +144,6 @@ const OrderPlacementForm: React.FC<OrderPlacementFormProps> = ({
             });
             onClose();
         } catch {
-            /* Handled in mutation hook */
         }
     };
 

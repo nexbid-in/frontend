@@ -20,7 +20,7 @@ export interface RazorpayFailureResponse {
 
 export interface RazorpayOptions {
     key: string;
-    amount: number; // in paise
+    amount: number;
     currency: string;
     name: string;
     description?: string;

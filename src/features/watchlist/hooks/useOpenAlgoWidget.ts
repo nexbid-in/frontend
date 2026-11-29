@@ -24,10 +24,6 @@ export interface UseOpenAlgoWidgetParams {
     onSymbolChange?: (symbol: string, exchange?: string) => void;
 }
 
-/**
- * Owns OpenAlgo Charts widget lifecycle, DataFeed wiring, loading/error watchdog state,
- * symbol/theme synchronization, and topbar portal target discovery.
- */
 export function useOpenAlgoWidget({
     containerRef,
     symbol,
@@ -70,7 +66,6 @@ export function useOpenAlgoWidget({
 
     const [topbarElement, setTopbarElement] = useState<HTMLElement | null>(null);
 
-    // Adjust bar & loading states during render when symbol prop changes
     const [prevSymbol, setPrevSymbol] = useState(symbol);
     if (prevSymbol !== symbol) {
         setPrevSymbol(symbol);
@@ -102,7 +97,6 @@ export function useOpenAlgoWidget({
         onSymbolChangeRef.current = onSymbolChange;
     }, [onSymbolChange]);
 
-    // Watchdog timeout: Show clean error with retry option if request hangs (>12s)
     useEffect(() => {
         if (!isChartLoading) return;
         const timer = window.setTimeout(() => {

@@ -1,9 +1,5 @@
 let razorpayScriptPromise: Promise<boolean> | null = null;
 
-/**
- * Dynamically loads the Razorpay checkout.js script into the DOM.
- * Resolves to true when the script is loaded and ready, or false on error.
- */
 export const loadRazorpayScript = (): Promise<boolean> => {
     if (typeof window === "undefined") {
         return Promise.resolve(false);

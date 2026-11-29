@@ -16,10 +16,6 @@ export interface DrawerShellProps {
     panelClassName?: string;
 }
 
-/**
- * Accessible slide-over drawer built on top of ModalShell so it inherits
- * stacked Escape-key handling and ref-counted body scroll locking.
- */
 export function DrawerShell({
     placement = "right",
     panelClassName = "max-w-xl bg-panel border-l border-border-muted h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200",

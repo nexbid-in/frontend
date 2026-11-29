@@ -38,9 +38,6 @@ function getVisiblePageNumbers(
     return Array.from({ length: count }, (_, idx) => start + idx);
 }
 
-/**
- * Unified pagination footer supporting Prev/Next ("simple") and windowed page numbers ("numbered").
- */
 export const PaginationBar: FC<PaginationBarProps> = ({
     page,
     totalPages,

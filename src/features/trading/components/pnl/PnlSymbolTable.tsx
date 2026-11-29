@@ -14,15 +14,12 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
     isLoading = false,
     onResetFilters,
 }) => {
-    // 1. Search & Filter State
     const [searchQuery, setSearchQuery] = useState("");
     const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
-    // 2. Pagination State (10 items per page as in Zerodha Screenshot 3)
     const [currentPage, setCurrentPage] = useState(1);
     const PAGE_SIZE = 10;
 
-    // Filter by search query
     const filteredList = useMemo(() => {
         let list = symbols;
         if (searchQuery.trim()) {
@@ -30,14 +27,12 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
             list = list.filter((s) => s.symbol.toLowerCase().includes(term));
         }
 
-        // Sort by Net Realised P&L
         return [...list].sort((a, b) => {
             const diff = a.netRealizedPnL - b.netRealizedPnL;
             return sortDirection === "desc" ? -diff : diff;
         });
     }, [symbols, searchQuery, sortDirection]);
 
-    // Pagination calculations
     const totalCount = filteredList.length;
     const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
     const paginatedSymbols = useMemo(() => {
@@ -54,9 +49,7 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
 
     return (
         <div className="bg-dash-panel border border-dash-border rounded-lg flex flex-col">
-            {/* Top Toolbar: Search on left, Manage Tags & Download on right */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-dash-border">
-                {/* Search */}
                 <SearchInput
                     variant="dash"
                     inputSize="md"
@@ -70,7 +63,6 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
                     className="rounded hover:border-dash-border-hover"
                 />
 
-                {/* Right Actions */}
                 <div className="flex items-center gap-4 text-xs font-medium text-dash-text">
                     <button
                         type="button"
@@ -84,7 +76,6 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
                 </div>
             </div>
 
-            {/* Zero State */}
             {totalCount === 0 ? (
                 <div className="p-12 text-center flex flex-col items-center justify-center">
                     <p className="text-sm font-medium text-dash-text mb-1">
@@ -104,7 +95,6 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
                     )}
                 </div>
             ) : (
-                /* Main Table */
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead>
@@ -136,7 +126,6 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
                                         key={item.symbol}
                                         className="hover:bg-dash-panel-2/30 transition-colors duration-100"
                                     >
-                                        {/* Symbol column: Ticker + NSE */}
                                         <td className="py-3.5 px-4 font-medium whitespace-nowrap">
                                             <div className="flex items-center gap-1.5">
                                                 <span className="font-semibold text-dash-text">
@@ -148,39 +137,32 @@ export const PnlSymbolTable: FC<PnlSymbolTableProps> = ({
                                             </div>
                                         </td>
 
-                                        {/* Qty. */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text">
                                             {item.quantity}
                                         </td>
 
-                                        {/* Buy avg. */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text">
                                             {formatCurrencyINR(item.buyAvg, false, false)}
                                         </td>
 
-                                        {/* Buy value */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text">
                                             {formatCurrencyINR(item.buyValue, false, false)}
                                         </td>
 
-                                        {/* Sell avg. */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text">
                                             {formatCurrencyINR(item.sellAvg, false, false)}
                                         </td>
 
-                                        {/* Sell value */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap text-dash-text">
                                             {formatCurrencyINR(item.sellValue, false, false)}
                                         </td>
 
-                                        {/* Net realised P&L ▾ */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap">
                                             <span className={`font-semibold ${isNetProfit ? "text-[#22c55e]" : "text-[#ef4444]"}`}>
                                                 {formatCurrencyINR(item.netRealizedPnL, true, true)}
                                             </span>
                                         </td>
 
-                                        {/* Unrealised P&L */}
                                         <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap">
                                             {item.openQuantity > 0 ? (
                                                 <div>

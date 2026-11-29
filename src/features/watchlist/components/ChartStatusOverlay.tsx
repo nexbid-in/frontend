@@ -28,10 +28,6 @@ const RetryArrowIcon: FC = () => (
     </svg>
 );
 
-/**
- * Renders the chart's blocking loading ring, hard error card with retry action,
- * and empty-timeframe prompt overlay.
- */
 export const ChartStatusOverlay: FC<ChartStatusOverlayProps> = ({
     isDark,
     symbol,

@@ -43,6 +43,7 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
+      'no-empty': ['error', { allowEmptyCatch: true }],
       'no-restricted-imports': [
         'error',
         {
@@ -54,6 +55,7 @@ export default defineConfig([
   ...FEATURE_NAMES.map((ownFeature) => ({
     files: [`src/features/${ownFeature}/**/*.{ts,tsx}`],
     rules: {
+      'no-empty': ['error', { allowEmptyCatch: true }],
       'no-restricted-imports': [
         'error',
         {

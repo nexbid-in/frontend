@@ -21,9 +21,6 @@ export interface AdminStocksFilterBarProps {
 const SELECT_CLASS =
     "w-full bg-panel-2 border border-border-muted rounded-lg px-2.5 py-2 text-xs text-text-secondary focus:outline-none focus:border-primary-green transition-colors cursor-pointer";
 
-/**
- * Filter toolbar for AdminStocksPage.
- */
 export const AdminStocksFilterBar: FC<AdminStocksFilterBarProps> = ({
     searchQuery,
     typeFilter,

@@ -9,9 +9,6 @@ export interface AdminOrderRowProps {
     onRequestCancel: (order: AdminOrderListItemDTO) => void;
 }
 
-/**
- * Single row in the Admin Order Book table.
- */
 export const AdminOrderRow: FC<AdminOrderRowProps> = ({
     order,
     onInspect,

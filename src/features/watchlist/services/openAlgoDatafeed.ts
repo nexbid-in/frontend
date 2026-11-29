@@ -95,14 +95,13 @@ export function isIndianMarketOpen(timestampMs: number = Date.now()): boolean {
     const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
     const istDate = new Date(timestampMs + IST_OFFSET_MS);
 
-    const day = istDate.getUTCDay(); // 0 is Sunday, 6 is Saturday
+    const day = istDate.getUTCDay();
     if (day === 0 || day === 6) {
         return false;
     }
 
     const minuteOfDay = istDate.getUTCHours() * 60 + istDate.getUTCMinutes();
 
-    // 09:15 AM IST (555) to 03:30 PM IST (930)
     return minuteOfDay >= 555 && minuteOfDay <= 930;
 }
 
@@ -130,15 +129,6 @@ export interface DataFeedStatus {
 
 export type StatusListener = (status: DataFeedStatus) => void;
 
-/**
- * Production-ready OpenAlgo Charts DataFeed implementation for Nexbid.
- * - Fetches historical OHLCV data from Nexbid Backend REST API
- * - Normalizes timestamps to UTC seconds integer standard
- * - Handles live tick streaming & candle forming over WebSocket
- * - Integrates native Symbol Search against Nexbid's stock database
- * - Broadcasts loading and error lifecycle events for smooth UI fallback
- * - Retains in-memory Stale-While-Revalidate cache to survive upstream drops
- */
 export class NexbidOpenAlgoDataFeed implements DataFeed {
     private isDestroyed = false;
     private subscribers = new Map<string, ActiveSubscription>();
@@ -165,9 +155,6 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
         this.onStatusListener = cb;
     }
 
-    /**
-     * Clear cached historical bars to force fresh fetch on manual user retry
-     */
     public clearCache(symbol?: string): void {
         if (symbol) {
             const sym = symbol.toUpperCase().trim();
@@ -203,9 +190,6 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
         return entry.bars;
     }
 
-    /**
-     * Historical Bars Loader contract required by OpenAlgo Charts.
-     */
     async getBars(req: BarsRequest): Promise<Bar[]> {
         const symbol = req.symbol.toUpperCase().trim();
         const { resolution, seconds: intervalSec, lookbackMs } = getIntervalConfig(req.interval);
@@ -368,9 +352,6 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
         }
     }
 
-    /**
-     * Real-time Bar Streaming subscription contract required by OpenAlgo Charts.
-     */
     subscribeBars(
         req: BarsRequest,
         onBar: (bar: Bar, meta?: LiveBarMeta) => void
@@ -379,7 +360,6 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
         const { resolution, seconds: intervalSec } = getIntervalConfig(req.interval);
         const subId = `sub_${++this.nextSubscriptionId}`;
 
-        // Attempt to pre-seed currentBar from cached historical bars if already loaded
         const cacheKey = `${symbol}_${resolution}`;
         const cached = this.memoryCache.get(cacheKey);
         const initialBar = cached && cached.bars.length > 0
@@ -394,7 +374,6 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
             currentBar: initialBar,
         };
 
-        // Subscribe to live ticks from shared reference-counted market WebSocket service
         subscription.unsubWs = marketWebSocketService.subscribe(symbol, (tick) => {
             this.handleLiveTick(tick);
         });
@@ -407,9 +386,6 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
         };
     }
 
-    /**
-     * Symbol Search provider contract invoked by OpenAlgo Charts Widget topbar.
-     */
     async searchSymbols(request: SymbolSearchRequest): Promise<SymbolMatch[]> {
         const query = (request.query || "").trim().toUpperCase();
 
@@ -436,10 +412,6 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
         );
     }
 
-    // ==========================================
-    // Internal Live Tick Handling & Candle Aggregation
-    // ==========================================
-
     private handleLiveTick(tick: MarketTick): void {
         if (this.isDestroyed) return;
         const sym = tick.symbol;
@@ -448,9 +420,6 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
         const tickTimeSec =
             tick.timestamp > 1e11 ? Math.floor(tick.timestamp / 1000) : tick.timestamp;
 
-        // In Mock mode, bypass the strict 09:15-15:30 IST market check to allow 24/7 testing and candle formation.
-        // In Production/Fyers mode, strictly enforce market hours: when the market is closed (night/weekend/holiday),
-        // completely drop incoming ticks so the chart remains 100% frozen and static (production Zerodha/Fyers standard).
         const isMock = env.MARKET_DATA_PROVIDER === "mock";
         const marketOpen = isMock || isIndianMarketOpen(tick.timestamp);
 
@@ -458,19 +427,15 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
             return;
         }
 
-        // Deliver live bar updates to matching subscribers
         for (const sub of this.subscribers.values()) {
             if (sub.symbol === sym) {
                 const bucketStart =
                     Math.floor(tickTimeSec / sub.intervalSec) * sub.intervalSec;
 
-                // Active market hours: handle real-time candle formation and delta volume
                 if (!sub.currentBar || bucketStart > sub.currentBar.time) {
-                    // Period rolled over or new candle formation
                     let initialCandleVol: number | undefined;
                     if (tickVolume !== undefined) {
                         if (tickVolume > 10_000) {
-                            // Fyers cumulative day volume: reset baseline for this new candle
                             sub.startDayVolume = tickVolume;
                             initialCandleVol = 0;
                         } else {
@@ -487,14 +452,11 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
                         volume: initialCandleVol,
                     };
                 } else {
-                    // Intra-candle live update within active market hours
                     let updatedVolume = sub.currentBar.volume;
                     if (tickVolume !== undefined) {
                         if (tickVolume > 10_000 && sub.startDayVolume !== undefined) {
-                            // Subtract candle baseline so cumulative day volume doesn't inflate candle
                             updatedVolume = Math.max(0, tickVolume - sub.startDayVolume);
                         } else if (tickVolume <= 10_000) {
-                            // Incremental trade volume
                             updatedVolume = (sub.currentBar.volume ?? 0) + tickVolume;
                         }
                     }
@@ -513,15 +475,11 @@ export class NexbidOpenAlgoDataFeed implements DataFeed {
             }
         }
 
-        // Notify external quote listeners (e.g., Watchlist Header LTP pill)
         if (this.onTickCallback) {
             this.onTickCallback(ltp, tick.change, tick.changePercent, sym);
         }
     }
 
-    /**
-     * Teardown active subscriptions and listeners.
-     */
     destroy(): void {
         this.isDestroyed = true;
 

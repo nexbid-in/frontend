@@ -89,7 +89,6 @@ export const PnlChargesModal: FC<PnlChargesModalProps> = ({
             backdropClassName="bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
             panelClassName="max-w-lg bg-dash-panel border border-dash-border rounded-xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-150"
         >
-                {/* Header */}
                 <div className="flex items-start justify-between p-5 border-b border-dash-border shrink-0">
                     <div>
                         <div className="flex items-center gap-2">
@@ -105,7 +104,6 @@ export const PnlChargesModal: FC<PnlChargesModalProps> = ({
                     <ModalCloseButton onClick={onClose} iconClassName="w-5 h-5" />
                 </div>
 
-                {/* Items List */}
                 <div className="p-5 overflow-y-auto custom-scrollbar space-y-2.5">
                     {items.map((item) => (
                         <div
@@ -134,7 +132,6 @@ export const PnlChargesModal: FC<PnlChargesModalProps> = ({
                     ))}
                 </div>
 
-                {/* Footer Sum */}
                 <div className="p-5 border-t border-dash-border bg-dash-panel-2/50 shrink-0">
                     <div className="flex items-center justify-between mb-3">
                         <div>

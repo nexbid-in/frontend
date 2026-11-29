@@ -9,7 +9,7 @@ export function useStockOverviewQuery(symbol: string) {
         queryKey: QUERY_KEYS.market.overview(cleanSymbol),
         queryFn: () => marketService.getStockOverview(cleanSymbol),
         enabled: Boolean(cleanSymbol),
-        staleTime: 1000 * 30, // 30 seconds fresh cache
+        staleTime: 1000 * 30,
         refetchOnWindowFocus: false,
     });
 }

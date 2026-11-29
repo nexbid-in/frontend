@@ -24,9 +24,6 @@ const SIDE_VARIANT_STYLES: Record<OrderSideVariant, { positive: string; negative
     },
 };
 
-/**
- * Shared badge for BUY / SELL / LONG / SHORT order and position sides.
- */
 export const SideBadge: FC<SideBadgeProps> = ({
     side,
     variant = "solid-border",
@@ -112,9 +109,6 @@ const ADMIN_STATUS_STYLES: Record<string, StatusStyleEntry> = {
     },
 };
 
-/**
- * Shared order/account status badge supporting dashboard pills and admin status indicators.
- */
 export const StatusBadge: FC<StatusBadgeProps> = ({
     status,
     variant = "dash",

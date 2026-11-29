@@ -12,9 +12,6 @@ export interface RadioPillOptionProps {
     className?: string;
 }
 
-/**
- * Circular custom radio option label used for product/order-type selectors.
- */
 export const RadioPillOption: FC<RadioPillOptionProps> = ({
     label,
     sublabel,

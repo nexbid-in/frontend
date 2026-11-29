@@ -20,7 +20,7 @@ interface DateRangePickerProps {
 
 interface YearMonth {
     year: number;
-    month: number; // 0-indexed (0 = Jan, 11 = Dec)
+    month: number;
 }
 
 interface CalendarCell {
@@ -280,7 +280,6 @@ const CalendarMonthPanel: FC<CalendarMonthPanelProps> = ({
                                 "h-8 w-full flex items-center justify-center text-xs tabular-nums transition-colors select-none ";
 
                             if (isDisabled) {
-                                // Subtle rose background marks unavailable future or out-of-range dates
                                 cellClass += isFuture || role === "to"
                                     ? "bg-rose-500/8 text-dash-text-muted/35 cursor-not-allowed "
                                     : "text-dash-text-muted/35 cursor-not-allowed ";
@@ -407,7 +406,6 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                 );
             }
         } else {
-            // Keep popover open and show guidance so user can adjust the To date within 365 days
             setValidationError(
                 `Date range cannot exceed ${MAX_DATE_RANGE_DAYS} days. Select a To date within ${MAX_DATE_RANGE_DAYS} days of ${selectedFrom}.`
             );
@@ -521,7 +519,6 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                     aria-label="Select date range"
                     className="absolute right-0 top-full mt-1.5 z-50 w-[min(92vw,548px)] bg-dash-panel border border-dash-border rounded-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100"
                 >
-                    {/* Shortcut Presets Header */}
                     <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-dash-border bg-dash-panel-2/60">
                         <div className="flex flex-wrap items-center text-xs">
                             {shortcutItems.map((item, idx) => {
@@ -556,7 +553,6 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                         )}
                     </div>
 
-                    {/* Dual Calendar Body */}
                     <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <CalendarMonthPanel
                             role="from"
@@ -589,7 +585,6 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                         />
                     </div>
 
-                    {/* Validation Message Footer */}
                     {validationError && (
                         <div className="px-4 py-2 border-t border-rose-500/20 bg-rose-500/10 text-rose-400 text-[11px] font-medium flex items-center gap-2">
                             <svg

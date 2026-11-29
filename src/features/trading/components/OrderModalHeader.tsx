@@ -23,10 +23,6 @@ export interface OrderModalHeaderProps {
     isMisBlocked: boolean;
 }
 
-/**
- * Draggable OrderPlacementModal header bar with live LTP readout, BUY/SELL toggle,
- * close action, and AMO / MIS cutoff status banners.
- */
 export const OrderModalHeader: FC<OrderModalHeaderProps> = ({
     symbol,
     exchange,

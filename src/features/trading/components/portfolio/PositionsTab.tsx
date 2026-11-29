@@ -137,7 +137,6 @@ export const PositionsTab: FC<PositionsTabProps> = ({
             await squareOffMutation.mutateAsync(squaringOffPosition.id);
             setSquaringOffPosition(null);
         } catch {
-            /* Handled in mutation hook */
         }
     };
 

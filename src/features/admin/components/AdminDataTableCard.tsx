@@ -31,10 +31,6 @@ export interface AdminDataTableCardProps {
     children: ReactNode;
 }
 
-/**
- * Shared admin management card providing header, filter toolbar, scroll-resetting
- * table viewport, loading/error/empty states, and PaginationBar footer.
- */
 export const AdminDataTableCard: FC<AdminDataTableCardProps> = ({
     title,
     subtitle,

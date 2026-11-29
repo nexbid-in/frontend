@@ -9,9 +9,6 @@ export interface SkeletonRowsProps {
 
 const DEFAULT_COLUMN_WIDTHS = ["w-28", "w-20", "w-16", "w-24", "w-20"];
 
-/**
- * Repeating skeleton placeholder bars for paginated tables and drawers.
- */
 export const SkeletonRows: FC<SkeletonRowsProps> = ({
     rows = 5,
     rowHeightClassName = "h-11",
@@ -40,9 +37,6 @@ export interface SkeletonCardGridProps {
     variant?: "admin-kpi" | "dash-inline";
 }
 
-/**
- * Skeleton placeholder grid for KPI cards and summary metric rows.
- */
 export const SkeletonCardGrid: FC<SkeletonCardGridProps> = ({
     cards = 4,
     gridClassName = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5",
@@ -85,9 +79,6 @@ export interface SkeletonTableProps {
     rows?: number;
 }
 
-/**
- * Loading skeleton matching bordered dashboard data tables with toolbar and row placeholders.
- */
 export const SkeletonTable: FC<SkeletonTableProps> = ({ rows = 5 }) => {
     return (
         <div

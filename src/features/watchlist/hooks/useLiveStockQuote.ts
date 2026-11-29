@@ -57,7 +57,6 @@ export function useLiveStockQuote(symbol: string): LiveQuote {
     const [prevSymbol, setPrevSymbol] = useState(cleanSymbol);
     const [quote, setQuote] = useState<LiveQuote>(() => getInitialQuote(cleanSymbol));
 
-    // Official React pattern: adjust state during rendering when symbol prop changes
     if (prevSymbol !== cleanSymbol) {
         setPrevSymbol(cleanSymbol);
         setQuote(getInitialQuote(cleanSymbol));
@@ -67,7 +66,6 @@ export function useLiveStockQuote(symbol: string): LiveQuote {
     const flashTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
-        // Subscribe to live WebSocket updates for this symbol
         const unsubscribe = marketWebSocketService.subscribe(cleanSymbol, (tick: MarketTick) => {
             const currentPrice = tick.ltp;
             const prevPrice = prevPriceRef.current;
@@ -106,7 +104,6 @@ export function useLiveStockQuote(symbol: string): LiveQuote {
                 };
             });
 
-            // Automatically decay flash direction back to normal after 400ms
             if (direction) {
                 if (flashTimeoutRef.current) {
                     clearTimeout(flashTimeoutRef.current);

@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/**
- * Copies text to the clipboard and tracks an automatically reset copied key.
- */
 export function useCopyToClipboard(resetDelayMs: number = 2000) {
     const [copiedKey, setCopiedKey] = useState<string | null>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

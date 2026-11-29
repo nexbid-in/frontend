@@ -12,9 +12,6 @@ function toValidDate(dateInput: string | Date | null | undefined): Date | null {
     return isNaN(d.getTime()) ? null : d;
 }
 
-/**
- * Formats an ISO date/time string into: "DD MMM YYYY, HH:mm:ss"
- */
 export function formatTradeDateTime(dateInput: string | Date, includeSeconds: boolean = true): string {
     const d = toValidDate(dateInput);
     if (!d) return "—";
@@ -31,9 +28,6 @@ export function formatTradeDateTime(dateInput: string | Date, includeSeconds: bo
         : `${day} ${month} ${year}, ${hours}:${minutes}`;
 }
 
-/**
- * Formats a date/time into Indian localized date + 12-hour time (e.g. "29 Nov 2026, 10:30 am").
- */
 export function formatDateTimeINR(
     dateInput: string | Date | null | undefined,
     options?: { includeSeconds?: boolean; fallback?: string }
@@ -60,9 +54,6 @@ export function formatDateTimeINR(
     );
 }
 
-/**
- * Formats a date as "Nov 29, 2026" (short US month-day-year format used in profiles/admin).
- */
 export function formatShortDate(
     dateInput: string | Date | null | undefined,
     fallback: string = "—"
@@ -76,9 +67,6 @@ export function formatShortDate(
     });
 }
 
-/**
- * Splits a timestamp into separate formatted `time` and `date` strings for order tables.
- */
 export function formatSplitDateTime(
     dateInput: string | Date,
     options?: { hour12?: boolean; includeYear?: boolean }
@@ -101,18 +89,12 @@ export function formatSplitDateTime(
     };
 }
 
-/**
- * Formats a calendar date string (YYYY-MM-DD) into: "23 Nov 2026"
- */
 export function formatCalendarDate(dateStr: string): string {
     const parsed = parseIsoCalendarDate(dateStr);
     if (!parsed) return dateStr;
     return `${parsed.getDate()} ${SHORT_MONTHS[parsed.getMonth()]} ${parsed.getFullYear()}`;
 }
 
-/**
- * Formats a Date object to "YYYY-MM-DD" for HTML date inputs.
- */
 export function formatDateForInput(date: Date): string {
     const year = date.getFullYear();
     const month = (date.getMonth() + 1).toString().padStart(2, "0");
@@ -120,10 +102,6 @@ export function formatDateForInput(date: Date): string {
     return `${year}-${month}-${day}`;
 }
 
-/**
- * Strictly parses a "YYYY-MM-DD" calendar string into a local Date at midnight,
- * returning null if malformed or rolled over (e.g. "2026-02-30").
- */
 export function parseIsoCalendarDate(dateStr: string): Date | null {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
     if (!match) return null;
@@ -143,9 +121,6 @@ export function parseIsoCalendarDate(dateStr: string): Date | null {
     return parsed;
 }
 
-/**
- * Returns the exact whole-day UTC difference between two "YYYY-MM-DD" strings (to - from).
- */
 export function getCalendarDaysDifference(fromStr: string, toStr: string): number | null {
     const from = parseIsoCalendarDate(fromStr);
     const to = parseIsoCalendarDate(toStr);
@@ -156,9 +131,6 @@ export function getCalendarDaysDifference(fromStr: string, toStr: string): numbe
     return Math.round((toUtc - fromUtc) / 86_400_000);
 }
 
-/**
- * Adds a signed number of calendar days to a "YYYY-MM-DD" date string.
- */
 export function addCalendarDays(dateStr: string, days: number): string {
     const base = parseIsoCalendarDate(dateStr);
     if (!base) return dateStr;
@@ -171,9 +143,6 @@ export interface DateRangeValidationResult {
     error: string | null;
 }
 
-/**
- * Validates a report date range against calendar format, lower bound, future bound, ordering, and span cap.
- */
 export function validateDateRange(
     fromDate: string,
     toDate: string,
@@ -223,9 +192,6 @@ export interface FyPresetRange {
     label: string;
 }
 
-/**
- * Computes Indian Financial Year (April 1 to March 31) and trailing shortcut date ranges.
- */
 export function getIndianFinancialYearPresets(now: Date = new Date()): {
     currentFy: FyPresetRange;
     previousFy: FyPresetRange;

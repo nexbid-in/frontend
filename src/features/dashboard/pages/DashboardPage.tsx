@@ -165,7 +165,6 @@ export const DashboardPage: FC = () => {
         try {
             await removeMutation.mutateAsync(stockId);
         } catch {
-            // Handled within mutation toast
         }
     };
 

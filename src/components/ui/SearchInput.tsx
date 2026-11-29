@@ -34,9 +34,6 @@ const CLEAR_VARIANT_CLASSES: Record<SearchInputVariant, string> = {
     ghost: "text-dash-text-muted hover:text-dash-text hover:bg-dash-card p-1 rounded-md",
 };
 
-/**
- * Shared search input with leading magnifying glass icon and accessible clear button.
- */
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
     (
         {

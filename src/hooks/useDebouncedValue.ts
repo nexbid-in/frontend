@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
 
 interface UseDebouncedValueOptions {
-    /** Return empty string immediately without waiting for the debounce timer. */
     flushEmptyString?: boolean;
 }
 
-/**
- * Delays propagating rapid value changes until `delayMs` elapses without updates.
- */
 export function useDebouncedValue<T>(
     value: T,
     delayMs: number = 300,

@@ -34,7 +34,6 @@ export function AdminStockModal({
     const titleId = useId();
     const isEdit = mode === "edit";
 
-    // Form state initialized directly from props
     const [symbol, setSymbol] = useState(isEdit && stock ? stock.symbol : "");
     const [name, setName] = useState(isEdit && stock ? stock.name : "");
     const [exchange, setExchange] = useState(isEdit && stock ? stock.exchange || "NSE" : "NSE");
@@ -46,14 +45,12 @@ export function AdminStockModal({
         isEdit && stock ? (stock.type === "INDEX" ? false : stock.isTradable) : true
     );
 
-    // Validation errors
     const [errors, setErrors] = useState<{
         symbol?: string;
         name?: string;
         exchange?: string;
     }>({});
 
-    // Handle Type Change: If INDEX is selected, enforce isTradable = false
     const handleTypeChange = (newType: InstrumentType) => {
         setType(newType);
         if (newType === "INDEX") {
@@ -130,7 +127,6 @@ export function AdminStockModal({
             backdropClassName="bg-black/70 backdrop-blur-sm"
             panelClassName="max-w-xl rounded-2xl bg-panel border border-border-muted shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150"
         >
-                {/* Header */}
                 <div className="px-6 py-4.5 border-b border-border-muted flex items-center justify-between shrink-0">
                     <div>
                         <h3 id={titleId} className="text-base font-semibold text-text-primary">
@@ -150,13 +146,9 @@ export function AdminStockModal({
                     />
                 </div>
 
-                {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                    {/* Scrollable Form Body */}
                     <div className="overflow-y-auto custom-scrollbar p-6 space-y-4.5 flex-1 min-h-0">
-                    {/* Symbol & Exchange Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {/* Symbol */}
                         <div>
                             <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                                 Symbol <span className="text-red">*</span>
@@ -179,7 +171,6 @@ export function AdminStockModal({
                             )}
                         </div>
 
-                        {/* Exchange */}
                         <div>
                             <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                                 Exchange <span className="text-red">*</span>
@@ -198,7 +189,6 @@ export function AdminStockModal({
                         </div>
                     </div>
 
-                    {/* Company / Instrument Name */}
                     <div>
                         <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                             Company / Instrument Name <span className="text-red">*</span>
@@ -215,7 +205,6 @@ export function AdminStockModal({
                         {errors.name && <p className="mt-1 text-[11px] text-red">{errors.name}</p>}
                     </div>
 
-                    {/* Type Selection (Radio Pills) */}
                     <div>
                         <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                             Instrument Type <span className="text-red">*</span>
@@ -263,7 +252,6 @@ export function AdminStockModal({
                         </div>
                     </div>
 
-                    {/* Sector */}
                     <div>
                         <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                             Sector (Industry Category)
@@ -277,7 +265,6 @@ export function AdminStockModal({
                         />
                     </div>
 
-                    {/* Broker Feed Symbol */}
                     <div>
                         <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                             Broker Feed Symbol (Ticker Mapping)
@@ -294,13 +281,11 @@ export function AdminStockModal({
                         </p>
                     </div>
 
-                    {/* Risk & Operational Controls */}
                     <div className="pt-2 border-t border-border-muted space-y-3.5">
                         <div className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                             Operational & Risk Controls
                         </div>
 
-                        {/* Active Toggle */}
                         <div className="flex items-center justify-between p-3 rounded-xl bg-panel-2 border border-border-muted">
                             <div className="pr-3">
                                 <div className="text-xs font-medium text-text-primary">Is Active</div>
@@ -311,7 +296,6 @@ export function AdminStockModal({
                             <ToggleSwitch checked={isActive} onChange={setIsActive} size="md" />
                         </div>
 
-                        {/* Tradable Toggle */}
                         <div className="flex items-center justify-between p-3 rounded-xl bg-panel-2 border border-border-muted">
                             <div className="pr-3">
                                 <div className="flex items-center gap-2">
@@ -341,10 +325,8 @@ export function AdminStockModal({
                             />
                         </div>
                     </div>
-                    {/* End Scrollable Form Body */}
                     </div>
 
-                    {/* Fixed Footer Actions */}
                     <div className="px-6 py-4 border-t border-border-muted flex items-center justify-end gap-2.5 bg-panel shrink-0">
                         <button
                             type="button"

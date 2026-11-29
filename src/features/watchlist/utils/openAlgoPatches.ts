@@ -14,10 +14,6 @@ function formatFyersVolume(val: number): string {
 
 let hasAppliedGlobalPatches = false;
 
-/**
- * Registers custom drawing tools and formats the built-in Volume indicator legend/scale
- * once per application lifecycle.
- */
 export function applyOpenAlgoGlobalPatches(): void {
     if (hasAppliedGlobalPatches) return;
     hasAppliedGlobalPatches = true;
@@ -37,19 +33,11 @@ export function applyOpenAlgoGlobalPatches(): void {
 
 applyOpenAlgoGlobalPatches();
 
-/**
- * Uniform 2-decimal price formatter (0.00 format) for OpenAlgo price scales,
- * crosshairs, horizontal lines, and price badges.
- */
 export function standardPriceFormatter(price: number): string {
     if (!Number.isFinite(price)) return "";
     return price.toFixed(2);
 }
 
-/**
- * Enforces 2-decimal price formatting on Pane 0 and compact K/M/B volume formatting
- * on Volume indicator panes.
- */
 export function enforceChartPriceFormatters(widget: Widget | null): void {
     if (!widget || !widget.chart) return;
     try {
@@ -95,9 +83,6 @@ export function enforceChartPriceFormatters(widget: Widget | null): void {
     }
 }
 
-/**
- * Synchronizes the Volume indicator's cached values and resting legend with live tick volume.
- */
 export function syncVolumeIndicatorLegend(
     widget: Widget | null,
     liveBar: Bar | null,
@@ -250,9 +235,6 @@ function patchIndicatorToggleDraw(toggle: TogglePrimitive): void {
     proto.__isTradingViewDrawPatched = true;
 }
 
-/**
- * Configures TradingView-standard indicator legend layout and collapse toggle in Pane 0.
- */
 export function configureTradingViewLegendLayout(
     widget: Widget | null,
     canTrade: boolean
@@ -335,7 +317,6 @@ export function configureTradingViewLegendLayout(
                         try {
                             chartAny.removePrimitive?.(this._indicatorLegendToggle);
                         } catch {
-                            // ignore
                         }
                         this._indicatorLegendToggle = null;
                     }

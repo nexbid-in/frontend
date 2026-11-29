@@ -20,10 +20,6 @@ export interface OrderMarginSummaryProps {
     onClose: () => void;
 }
 
-/**
- * Renders margin validation notices, required/holding vs available margin summary,
- * and Cancel / Submit order action buttons.
- */
 export const OrderMarginSummary: FC<OrderMarginSummaryProps> = ({
     symbol,
     side,

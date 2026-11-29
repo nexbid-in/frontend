@@ -18,9 +18,6 @@ const SIZE_CLASSES: Record<SpinnerSize, string> = {
     xl: "w-7 h-7",
 };
 
-/**
- * Shared loading spinner primitive supporting inline button SVG arcs and ring overlays.
- */
 export const Spinner: FC<SpinnerProps> = ({
     size = "md",
     variant = "svg",

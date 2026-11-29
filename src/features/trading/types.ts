@@ -127,9 +127,6 @@ export type HoldingsFilter = 'ALL' | 'GAINERS' | 'LOSERS' | 'EXITED';
 export type OrdersTabFilter = 'ALL' | 'PENDING' | 'EXECUTED' | 'CANCELLED';
 export type PositionsFilter = 'OPEN' | 'ALL' | 'CLOSED';
 
-// ============================================================================
-// P&L STATEMENT TYPES (Zerodha-Standard FIFO Architecture)
-// ============================================================================
 export type PnlViewType = "COMBINED" | "REALIZED" | "UNREALIZED";
 export type PnlSegment = "ALL" | "CNC" | "MIS" | "COMBINED" | "DELIVERY" | "INTRADAY";
 
@@ -144,7 +141,7 @@ export interface PnlChargesBreakdown {
 }
 
 export interface PnlHeatmapDay {
-  date: string; // 'YYYY-MM-DD'
+  date: string;
   grossPnL: number;
   netPnL: number;
   tradesCount: number;
@@ -157,24 +154,24 @@ export interface PnlHeatmapSummary {
 }
 
 export interface PnlSummary {
-  realizedPnL: number;      // Gross Realized P&L
-  charges: number;          // Total charges & taxes
-  netRealizedPnL: number;   // Net Realized P&L (realizedPnL - charges)
-  unrealizedPnL: number;    // Open positions MTM P&L
+  realizedPnL: number;
+  charges: number;
+  netRealizedPnL: number;
+  unrealizedPnL: number;
   chargesBreakdown: PnlChargesBreakdown;
 }
 
 export interface PnlSymbolSummary {
   symbol: string;
-  exchange: string;         // e.g. "NSE"
-  quantity: number;         // Matched closed quantity
+  exchange: string;
+  quantity: number;
   buyAvg: number;
   buyValue: number;
   sellAvg: number;
   sellValue: number;
-  netRealizedPnL: number;   // Net Realized P&L (Zerodha primary column)
-  unrealizedPnL: number;    // MTM on open quantity
-  openQuantity: number;     // Open inventory still holding
+  netRealizedPnL: number;
+  unrealizedPnL: number;
+  openQuantity: number;
 }
 
 export interface PnlStatementData {
@@ -196,9 +193,6 @@ export interface PnlStatementQueryParams {
   segment?: PnlSegment;
 }
 
-// ============================================================================
-// TRADEBOOK TYPES (Zerodha-Standard Execution Ledger)
-// ============================================================================
 export type TradebookSegment = "ALL" | "CNC" | "MIS" | "COMBINED" | "DELIVERY" | "INTRADAY";
 export type TradebookSide = "ALL" | "BUY" | "SELL";
 
@@ -255,5 +249,4 @@ export interface GetTradebookResponse {
 }
 
 export type TradebookApiResponse = ApiSuccessResponse<GetTradebookResponse>;
-
 

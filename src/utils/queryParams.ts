@@ -1,17 +1,9 @@
 export type QueryParamPrimitive = string | number | boolean;
 
 export interface BuildQueryParamsOptions {
-    /**
-     * Keys whose string values should be omitted when matching `"ALL"` or `"all"`,
-     * leaving free-text search fields untouched.
-     */
     filterSentinelKeys?: readonly string[];
 }
 
-/**
- * Normalizes query parameters by trimming strings and stripping undefined, null,
- * empty strings, and configured `"ALL"` filter sentinel values.
- */
 export function buildQueryParams(
     raw: Record<string, QueryParamPrimitive | null | undefined>,
     options?: BuildQueryParamsOptions

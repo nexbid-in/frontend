@@ -2,15 +2,13 @@
 @import "tailwindcss";
 
 @theme {
-  /* Your Original Public Colors (Restored) */
   --color-primary-green: #10b981;
   --color-primary-green-hover: #059669;
   --color-primary-green-light: #ecfdf5;
   --color-primary-dark: #0f172a;
-  --color-text-primary: #1f2937; /* Restored back to dark gray! */
+  --color-text-primary: #1f2937;
   --color-text-secondary: #6b7280;
 
-  /* NEW Dashboard Colors (Prefixed with dash- to avoid collision) */
   --color-dash-bg: #0B0C0E;
   --color-dash-panel: #101214;
   --color-dash-panel-2: #141517;
@@ -25,7 +23,6 @@
   --color-dash-sidebar: #101214;
   --color-dash-sidebar-hover: #141517;
 
-  /* Admin Console Theme Colors */
   --color-bg: #0B0C0E;
   --color-panel: #101214;
   --color-panel-2: #141517;
@@ -67,7 +64,6 @@
   --color-dash-sidebar: #F1F5F9;
   --color-dash-sidebar-hover: #EAEFF5;
 
-  /* Shared modal & panel tokens */
   --color-panel: #FFFFFF;
   --color-panel-2: #F1F5F9;
   --color-border-muted: #D8DFE8;
@@ -97,7 +93,6 @@
 
 @layer base {
   body {
-    /* Restored to normal scrolling and white background */
     background-color: white;
     color: var(--color-text-primary);
     -webkit-font-smoothing: antialiased;
@@ -109,7 +104,6 @@
   background: linear-gradient(0deg, rgba(189, 216, 255, 1) 0%, rgba(179, 252, 210, 1) 15%, rgba(235, 255, 235, 1) 40%, rgba(249, 250, 251, 1) 68%, rgba(249, 250, 251, 1) 99%);
 }
 
-/* Ensure seamless view transitions without conflicting with CSS transitions */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 200ms;
@@ -119,7 +113,6 @@ html:has(::view-transition-old(root)) * {
   transition: none !important;
 }
 
-/* OpenAlgo Charts: Hide unused topbar buttons & raw internal data status banner */
 .oac-topbar__objects,
 .oac-topbar__data,
 .oac-topbar__theme,
@@ -127,7 +120,6 @@ html:has(::view-transition-old(root)) * {
   display: none !important;
 }
 
-/* OpenAlgo Charts: Pill-style Symbol Badge with Exchange Indicator (TradingView / Fyers aesthetic) */
 .oac-sym {
   width: 148px !important;
   min-width: 148px !important;
@@ -152,7 +144,6 @@ html:has(::view-transition-old(root)) * {
   border-color: rgba(0, 0, 0, 0.08) !important;
 }
 
-/* Remove hover effect on the capsule pill */
 .oac-sym:hover {
   background: rgba(255, 255, 255, 0.04) !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
@@ -222,7 +213,6 @@ html:has(::view-transition-old(root)) * {
   color: var(--oac-mut, #787b86) !important;
 }
 
-/* OpenAlgo Charts: Industry-standard fullscreen backdrop & sizing */
 :fullscreen {
   width: 100vw !important;
   height: 100vh !important;
@@ -238,14 +228,6 @@ html:has(::view-transition-old(root)) * {
   background-color: #ffffff;
 }
 
-/* ==========================================================================
-   Modern Minimalist Custom Scrollbar
-   - Seamlessly integrates with dark terminal UI (Watchlist, Overview, Modals)
-   - Completely removes top/bottom arrow buttons
-   - Removes hover/active color shifts (color stays constant on hover and click)
-   ========================================================================== */
-
-/* Universal custom-scrollbar class, Dashboard-wide & Admin Console scrollbar (WebKit / Chromium / Safari) */
 .custom-scrollbar::-webkit-scrollbar,
 .dashboard-root::-webkit-scrollbar,
 .dashboard-root *::-webkit-scrollbar,
@@ -272,7 +254,6 @@ html:has(::view-transition-old(root)) * {
   border-radius: 9999px;
 }
 
-/* Maintain constant thumb color on hover and active/click (no color change) */
 .custom-scrollbar::-webkit-scrollbar-thumb:hover,
 .custom-scrollbar::-webkit-scrollbar-thumb:active,
 .dashboard-root::-webkit-scrollbar-thumb:hover,
@@ -294,7 +275,6 @@ html:has(::view-transition-old(root)) * {
   background: transparent;
 }
 
-/* Remove/hide top and bottom arrows entirely */
 .custom-scrollbar::-webkit-scrollbar-button,
 .custom-scrollbar::-webkit-scrollbar-button:single-button,
 .custom-scrollbar::-webkit-scrollbar-button:vertical:decrement,
@@ -330,7 +310,6 @@ html:has(::view-transition-old(root)) * {
   height: 0 !important;
 }
 
-/* Light mode overrides for custom-scrollbar and dashboard-root */
 [data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb,
 .custom-scrollbar[data-theme="light"]::-webkit-scrollbar-thumb,
 .dashboard-root[data-theme="light"]::-webkit-scrollbar-thumb,
@@ -349,9 +328,6 @@ html:has(::view-transition-old(root)) * {
   background-color: rgba(0, 0, 0, 0.2);
 }
 
-/* Firefox fallback: Only apply standard scrollbar properties on browsers that DO NOT support ::-webkit-scrollbar.
-   In modern Chromium (121+), setting scrollbar-color or scrollbar-width disables ::-webkit-scrollbar,
-   which forces native Windows scrollbar arrows and native hover/click color shifts. */
 @supports not selector(::-webkit-scrollbar) {
   .custom-scrollbar,
   .dashboard-root,

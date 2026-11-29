@@ -1,11 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 
-// LIFO stack ensures pressing Escape only dismisses the topmost active overlay.
 const activeEscapeStack: string[] = [];
 
-/**
- * Registers an Escape key listener scoped to the topmost enabled overlay.
- */
 export function useEscapeKey(enabled: boolean, onEscape: () => void): void {
     const id = useId();
     const onEscapeRef = useRef(onEscape);

@@ -104,7 +104,6 @@ export const TradeBookPage: FC = () => {
         setCurrentPage(1);
     };
 
-    // Aggregate charges breakdown across all executions directly from backend summary (independent of pagination)
     const totalChargesBreakdown: PnlChargesBreakdown = useMemo(() => {
         return (
             tradebookData?.summary?.chargesBreakdown ?? {

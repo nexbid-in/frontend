@@ -17,10 +17,6 @@ export interface ModalShellProps {
     panelClassName?: string;
 }
 
-/**
- * Shared accessible modal backdrop and dialog shell with Escape-key stacking
- * and ref-counted body scroll locking.
- */
 export function ModalShell({
     isOpen,
     onClose,
@@ -74,9 +70,6 @@ interface ModalCloseButtonProps {
     iconClassName?: string;
 }
 
-/**
- * Standardized close ("X") button for modal and drawer headers.
- */
 export function ModalCloseButton({
     onClick,
     disabled = false,

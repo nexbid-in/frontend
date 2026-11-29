@@ -27,10 +27,6 @@ export interface PortfolioHoldingsSummary {
     exitedCount: number;
 }
 
-/**
- * Manages portfolio queries, live market WebSocket subscriptions for held/open instruments,
- * and memoized real-time P&L summaries for both Positions and Holdings tabs.
- */
 export function usePortfolioLiveData() {
     const [livePrices, setLivePrices] = useState<Record<string, number>>({});
 

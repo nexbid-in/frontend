@@ -78,10 +78,6 @@ function drawTradingViewPriceBadge(t: DrawContext, y: number): void {
     }
 }
 
-/**
- * Creates an enhanced horizontal drawing tool that moves the price label from
- * the left toolbar edge to the right price axis edge (TradingView style).
- */
 function createRightAlignedTool(baseTool: DrawingTool): DrawingTool {
     const originalDraw = baseTool.draw;
 
@@ -104,10 +100,6 @@ function createRightAlignedTool(baseTool: DrawingTool): DrawingTool {
     };
 }
 
-/**
- * Registers production-grade TradingView-style horizontal line and ray tools.
- * Safe to call multiple times (idempotent).
- */
 export function registerCustomDrawingTools(): void {
     if (isRegistered) {
         return;

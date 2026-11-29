@@ -9,9 +9,9 @@ export interface WalletExchangeRate {
 }
 
 export interface WalletOverviewDTO {
-    balance: number;               // True Ledger Cash Balance
-    availableMargin: number;       // Usable margin for placing new orders (balance - usedMargin)
-    usedMargin: number;            // Collateral locked in open intraday positions & open orders
+    balance: number;
+    availableMargin: number;
+    usedMargin: number;
     totalVirtualMoneyBought: number;
     totalRealMoneyUsed: number;
     tradingStatus: 'ACTIVE' | 'FROZEN' | 'SUSPENDED' | string;
@@ -47,7 +47,6 @@ export interface GetWalletStatementParams {
     startDate?: string;
     endDate?: string;
 }
-
 
 export interface CreateTopupOrderRequestDTO {
     realAmount: number;
