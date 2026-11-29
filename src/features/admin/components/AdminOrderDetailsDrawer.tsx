@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useId } from "react";
+import { useCopyToClipboard } from "@/hooks";
 import { DrawerShell, ModalCloseButton } from "@/components/ui";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatINR } from "@/features/watchlist";
@@ -17,7 +18,7 @@ export function AdminOrderDetailsDrawer({
     onRequestCancel,
 }: AdminOrderDetailsDrawerProps) {
     const titleId = useId();
-    const [copiedId, setCopiedId] = useState(false);
+    const { copiedKey, copy: copyToClipboard } = useCopyToClipboard();
 
     const {
         data: orderDetails,
@@ -33,11 +34,7 @@ export function AdminOrderDetailsDrawer({
         );
     }
 
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text);
-        setCopiedId(true);
-        setTimeout(() => setCopiedId(false), 2000);
-    };
+    const isCopied = copiedKey === orderItem.id;
 
     const formatDate = (dateValue: string | Date | null | undefined) => {
         if (!dateValue) return "—";
@@ -128,10 +125,10 @@ export function AdminOrderDetailsDrawer({
                         </div>
                         <button
                             type="button"
-                            onClick={() => copyToClipboard(orderItem.id)}
+                            onClick={() => void copyToClipboard(orderItem.id, orderItem.id)}
                             className="px-2.5 py-1 rounded bg-panel border border-border-muted text-[11px] font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                         >
-                            {copiedId ? "Copied!" : "Copy ID"}
+                            {isCopied ? "Copied!" : "Copy ID"}
                         </button>
                     </div>
 

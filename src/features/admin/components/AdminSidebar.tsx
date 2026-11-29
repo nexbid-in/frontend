@@ -1,10 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { useAppDispatch } from "@/store/hooks";
-import { logout } from "@/features/auth/store/authSlice";
-import { authService } from "@/features/auth/services/authService";
-import { queryClient } from "@/config/queryClient";
-import { useNavigate } from "react-router-dom";
+import { useSignOut } from "@/hooks";
 import { APP_ROUTES } from "@/constants/routes";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
@@ -14,21 +10,13 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ isMobileOpen = false, onCloseMobile }: AdminSidebarProps) {
-    const dispatch = useAppDispatch();
-    const navigate = useNavigate();
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
-    const handleLogoutConfirm = async () => {
-        try {
-            await authService.logout();
-            queryClient.clear();
-            dispatch(logout());
-            setIsLogoutModalOpen(false);
-            navigate(APP_ROUTES.ADMIN.SIGN_IN);
-        } catch (error) {
-            console.error("Failed to logout admin", error);
-        }
-    };
+    const closeLogoutModal = useCallback(() => setIsLogoutModalOpen(false), []);
+    const { signOut: handleLogoutConfirm } = useSignOut({
+        redirectTo: APP_ROUTES.ADMIN.SIGN_IN,
+        onAfterSignOut: closeLogoutModal,
+    });
 
     const getLinkClass = ({ isActive }: { isActive: boolean }) =>
         `flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors ${

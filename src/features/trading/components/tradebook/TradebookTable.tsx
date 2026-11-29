@@ -1,4 +1,5 @@
-import { useState, type FC } from "react";
+import { type FC } from "react";
+import { useCopyToClipboard } from "@/hooks";
 import type { TradebookItem, TradebookPagination, TradeChargesItem } from "../../types";
 import { formatCurrencyINR, formatTradeDateTime } from "../../utils/pnlFormatters";
 import { FilterSelect, type FilterSelectOption } from "../pnl";
@@ -31,12 +32,10 @@ export const TradebookTable: FC<TradebookTableProps> = ({
     onSelectTradeCharges,
     onResetFilters,
 }) => {
-    const [copiedId, setCopiedId] = useState<string | null>(null);
+    const { copiedKey: copiedId, copy: copyToClipboard } = useCopyToClipboard();
 
     const handleCopy = (text: string) => {
-        navigator.clipboard.writeText(text);
-        setCopiedId(text);
-        setTimeout(() => setCopiedId(null), 2000);
+        void copyToClipboard(text, text);
     };
 
     if (isLoading && trades.length === 0) {

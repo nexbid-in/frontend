@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useDebouncedValue } from "@/hooks";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminService, type AdminUserListItemDTO } from "../services/adminService";
 import { ConfirmModal, UserAvatar } from "@/components/ui";
@@ -7,7 +8,7 @@ import { QUERY_KEYS } from "@/constants/queryKeys";
 export function AdminUsersPage() {
     const queryClient = useQueryClient();
     const [searchQuery, setSearchQuery] = useState("");
-    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(searchQuery, 300, { flushEmptyString: true });
     const [statusFilter, setStatusFilter] = useState("all");
     const [page, setPage] = useState(1);
     const [errorMessage, setErrorMessage] = useState("");
@@ -17,14 +18,6 @@ export function AdminUsersPage() {
         isBlocked: false,
     });
     const limit = 6;
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(searchQuery);
-            setPage(1);
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [searchQuery]);
 
 
 
@@ -154,7 +147,10 @@ export function AdminUsersPage() {
                             <input
                                 type="text"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={(e) => {
+                                    setSearchQuery(e.target.value);
+                                    setPage(1);
+                                }}
                                 placeholder="Search by name, email, or user ID..."
                                 className="w-full bg-panel-2 border border-border-muted rounded-lg pl-9 pr-3 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-green transition-colors"
                             />

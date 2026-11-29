@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, type KeyboardEvent } from "react";
+import { useCallback, useState, useRef, type KeyboardEvent } from "react";
+import { useClickOutside, useEscapeKey } from "@/hooks";
 
 export interface FilterSelectOption<T extends string | number = string> {
     value: T;
@@ -31,28 +32,9 @@ export function FilterSelect<T extends string | number = string>({
 
     const selectedOption = options.find((opt) => opt.value === value) ?? options[0];
 
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const handleOutsideMouseDown = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-            if (event.key === "Escape") {
-                setIsOpen(false);
-            }
-        };
-
-        document.addEventListener("mousedown", handleOutsideMouseDown);
-        document.addEventListener("keydown", handleKeyDown);
-        return () => {
-            document.removeEventListener("mousedown", handleOutsideMouseDown);
-            document.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [isOpen]);
+    const closeMenu = useCallback(() => setIsOpen(false), []);
+    useClickOutside(containerRef, isOpen, closeMenu);
+    useEscapeKey(isOpen, closeMenu);
 
     const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
         if (disabled) return;

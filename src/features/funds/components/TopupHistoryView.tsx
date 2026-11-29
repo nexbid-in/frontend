@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useCopyToClipboard } from "@/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { fundsService } from "../services/fundsService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
@@ -44,7 +45,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
     const [activeSearch, setActiveSearch] = useState<string>("");
     const [currentPage, setCurrentPage] = useState<number>(1);
 
-    const [copiedId, setCopiedId] = useState<string | null>(null);
+    const { copiedKey: copiedId, copy: copyToClipboard } = useCopyToClipboard();
 
     const {
         data: historyData,
@@ -99,11 +100,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
     };
 
     const handleCopy = (text: string, id: string) => {
-        if (navigator.clipboard) {
-            navigator.clipboard.writeText(text);
-            setCopiedId(id);
-            setTimeout(() => setCopiedId(null), 2000);
-        }
+        void copyToClipboard(text, id);
     };
 
     const renderStatusBadge = (status: PaymentOrderStatus) => {

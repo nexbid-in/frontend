@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, useMemo, type FC } from "react";
+import { useCallback, useState, useRef, useMemo, type FC } from "react";
+import { useClickOutside, useEscapeKey } from "@/hooks";
 import {
     MAX_DATE_RANGE_DAYS,
     MIN_SUPPORTED_DATE,
@@ -355,13 +356,13 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
 
     const containerRef = useRef<HTMLDivElement>(null);
 
-    const closeAndDiscardInvalidDraft = () => {
+    const closeAndDiscardInvalidDraft = useCallback(() => {
         setIsOpen(false);
         setHoveredTo(null);
         setValidationError(null);
         setDraftFrom(fromDate);
         setDraftTo(toDate);
-    };
+    }, [fromDate, toDate]);
 
     const handleToggleOpen = () => {
         if (disabled) return;
@@ -382,36 +383,8 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
         setIsOpen(true);
     };
 
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const handleOutsideMouseDown = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-                setHoveredTo(null);
-                setValidationError(null);
-                setDraftFrom(fromDate);
-                setDraftTo(toDate);
-            }
-        };
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                setIsOpen(false);
-                setHoveredTo(null);
-                setValidationError(null);
-                setDraftFrom(fromDate);
-                setDraftTo(toDate);
-            }
-        };
-
-        document.addEventListener("mousedown", handleOutsideMouseDown);
-        document.addEventListener("keydown", handleKeyDown);
-        return () => {
-            document.removeEventListener("mousedown", handleOutsideMouseDown);
-            document.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [isOpen, fromDate, toDate]);
+    useClickOutside(containerRef, isOpen, closeAndDiscardInvalidDraft);
+    useEscapeKey(isOpen, closeAndDiscardInvalidDraft);
 
     const maxAllowedToStr = useMemo(() => {
         if (!draftFrom || !parseIsoCalendarDate(draftFrom)) return todayStr;

@@ -1,9 +1,6 @@
 import { APP_ROUTES } from "@/constants/routes";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { logout } from "@/features/auth/store/authSlice";
-import { authService } from "@/features/auth/services/authService";
-import { queryClient } from "@/config/queryClient";
 
 import { hideToast, showToast } from "@/store/uiSlice";
 import { Toast, ConfirmModal, UserAvatar } from "@/components/ui";
@@ -16,15 +13,14 @@ import {
     useRemoveFromWatchlistMutation,
 } from "@/features/watchlist";
 
-import { useState, useEffect, useRef, useMemo } from "react";
-import { useScrollToTopOnRouteChange } from "@/hooks/useScrollToTopOnRouteChange";
+import { useCallback, useState, useEffect, useRef, useMemo } from "react";
+import { useClickOutside, useEscapeKey, useScrollToTopOnRouteChange, useSignOut } from "@/hooks";
 
 export function AppLayout() {
     const user = useAppSelector((state) => state.auth.user);
     const toast = useAppSelector((state) => state.ui.toast);
     const theme = useAppSelector((state) => state.ui.theme);
     const dispatch = useAppDispatch();
-    const navigate = useNavigate();
     const location = useLocation();
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [prevPathname, setPrevPathname] = useState(location.pathname);
@@ -33,22 +29,12 @@ export function AppLayout() {
     const mainScrollRef = useRef<HTMLElement>(null);
 
     useScrollToTopOnRouteChange(mainScrollRef);
+    const { signOut: handleSignOut } = useSignOut();
 
     if (prevPathname !== location.pathname) {
         setPrevPathname(location.pathname);
         setIsDropdownOpen(false);
     }
-
-    const handleSignOut = async () => {
-        try {
-            await authService.logout();
-            queryClient.clear();
-            dispatch(logout());
-            navigate(APP_ROUTES.USER.SIGN_IN);
-        } catch (error) {
-            console.error("Failed to sign out", error);
-        }
-    };
 
     useEffect(() => {
         if (location.state?.toast) {
@@ -57,33 +43,9 @@ export function AppLayout() {
         }
     }, [location.state, dispatch]);
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (
-                dropdownRef.current &&
-                event.target instanceof Node &&
-                !dropdownRef.current.contains(event.target)
-            ) {
-                setIsDropdownOpen(false);
-            }
-        };
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                setIsDropdownOpen(false);
-            }
-        };
-
-        if (isDropdownOpen) {
-            document.addEventListener("mousedown", handleClickOutside);
-            document.addEventListener("keydown", handleKeyDown);
-        }
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-            document.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [isDropdownOpen]);
+    const closeDropdown = useCallback(() => setIsDropdownOpen(false), []);
+    useClickOutside(dropdownRef, isDropdownOpen, closeDropdown);
+    useEscapeKey(isDropdownOpen, closeDropdown);
 
     const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
     const { data: watchlistItems = [] } = useWatchlistQuery();

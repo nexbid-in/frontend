@@ -1,4 +1,5 @@
-import { useState, useEffect, useTransition, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useDebouncedValue } from "@/hooks";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Toast } from "@/components/ui/Toast";
 import { formatINR } from "@/features/watchlist";
@@ -19,11 +20,9 @@ import type {
 } from "../types";
 
 export function AdminOrdersPage() {
-    const [, startTransition] = useTransition();
-
     // Filters state
     const [searchQuery, setSearchQuery] = useState("");
-    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(searchQuery, 300, { flushEmptyString: true });
     const [statusFilter, setStatusFilter] = useState<AdminOrderFilterStatus>("ALL");
     const [sideFilter, setSideFilter] = useState<AdminOrderFilterSide>("ALL");
     const [productFilter, setProductFilter] = useState<AdminOrderFilterProduct>("ALL");
@@ -45,17 +44,6 @@ export function AdminOrdersPage() {
             tableContainerRef.current.scrollTop = 0;
         }
     }, [page]);
-
-    // Debounce search input
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            startTransition(() => {
-                setDebouncedSearch(searchQuery);
-                setPage(1);
-            });
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [searchQuery]);
 
     // Query parameters
     const queryParams: AdminOrdersQueryDTO = {
@@ -95,7 +83,6 @@ export function AdminOrdersPage() {
     // Reset all filters
     const handleResetFilters = () => {
         setSearchQuery("");
-        setDebouncedSearch("");
         setStatusFilter("ALL");
         setSideFilter("ALL");
         setProductFilter("ALL");
@@ -106,6 +93,11 @@ export function AdminOrdersPage() {
         if (tableContainerRef.current) {
             tableContainerRef.current.scrollTop = 0;
         }
+    };
+
+    const handleSearchChange = (value: string) => {
+        setSearchQuery(value);
+        setPage(1);
     };
 
     const handlePageChange = (newPage: number) => {
@@ -245,14 +237,14 @@ export function AdminOrdersPage() {
                             <input
                                 type="text"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={(e) => handleSearchChange(e.target.value)}
                                 placeholder="Search order ID, symbol, user ID..."
                                 className="w-full bg-panel-2 border border-border-muted rounded-lg pl-9 pr-3 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-primary-green transition-colors"
                             />
                             {searchQuery && (
                                 <button
                                     type="button"
-                                    onClick={() => setSearchQuery("")}
+                                    onClick={() => handleSearchChange("")}
                                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary p-0.5 cursor-pointer"
                                 >
                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

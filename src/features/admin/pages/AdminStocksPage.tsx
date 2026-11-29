@@ -1,4 +1,5 @@
-import { useState, useEffect, useTransition, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useDebouncedValue } from "@/hooks";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Toast } from "@/components/ui/Toast";
 import {
@@ -19,11 +20,9 @@ import type {
 } from "@/types/adminStock";
 
 export function AdminStocksPage() {
-    const [, startTransition] = useTransition();
-
     // Filters state
     const [searchQuery, setSearchQuery] = useState("");
-    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const debouncedSearch = useDebouncedValue(searchQuery, 300, { flushEmptyString: true });
     const [typeFilter, setTypeFilter] = useState<"ALL" | "EQUITY" | "INDEX">("ALL");
     const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
     const [tradableFilter, setTradableFilter] = useState<"ALL" | "TRADABLE" | "VIEW_ONLY">("ALL");
@@ -54,17 +53,6 @@ export function AdminStocksPage() {
             tableContainerRef.current.scrollTop = 0;
         }
     }, [page]);
-
-    // Debounce search input
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            startTransition(() => {
-                setDebouncedSearch(searchQuery);
-                setPage(1);
-            });
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [searchQuery]);
 
     // Query parameters
     const queryParams: AdminStocksQuery = {
@@ -148,7 +136,6 @@ export function AdminStocksPage() {
     // Reset filters
     const handleResetFilters = () => {
         setSearchQuery("");
-        setDebouncedSearch("");
         setTypeFilter("ALL");
         setStatusFilter("ALL");
         setTradableFilter("ALL");
@@ -156,6 +143,11 @@ export function AdminStocksPage() {
         if (tableContainerRef.current) {
             tableContainerRef.current.scrollTop = 0;
         }
+    };
+
+    const handleSearchChange = (value: string) => {
+        setSearchQuery(value);
+        setPage(1);
     };
 
     const handlePageChange = (newPage: number) => {
@@ -356,14 +348,14 @@ export function AdminStocksPage() {
                             <input
                                 type="text"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={(e) => handleSearchChange(e.target.value)}
                                 placeholder="Search symbol, company name, or feed ticker..."
                                 className="w-full bg-panel-2 border border-border-muted rounded-lg pl-9 pr-8 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-primary-green transition-colors"
                             />
                             {searchQuery && (
                                 <button
                                     type="button"
-                                    onClick={() => setSearchQuery("")}
+                                    onClick={() => handleSearchChange("")}
                                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary p-0.5 cursor-pointer"
                                     aria-label="Clear search"
                                 >

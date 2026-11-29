@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useDebouncedValue } from "@/hooks";
 import { ModalCloseButton, ModalShell } from "@/components/ui";
 import { useInfiniteStockSearchQuery } from "../hooks/useWatchlist";
 import type { StockItemDTO } from "../types";
@@ -30,7 +31,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
     isRemoving = false,
 }) => {
     const [inputValue, setInputValue] = useState("");
-    const [debouncedQuery, setDebouncedQuery] = useState("");
+    const debouncedQuery = useDebouncedValue(inputValue, 200, { flushEmptyString: true });
     const [activeTab, setActiveTab] = useState<InstrumentTab>("ALL");
     const [processingStockId, setProcessingStockId] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +41,6 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
     useEffect(() => {
         if (isOpen) {
             setInputValue("");
-            setDebouncedQuery("");
             setActiveTab("ALL");
             const timer = setTimeout(() => {
                 inputRef.current?.focus();
@@ -48,14 +48,6 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
             return () => clearTimeout(timer);
         }
     }, [isOpen]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedQuery(inputValue);
-        }, 200);
-
-        return () => clearTimeout(timer);
-    }, [inputValue]);
 
     const {
         data,
@@ -103,7 +95,6 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
 
     const handleClear = () => {
         setInputValue("");
-        setDebouncedQuery("");
         inputRef.current?.focus();
     };
 

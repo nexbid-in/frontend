@@ -1,10 +1,7 @@
 import { useState, useRef } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useScrollToTopOnRouteChange } from "@/hooks/useScrollToTopOnRouteChange";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { logout } from "@/features/auth/store/authSlice";
-import { authService } from "@/features/auth/services/authService";
-import { queryClient } from "@/config/queryClient";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { useScrollToTopOnRouteChange, useSignOut } from "@/hooks";
+import { useAppSelector } from "@/store/hooks";
 import { APP_ROUTES } from "@/constants/routes";
 import { ConfirmModal, UserAvatar } from "@/components/ui";
 
@@ -67,24 +64,12 @@ const PROFILE_NAV_ITEMS: ProfileNavItem[] = [
 
 export function ProfileLayout() {
     const user = useAppSelector((state) => state.auth.user);
-    const dispatch = useAppDispatch();
-    const navigate = useNavigate();
     const location = useLocation();
     const [showSignOutModal, setShowSignOutModal] = useState(false);
     const mainScrollRef = useRef<HTMLElement>(null);
 
     useScrollToTopOnRouteChange(mainScrollRef);
-
-    const handleSignOut = async () => {
-        try {
-            await authService.logout();
-            queryClient.clear();
-            dispatch(logout());
-            navigate(APP_ROUTES.USER.SIGN_IN);
-        } catch (error) {
-            console.error("Failed to sign out", error);
-        }
-    };
+    const { signOut: handleSignOut } = useSignOut();
 
     const isLinkActive = (path: string, exact?: boolean) => {
         if (exact) {
