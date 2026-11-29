@@ -2,6 +2,7 @@ export * from './Badge';
 export * from './Button';
 export * from './ConfirmModal';
 export * from './DrawerShell';
+export * from './ErrorBoundary';
 export * from './Input';
 export * from './ModalShell';
 export * from './OtpInputGroup';
