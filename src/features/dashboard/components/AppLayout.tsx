@@ -12,6 +12,7 @@ import {
     useWatchlistQuery,
     useAddToWatchlistMutation,
     useRemoveFromWatchlistMutation,
+    useInstrumentStatusSync,
 } from "@/features/watchlist";
 
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -36,6 +37,7 @@ export function AppLayout() {
 
     useScrollToTopOnRouteChange(mainScrollRef);
     const { signOut: handleSignOut } = useSignOut();
+    useInstrumentStatusSync(Boolean(user));
 
     useEffect(() => {
         if (location.state?.toast) {

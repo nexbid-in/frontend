@@ -12,6 +12,10 @@ export {
     useRemoveFromWatchlistMutation,
 } from "./hooks/useWatchlist";
 export { useLiveStockQuote } from "./hooks/useLiveStockQuote";
-export { marketWebSocketService } from "./services/marketWebSocketService";
+export { useInstrumentStatusSync } from "./hooks/useInstrumentStatusSync";
+export {
+    marketWebSocketService,
+    type InstrumentStatusEvent,
+} from "./services/marketWebSocketService";
 export { formatINR } from "./utils/stockPriceHelper";
 export type * from "./types";

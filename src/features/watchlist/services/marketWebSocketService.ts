@@ -24,6 +24,16 @@ export interface MarketTick {
 
 export type TickHandler = (tick: MarketTick) => void;
 
+export interface InstrumentStatusEvent {
+    stockId: string;
+    symbol: string;
+    isActive: boolean;
+    isTradable: boolean;
+    timestamp: number;
+}
+
+export type InstrumentStatusHandler = (event: InstrumentStatusEvent) => void;
+
 interface ClientWsMessage {
     action: "subscribe" | "unsubscribe";
     symbol: string;
@@ -48,6 +58,7 @@ function getSymbolAliases(symbol: string): string[] {
 class MarketWebSocketService {
     private ws: WebSocket | null = null;
     private subscribers = new Map<string, Set<TickHandler>>();
+    private statusListeners = new Set<InstrumentStatusHandler>();
     private pendingUnsubscribes = new Map<string, ReturnType<typeof setTimeout>>();
     private latestTicks = new Map<string, MarketTick>();
     private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -153,6 +164,23 @@ class MarketWebSocketService {
         };
     }
 
+    /**
+     * Registers a listener for real-time `INSTRUMENT_STATUS` broadcasts and ensures
+     * the WebSocket connection stays active to receive updates.
+     */
+    public onInstrumentStatusChange(handler: InstrumentStatusHandler): () => void {
+        if (this.isExplicitlyDestroyed) {
+            this.isExplicitlyDestroyed = false;
+        }
+
+        this.statusListeners.add(handler);
+        this.ensureConnected();
+
+        return () => {
+            this.statusListeners.delete(handler);
+        };
+    }
+
     public unsubscribe(symbol: string, handler: TickHandler): void {
         const sym = symbol.toUpperCase().trim();
         const set = this.subscribers.get(sym);
@@ -250,6 +278,30 @@ class MarketWebSocketService {
         try {
             const text = typeof raw === "string" ? raw : String(raw);
             const payload = JSON.parse(text);
+
+            if (
+                payload?.type === "INSTRUMENT_STATUS" &&
+                typeof payload.stockId === "string" &&
+                typeof payload.symbol === "string" &&
+                typeof payload.isActive === "boolean" &&
+                typeof payload.isTradable === "boolean"
+            ) {
+                const event: InstrumentStatusEvent = {
+                    stockId: payload.stockId,
+                    symbol: payload.symbol.toUpperCase().trim(),
+                    isActive: payload.isActive,
+                    isTradable: payload.isTradable,
+                    timestamp: typeof payload.timestamp === "number" ? payload.timestamp : Date.now(),
+                };
+                this.statusListeners.forEach((cb) => {
+                    try {
+                        cb(event);
+                    } catch (err) {
+                        console.error("[MarketWebSocketService] Instrument status callback error:", err);
+                    }
+                });
+                return;
+            }
 
             if (payload?.type === "TICK" && typeof payload.symbol === "string") {
                 const sym = payload.symbol.toUpperCase().trim();
@@ -416,6 +468,7 @@ class MarketWebSocketService {
         }
 
         this.subscribers.clear();
+        this.statusListeners.clear();
         this.latestTicks.clear();
         this.reconnectAttempts = 0;
         this.isExplicitlyDestroyed = false;
@@ -451,6 +504,7 @@ class MarketWebSocketService {
             this.ws = null;
         }
         this.subscribers.clear();
+        this.statusListeners.clear();
         this.latestTicks.clear();
     }
 }

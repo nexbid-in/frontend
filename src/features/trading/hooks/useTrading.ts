@@ -108,9 +108,10 @@ export function usePlaceOrderMutation() {
             const isNotTradable = errorCode === "STOCK_NOT_TRADABLE";
 
             if (isNotTradable) {
-                // Refresh watchlist and catalog so non-tradable/inactive badges update immediately
+                // Refresh watchlist, catalog, and overview queries if a WebSocket status event was missed
                 queryClient.invalidateQueries({ queryKey: QUERY_KEYS.watchlist.all });
-                queryClient.invalidateQueries({ queryKey: ["stocks"] });
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.stocks.all });
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.market.all });
             }
 
             const message = extractErrorMessage(
