@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useDebouncedValue } from "@/hooks";
 import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
-import { ConfirmModal, RefreshButton } from "@/components/ui";
+import { ConfirmModal, RefreshButton, SearchInput } from "@/components/ui";
 import { formatINR } from "@/utils";
 import {
     useAdminOrdersQuery,
@@ -13,27 +13,31 @@ import { AdminDataTableCard } from "../components/AdminDataTableCard";
 import { AdminOrderMetricsCards } from "../components/AdminOrderMetricsCards";
 import { AdminOrderDetailsDrawer } from "../components/AdminOrderDetailsDrawer";
 import { AdminOrderRow } from "../components/AdminOrderRow";
-import { AdminOrdersFilterBar } from "../components/AdminOrdersFilterBar";
+import {
+    AdminOrdersFilterBar,
+    type AdminOrdersFilterState,
+} from "../components/AdminOrdersFilterBar";
 import type {
     AdminOrderListItemDTO,
-    AdminOrderFilterStatus,
-    AdminOrderFilterSide,
-    AdminOrderFilterProduct,
-    AdminOrderFilterAmo,
     AdminOrdersQueryDTO,
 } from "../types";
+
+const INITIAL_FILTERS: AdminOrdersFilterState = {
+    status: "ALL",
+    side: "ALL",
+    product: "ALL",
+    amo: "ALL",
+    startDate: "",
+    endDate: "",
+};
 
 export function AdminOrdersPage() {
     const dispatch = useAppDispatch();
 
     const [searchQuery, setSearchQuery] = useState("");
     const debouncedSearch = useDebouncedValue(searchQuery, 300, { flushEmptyString: true });
-    const [statusFilter, setStatusFilter] = useState<AdminOrderFilterStatus>("ALL");
-    const [sideFilter, setSideFilter] = useState<AdminOrderFilterSide>("ALL");
-    const [productFilter, setProductFilter] = useState<AdminOrderFilterProduct>("ALL");
-    const [amoFilter, setAmoFilter] = useState<AdminOrderFilterAmo>("ALL");
-    const [startDate, setStartDate] = useState("");
-    const [endDate, setEndDate] = useState("");
+    const [filterForm, setFilterForm] = useState<AdminOrdersFilterState>(INITIAL_FILTERS);
+    const [appliedFilters, setAppliedFilters] = useState<AdminOrdersFilterState>(INITIAL_FILTERS);
     const [page, setPage] = useState(1);
     const limit = 20;
 
@@ -44,12 +48,17 @@ export function AdminOrdersPage() {
         page,
         limit,
         search: debouncedSearch || undefined,
-        status: statusFilter !== "ALL" ? statusFilter : undefined,
-        side: sideFilter !== "ALL" ? sideFilter : undefined,
-        productType: productFilter !== "ALL" ? productFilter : undefined,
-        isAmo: amoFilter === "AMO_ONLY" ? true : amoFilter === "REGULAR_ONLY" ? false : undefined,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
+        status: appliedFilters.status !== "ALL" ? appliedFilters.status : undefined,
+        side: appliedFilters.side !== "ALL" ? appliedFilters.side : undefined,
+        productType: appliedFilters.product !== "ALL" ? appliedFilters.product : undefined,
+        isAmo:
+            appliedFilters.amo === "AMO_ONLY"
+                ? true
+                : appliedFilters.amo === "REGULAR_ONLY"
+                ? false
+                : undefined,
+        startDate: appliedFilters.startDate || undefined,
+        endDate: appliedFilters.endDate || undefined,
     };
 
     const {
@@ -73,25 +82,27 @@ export function AdminOrdersPage() {
     const totalOrders = pagination?.totalOrders ?? 0;
     const totalPages = pagination?.totalPages ?? 1;
 
+    const handleApplyFilters = () => {
+        setAppliedFilters({ ...filterForm });
+        setPage(1);
+    };
+
     const handleResetFilters = () => {
         setSearchQuery("");
-        setStatusFilter("ALL");
-        setSideFilter("ALL");
-        setProductFilter("ALL");
-        setAmoFilter("ALL");
-        setStartDate("");
-        setEndDate("");
+        setFilterForm(INITIAL_FILTERS);
+        setAppliedFilters(INITIAL_FILTERS);
         setPage(1);
     };
 
     const hasActiveFilters = Boolean(
-        debouncedSearch ||
-            statusFilter !== "ALL" ||
-            sideFilter !== "ALL" ||
-            productFilter !== "ALL" ||
-            amoFilter !== "ALL" ||
-            startDate ||
-            endDate
+        searchQuery ||
+            debouncedSearch ||
+            appliedFilters.status !== "ALL" ||
+            appliedFilters.side !== "ALL" ||
+            appliedFilters.product !== "ALL" ||
+            appliedFilters.amo !== "ALL" ||
+            appliedFilters.startDate ||
+            appliedFilters.endDate
     );
 
     const handleConfirmCancelOrder = async () => {
@@ -130,6 +141,13 @@ export function AdminOrdersPage() {
     return (
         <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
             <AdminOrderMetricsCards metrics={metricsData} isLoading={isMetricsLoading} />
+
+            <AdminOrdersFilterBar
+                filters={filterForm}
+                onChange={setFilterForm}
+                onSubmit={handleApplyFilters}
+                isLoading={isOrdersLoading}
+            />
 
             <AdminDataTableCard
                 title="Platform Order Book"
@@ -182,45 +200,32 @@ export function AdminOrdersPage() {
                     </>
                 }
                 filters={
-                    <AdminOrdersFilterBar
-                        searchQuery={searchQuery}
-                        statusFilter={statusFilter}
-                        sideFilter={sideFilter}
-                        productFilter={productFilter}
-                        amoFilter={amoFilter}
-                        startDate={startDate}
-                        endDate={endDate}
-                        hasActiveFilters={hasActiveFilters}
-                        onSearchChange={(val) => {
-                            setSearchQuery(val);
-                            setPage(1);
-                        }}
-                        onStatusChange={(val) => {
-                            setStatusFilter(val);
-                            setPage(1);
-                        }}
-                        onSideChange={(val) => {
-                            setSideFilter(val);
-                            setPage(1);
-                        }}
-                        onProductChange={(val) => {
-                            setProductFilter(val);
-                            setPage(1);
-                        }}
-                        onAmoChange={(val) => {
-                            setAmoFilter(val);
-                            setPage(1);
-                        }}
-                        onStartDateChange={(val) => {
-                            setStartDate(val);
-                            setPage(1);
-                        }}
-                        onEndDateChange={(val) => {
-                            setEndDate(val);
-                            setPage(1);
-                        }}
-                        onReset={handleResetFilters}
-                    />
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <SearchInput
+                            variant="admin"
+                            inputSize="md"
+                            value={searchQuery}
+                            onChange={(val) => {
+                                setSearchQuery(val);
+                                setPage(1);
+                            }}
+                            placeholder="Search order ID, symbol, user ID..."
+                            containerClassName="w-full sm:w-80"
+                        />
+
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                className="text-xs text-text-secondary hover:text-primary-green transition-colors flex items-center gap-1 self-start sm:self-auto cursor-pointer"
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span>Clear Filters</span>
+                            </button>
+                        )}
+                    </div>
                 }
             >
                 <table className="w-full text-left border-collapse">

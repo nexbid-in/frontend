@@ -14,6 +14,8 @@ export const TradeBookPage = lazy(() =>
 );
 
 export { OrderPlacementModal } from "./components/OrderPlacementModal";
+export { DateRangePicker } from "./components/pnl/DateRangePicker";
+export { FilterSelect, type FilterSelectOption } from "./components/pnl/FilterSelect";
 export { usePortfolioLiveData } from "./hooks/usePortfolioLiveData";
 export { useMarketStatusQuery } from "./hooks/useTrading";
 export type * from "./types";

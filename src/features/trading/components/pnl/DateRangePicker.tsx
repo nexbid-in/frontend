@@ -16,6 +16,7 @@ interface DateRangePickerProps {
     toDate: string;
     onChange: (fromDate: string, toDate: string) => void;
     disabled?: boolean;
+    placeholder?: string;
 }
 
 interface YearMonth {
@@ -332,6 +333,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
     toDate,
     onChange,
     disabled = false,
+    placeholder,
 }) => {
     const todayStr = formatDateForInput(new Date());
     const maxYearMonth = useMemo(
@@ -392,7 +394,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
     }, [draftFrom, todayStr]);
 
     const handleSelectFrom = (selectedFrom: string) => {
-        const nextTo = selectedFrom > draftTo ? selectedFrom : draftTo;
+        const nextTo = !draftTo || selectedFrom > draftTo ? selectedFrom : draftTo;
         setDraftFrom(selectedFrom);
         setDraftTo(nextTo);
 
@@ -495,8 +497,14 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                         : "border-dash-border hover:border-dash-border-hover focus:border-primary-green"
                 }`}
             >
-                <span className="font-mono tabular-nums truncate">
-                    {displayedFrom} ~ {displayedTo}
+                <span
+                    className={`font-mono tabular-nums truncate ${
+                        !displayedFrom && !displayedTo ? "text-dash-text-muted" : ""
+                    }`}
+                >
+                    {displayedFrom || displayedTo
+                        ? `${displayedFrom || "..."} ~ ${displayedTo || "..."}`
+                        : placeholder ?? "All dates"}
                 </span>
                 <svg
                     className="w-3.5 h-3.5 text-dash-text-muted shrink-0"
