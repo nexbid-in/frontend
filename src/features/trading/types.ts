@@ -55,6 +55,7 @@ export interface OrderResponseDTO {
     blockedMargin: number;
     isAmo: boolean;
     createdAt: string;
+    updatedAt: string;
 }
 
 export interface PositionResponseDTO {
