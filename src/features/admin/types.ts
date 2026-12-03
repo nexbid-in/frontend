@@ -251,6 +251,9 @@ export interface PaginatedAdminPaymentsResponseDTO {
         totalPayments?: number;
         total?: number;
     };
+    summary?: {
+        totalRevenue: number;
+    };
 }
 
 export type AdminReconcileOutcome =

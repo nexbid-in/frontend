@@ -4,6 +4,7 @@ import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
 import { ConfirmModal, RefreshButton, SearchInput } from "@/components/ui";
 import { DateRangePicker, FilterSelect, type FilterSelectOption } from "@/features/trading";
+import { formatINR } from "@/utils";
 import {
     useAdminFundsMetricsQuery,
     useAdminFundsPaymentsQuery,
@@ -354,6 +355,12 @@ export function AdminFundsPage() {
                                     label="Refresh"
                                     title="Refresh top-up ledger"
                                 />
+                                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-2 border border-border-muted text-xs text-text-secondary font-medium">
+                                    <strong className="font-mono font-semibold text-emerald-400">
+                                        ₹{formatINR(paymentsData?.summary?.totalRevenue ?? 0)}
+                                    </strong>{" "}
+                                    Revenue
+                                </div>
                                 <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-2 border border-border-muted text-xs text-text-secondary font-medium">
                                     <strong className="font-semibold text-text-primary">
                                         {totalPayments}
