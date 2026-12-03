@@ -1,5 +1,7 @@
 import { apiClient } from "@/config/apiClient";
 import { API_ROUTES } from "@/constants/routes";
+import { buildQueryParams } from "@/utils";
+import type { PaginationMeta } from "@/types";
 import type {
     AdminOrdersQueryDTO,
     AdminOrderMetricsDTO,
@@ -18,15 +20,12 @@ export type AdminUserListItemDTO = {
     lastActiveAt: string | Date | null;
 };
 
-export type PaginatedUsersResponseDTO = {
+export interface PaginatedUsersResponseDTO {
     users: AdminUserListItemDTO[];
-    pagination: {
-        page: number;
-        limit: number;
+    pagination: PaginationMeta & {
         totalUsers: number;
-        totalPages: number;
     };
-};
+}
 
 export const adminService = {
     getUsers: async (
@@ -35,16 +34,18 @@ export const adminService = {
         search?: string,
         status?: string
     ): Promise<PaginatedUsersResponseDTO> => {
-        const params = new URLSearchParams({
-            page: page.toString(),
-            limit: limit.toString(),
-        });
-
-        if (search) params.append("search", search);
-        if (status && status !== "all") params.append("status", status.toUpperCase());
+        const params = buildQueryParams(
+            {
+                page,
+                limit,
+                search,
+                status: status && status !== "all" ? status.toUpperCase() : undefined,
+            }
+        );
 
         const response = await apiClient.get<{ data: PaginatedUsersResponseDTO }>(
-            `${API_ROUTES.ADMIN.USERS}?${params.toString()}`
+            API_ROUTES.ADMIN.USERS,
+            { params }
         );
         return response.data.data;
     },
@@ -54,34 +55,24 @@ export const adminService = {
     },
 
     getOrders: async (query: AdminOrdersQueryDTO): Promise<PaginatedAdminOrdersResponseDTO> => {
-        const params = new URLSearchParams();
-        params.append("page", query.page.toString());
-        params.append("limit", query.limit.toString());
-
-        if (query.search?.trim()) {
-            params.append("search", query.search.trim());
-        }
-        if (query.status && query.status !== "ALL") {
-            params.append("status", query.status);
-        }
-        if (query.side && query.side !== "ALL") {
-            params.append("side", query.side);
-        }
-        if (query.productType && query.productType !== "ALL") {
-            params.append("productType", query.productType);
-        }
-        if (query.isAmo !== undefined) {
-            params.append("isAmo", query.isAmo ? "true" : "false");
-        }
-        if (query.startDate) {
-            params.append("startDate", query.startDate);
-        }
-        if (query.endDate) {
-            params.append("endDate", query.endDate);
-        }
+        const params = buildQueryParams(
+            {
+                page: query.page,
+                limit: query.limit,
+                search: query.search,
+                status: query.status,
+                side: query.side,
+                productType: query.productType,
+                isAmo: query.isAmo,
+                startDate: query.startDate,
+                endDate: query.endDate,
+            },
+            { filterSentinelKeys: ["status", "side", "productType"] }
+        );
 
         const response = await apiClient.get<{ data: PaginatedAdminOrdersResponseDTO }>(
-            `${API_ROUTES.ADMIN.ORDERS}?${params.toString()}`
+            API_ROUTES.ADMIN.ORDERS,
+            { params }
         );
         return response.data.data;
     },

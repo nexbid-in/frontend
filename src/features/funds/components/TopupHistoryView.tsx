@@ -1,12 +1,16 @@
 import React, { useState } from "react";
+import { Spinner } from "@/components/ui";
+import { useCopyToClipboard } from "@/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { fundsService } from "../services/fundsService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
+import { formatCurrencyINR, formatDateTimeINR } from "@/utils";
+import { FundsHistoryShell } from "./FundsHistoryShell";
 import type { PaymentOrderStatus } from "../types";
 
 interface TopupHistoryViewProps {
-    formatINR: (num: number) => string;
     onClose?: () => void;
+    enabled?: boolean;
 }
 
 const STATUS_FILTERS: { label: string; value: PaymentOrderStatus | "ALL" }[] = [
@@ -16,35 +20,16 @@ const STATUS_FILTERS: { label: string; value: PaymentOrderStatus | "ALL" }[] = [
     { label: "Pending", value: "PENDING" },
 ];
 
-const formatDate = (dateString: string) => {
-    try {
-        const d = new Date(dateString);
-        if (isNaN(d.getTime())) return dateString;
-        return (
-            d.toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-            }) +
-            ", " +
-            d.toLocaleTimeString("en-IN", {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-            })
-        );
-    } catch {
-        return dateString;
-    }
-};
-
-export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, onClose }) => {
+export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({
+    onClose,
+    enabled = true,
+}) => {
     const [selectedStatus, setSelectedStatus] = useState<PaymentOrderStatus | "ALL">("ALL");
     const [searchInput, setSearchInput] = useState<string>("");
     const [activeSearch, setActiveSearch] = useState<string>("");
     const [currentPage, setCurrentPage] = useState<number>(1);
 
-    const [copiedId, setCopiedId] = useState<string | null>(null);
+    const { copiedKey: copiedId, copy: copyToClipboard } = useCopyToClipboard();
 
     const {
         data: historyData,
@@ -66,6 +51,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
                 status: selectedStatus,
                 search: activeSearch.trim() || undefined,
             }),
+        enabled,
     });
 
     const orders = historyData?.orders ?? [];
@@ -99,11 +85,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
     };
 
     const handleCopy = (text: string, id: string) => {
-        if (navigator.clipboard) {
-            navigator.clipboard.writeText(text);
-            setCopiedId(id);
-            setTimeout(() => setCopiedId(null), 2000);
-        }
+        void copyToClipboard(text, id);
     };
 
     const renderStatusBadge = (status: PaymentOrderStatus) => {
@@ -142,163 +124,63 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
     const endRecord = Math.min(pagination.page * pagination.limit, pagination.totalOrders);
 
     return (
-        <div className="flex flex-col flex-1 overflow-hidden">
-            <div className="px-6 py-3 border-b border-dash-border bg-dash-panel-2/30 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                    {STATUS_FILTERS.map((filter) => {
-                        const isSelected = selectedStatus === filter.value;
-                        return (
-                            <button
-                                key={filter.value}
-                                type="button"
-                                onClick={() => handleStatusChange(filter.value)}
-                                className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer ${
-                                    isSelected
-                                        ? "bg-primary-green border border-primary-green text-white font-medium shadow-xs"
-                                        : "bg-dash-card border border-dash-border text-dash-text-muted hover:text-dash-text hover:border-dash-text-muted"
-                                }`}
-                            >
-                                {filter.label}
-                            </button>
-                        );
-                    })}
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <form onSubmit={handleSearchSubmit} className="relative flex items-center min-w-[280px] sm:w-80">
-                        <input
-                            type="text"
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                            placeholder="Search by Order ID or Payment ID..."
-                            className="w-full bg-dash-card border border-dash-border rounded-md pl-8 pr-8 py-1.5 text-xs text-dash-text focus:outline-none focus:border-primary-green transition-colors font-sans"
-                        />
-                        <svg
-                            className="w-3.5 h-3.5 text-dash-text-muted absolute left-2.5 pointer-events-none"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                        >
-                            <circle cx="11" cy="11" r="8" />
-                            <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.3-4.3" />
-                        </svg>
-                        {searchInput && (
-                            <button
-                                type="button"
-                                onClick={handleClearSearch}
-                                className="absolute right-2 text-dash-text-muted hover:text-dash-text cursor-pointer outline-none focus:outline-none"
-                                aria-label="Clear search"
-                            >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                    <line x1="18" y1="6" x2="6" y2="18" />
-                                    <line x1="6" y1="6" x2="18" y2="18" />
-                                </svg>
-                            </button>
-                        )}
-                    </form>
-
-                    <button
-                        type="button"
-                        onClick={handleRefresh}
-                        disabled={isFetching}
-                        className="p-1.5 rounded-md text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer disabled:opacity-50 border border-dash-border bg-dash-card outline-none focus:outline-none"
-                        title="Refresh Top-up Orders"
-                    >
-                        <svg
-                            className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-primary-green" : ""}`}
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
-                            />
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
-                {isLoading ? (
-                    <div className="space-y-3 py-4">
-                        {[1, 2, 3, 4, 5].map((i) => (
-                            <div
-                                key={i}
-                                className="h-12 rounded bg-dash-panel-2/60 border border-dash-border/40 animate-pulse flex items-center px-4 justify-between"
-                            >
-                                <div className="h-3 w-28 bg-dash-border/60 rounded"></div>
-                                <div className="h-3 w-36 bg-dash-border/60 rounded"></div>
-                                <div className="h-3 w-20 bg-dash-border/60 rounded"></div>
-                                <div className="h-3 w-24 bg-dash-border/60 rounded"></div>
-                                <div className="h-3 w-16 bg-dash-border/60 rounded"></div>
-                            </div>
-                        ))}
-                    </div>
-                ) : error ? (
-                    <div className="text-center py-12">
-                        <svg
-                            className="w-10 h-10 text-rose-400 mx-auto mb-2"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="1.5"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 7.5h.01"
-                            />
-                        </svg>
-                        <p className="text-sm font-medium text-dash-text">{error}</p>
-                        <button
-                            type="button"
-                            onClick={handleRefresh}
-                            className="mt-3 px-3 py-1.5 text-xs font-medium rounded border border-dash-border text-dash-text hover:bg-dash-card transition-colors cursor-pointer"
-                        >
-                            Retry
-                        </button>
-                    </div>
-                ) : orders.length === 0 ? (
-                    <div className="text-center py-12">
-                        <svg
-                            className="w-12 h-12 text-dash-text-muted/40 mx-auto mb-3"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="1.5"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-6.75 4.5h16.5a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5H3.75A2.25 2.25 0 0 0 1.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Z"
-                            />
-                        </svg>
-                        <p className="text-sm font-medium text-dash-text">No Top-up Orders Found</p>
-                        <p className="text-xs text-dash-text-muted mt-1 max-w-sm mx-auto">
-                            {activeSearch || selectedStatus !== "ALL"
-                                ? "No orders match your filter criteria. Try resetting status or clearing search."
-                                : "You haven't initiated any virtual margin top-ups yet. Deposit funds to start trading."}
-                        </p>
-                        {(activeSearch || selectedStatus !== "ALL") && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSelectedStatus("ALL");
-                                    handleClearSearch();
-                                }}
-                                className="mt-3 text-xs text-primary-green hover:underline cursor-pointer"
-                            >
-                                Clear all filters
-                            </button>
-                        )}
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
+        <FundsHistoryShell
+            filters={STATUS_FILTERS}
+            selectedFilter={selectedStatus}
+            onFilterChange={handleStatusChange}
+            searchInput={searchInput}
+            onSearchInputChange={setSearchInput}
+            onSearchSubmit={handleSearchSubmit}
+            onClearSearch={handleClearSearch}
+            searchPlaceholder="Search by Order ID or Payment ID..."
+            searchFormClassName="min-w-[280px] sm:w-80"
+            isRefreshing={isFetching}
+            onRefresh={handleRefresh}
+            refreshTitle="Refresh Top-up Orders"
+            isLoading={isLoading}
+            skeletonRowHeightClassName="h-12"
+            skeletonColumnWidths={["w-28", "w-36", "w-20", "w-24", "w-16"]}
+            error={error}
+            isEmpty={orders.length === 0}
+            emptyIcon={
+                <svg
+                    className="w-12 h-12 text-dash-text-muted/40 mx-auto mb-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    strokeWidth="1.5"
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-6.75 4.5h16.5a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5H3.75A2.25 2.25 0 0 0 1.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Z"
+                    />
+                </svg>
+            }
+            emptyTitle="No Top-up Orders Found"
+            emptyDescription={
+                activeSearch || selectedStatus !== "ALL"
+                    ? "No orders match your filter criteria. Try resetting status or clearing search."
+                    : "You haven't initiated any virtual margin top-ups yet. Deposit funds to start trading."
+            }
+            hasActiveFilters={Boolean(activeSearch || selectedStatus !== "ALL")}
+            onClearAllFilters={() => {
+                setSelectedStatus("ALL");
+                handleClearSearch();
+            }}
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={setCurrentPage}
+            paginationSummary={
+                <span>
+                    {pagination.totalOrders > 0
+                        ? `Showing ${startRecord}-${endRecord} of ${pagination.totalOrders} order(s)`
+                        : "0 top-up orders"}
+                </span>
+            }
+            onClose={onClose}
+        >
+            <table className="w-full text-left text-xs">
                             <thead>
                                 <tr className="border-b border-dash-border text-dash-text-muted uppercase text-[10px] tracking-wider bg-dash-panel-2/30">
                                     <th className="px-5 py-3 font-semibold">Date & Time</th>
@@ -317,7 +199,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
                                     return (
                                         <tr key={order.id} className="hover:bg-dash-panel-2/50 transition-colors">
                                             <td className="px-5 py-3.5 text-dash-text whitespace-nowrap">
-                                                {formatDate(order.createdAt)}
+                                                {formatDateTimeINR(order.createdAt)}
                                             </td>
 
                                             <td className="px-5 py-3.5 whitespace-nowrap min-w-[240px]">
@@ -377,12 +259,12 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
                                             </td>
 
                                             <td className="px-5 py-3.5 font-mono font-medium text-right text-dash-text whitespace-nowrap">
-                                                {formatINR(order.realAmount)}
+                                                {formatCurrencyINR(order.realAmount)}
                                             </td>
 
                                             <td className="px-5 py-3.5 font-mono font-semibold text-right whitespace-nowrap">
                                                 <span className={isSuccess ? "text-primary-green" : "text-dash-text-muted"}>
-                                                    +{formatINR(order.virtualAmount)} V-INR
+                                                    +{formatCurrencyINR(order.virtualAmount)} V-INR
                                                 </span>
                                             </td>
 
@@ -409,9 +291,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
                                                     </span>
                                                 ) : (
                                                     <span className="text-amber-400/90 font-medium flex items-center gap-1">
-                                                        <svg className="w-3 h-3 text-amber-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5" />
-                                                        </svg>
+                                                        <Spinner size="xs" className="text-amber-400" />
                                                         Awaiting verification
                                                     </span>
                                                 )}
@@ -420,60 +300,7 @@ export const TopupHistoryView: React.FC<TopupHistoryViewProps> = ({ formatINR, o
                                     );
                                 })}
                             </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-between px-6 py-3.5 border-t border-dash-border bg-dash-panel-2/50 gap-3 shrink-0">
-                <span className="text-xs text-dash-text-muted">
-                    {pagination.totalOrders > 0
-                        ? `Showing ${startRecord}-${endRecord} of ${pagination.totalOrders} order(s)`
-                        : "0 top-up orders"}
-                </span>
-
-                <div className="flex items-center gap-2">
-                    {pagination.totalPages > 1 && (
-                        <div className="flex items-center gap-1.5 mr-2">
-                            <button
-                                type="button"
-                                disabled={currentPage <= 1 || isLoading}
-                                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                                className="p-1.5 rounded-lg border border-dash-border bg-dash-card text-dash-text-muted hover:text-dash-text disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                                aria-label="Previous page"
-                            >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
-                                </svg>
-                            </button>
-                            <span className="px-2 font-medium text-xs text-dash-text">
-                                Page {pagination.page} of {pagination.totalPages}
-                            </span>
-                            <button
-                                type="button"
-                                disabled={currentPage >= pagination.totalPages || isLoading}
-                                onClick={() => setCurrentPage((p) => Math.min(p + 1, pagination.totalPages))}
-                                className="p-1.5 rounded-lg border border-dash-border bg-dash-card text-dash-text-muted hover:text-dash-text disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                                aria-label="Next page"
-                            >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </button>
-                        </div>
-                    )}
-
-                    {onClose && (
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-4 py-1.5 text-xs font-medium rounded-md border border-dash-border text-dash-text hover:bg-dash-card transition-colors cursor-pointer"
-                        >
-                            Close
-                        </button>
-                    )}
-                </div>
-            </div>
-        </div>
+            </table>
+        </FundsHistoryShell>
     );
 };

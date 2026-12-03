@@ -1,4 +1,5 @@
 import { CtaBanner } from '../components/CTABanner';
+import { MarketingHeroSection } from '../components/MarketingHeroSection';
 
 import heroIllustration from '../assets/products/hero-illustration.png';
 import webImg from '../assets/products/web-img.svg';
@@ -8,24 +9,15 @@ import journalImg from '../assets/products/journal-img.webp'
 export default function ProductsPage() {
     return (
         <>
-            <header className="relative bg-gradient-to-br from-primary-green-light via-white to-blue-50 pt-12 pb-24">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-                        <div className="text-center lg:text-left">
-                            <h1 className="text-4xl lg:text-5xl font-bold text-[#0F172A] mb-4">Everything You Need to <span className="text-primary-green">Learn, Trade, and Grow</span>  in One Platform.</h1>
-                            <p className="text-lg text-[#374151] mb-8 leading-relaxed">NexBid’s suite of tools helps you trade confidently, connect with traders, and track your progress — all powered by real-market simulation.</p>
-                        </div>
-
-                        <div className="flex justify-center lg:justify-end">
-                            <img
-                                src={heroIllustration}
-                                alt="NexBid products illustration showing a web interface, people connecting, and a journal"
-                                className="w-full max-w-md"
-                            />
-                        </div>
-                    </div>
-                </div>
-            </header>
+            <MarketingHeroSection
+                paddingClassName="pt-12 pb-24"
+                imageWrapperClassName="flex justify-center lg:justify-end"
+                imageSrc={heroIllustration}
+                imageAlt="NexBid products illustration showing a web interface, people connecting, and a journal"
+            >
+                <h1 className="text-4xl lg:text-5xl font-bold text-[#0F172A] mb-4">Everything You Need to <span className="text-primary-green">Learn, Trade, and Grow</span>  in One Platform.</h1>
+                <p className="text-lg text-[#374151] mb-8 leading-relaxed">NexBid’s suite of tools helps you trade confidently, connect with traders, and track your progress — all powered by real-market simulation.</p>
+            </MarketingHeroSection>
 
             <section className="py-24 bg-white">
                 <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-12 items-center px-8">

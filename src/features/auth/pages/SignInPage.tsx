@@ -1,5 +1,5 @@
 import { APP_ROUTES } from "@/constants/routes";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signInSchema, type SignInFormData } from "../schemas";
@@ -8,15 +8,10 @@ import { AuthLayout, SocialAuth } from "../components";
 import { Input, Button, PasswordInput } from "@/components/ui";
 import { useState } from "react";
 import { authService } from "../services/authService";
-
-import { useAppDispatch } from "@/store/hooks";
-import { setCredentials } from "../store/authSlice";
-import { store } from "@/store/store";
-import { queryClient } from "@/config/queryClient";
+import { useAuthSession } from "../hooks/useAuthSession";
 
 export default function SignInPage() {
-    const navigate = useNavigate();
-    const dispatch = useAppDispatch();
+    const { completeAuthSession, redirectIfSuspended } = useAuthSession();
     const [isLoading, setIsLoading] = useState(false);
     const [apiError, setApiError] = useState<string | null>(null);
 
@@ -31,14 +26,9 @@ export default function SignInPage() {
 
         try {
             const response = await authService.login(data);
-
-            queryClient.clear();
-            dispatch(setCredentials({ user: response.data.user }));
-            console.log("Login Successful!", response);
-            navigate(APP_ROUTES.USER.DASHBOARD);
+            completeAuthSession(response.data.user);
         } catch (error: unknown) {
-            if (store.getState().auth.isBlocked) {
-                navigate(APP_ROUTES.USER.ACCOUNT_SUSPENDED);
+            if (redirectIfSuspended()) {
                 return;
             }
             if (error instanceof Error) {

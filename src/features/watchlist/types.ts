@@ -1,3 +1,5 @@
+import type { PaginationMeta } from "@/types";
+
 export const InstrumentType = {
     EQUITY: "EQUITY",
     INDEX: "INDEX",
@@ -21,11 +23,8 @@ export interface WatchlistItemDTO {
     stock: StockItemDTO;
 }
 
-export interface PaginationDTO {
-    page: number;
-    limit: number;
+export interface PaginationDTO extends PaginationMeta {
     total: number;
-    totalPages: number;
     hasMore: boolean;
 }
 

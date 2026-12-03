@@ -1,15 +1,14 @@
-import { useState, useMemo, type FC } from "react";
+import { useState, useMemo, useRef, type FC } from "react";
+import { useTradebookQuery } from "../hooks/useTrading";
 import {
-    useTradebookQuery,
     TradebookFilterBar,
     TradebookSummaryRow,
     TradebookTable,
-    PnlChargesModal,
-    getIndianFinancialYearPresets,
     type TradebookFilterState,
-    type TradeChargesItem,
-    type PnlChargesBreakdown,
-} from "@/features/trading";
+} from "../components/tradebook";
+import { PnlChargesModal } from "../components/pnl";
+import { getIndianFinancialYearPresets, validateDateRange } from "../utils/pnlFormatters";
+import type { TradeChargesItem, PnlChargesBreakdown } from "../types";
 
 export const TradeBookPage: FC = () => {
     const fyPresets = useMemo(() => getIndianFinancialYearPresets(), []);
@@ -25,6 +24,17 @@ export const TradeBookPage: FC = () => {
     const [appliedFilters, setAppliedFilters] = useState<TradebookFilterState>({ ...filterForm });
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [pageLimit, setPageLimit] = useState<number>(20);
+    const tableSectionRef = useRef<HTMLDivElement>(null);
+
+    const handlePageChange = (newPage: number) => {
+        if (newPage !== currentPage) {
+            setCurrentPage(newPage);
+        }
+        tableSectionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+        });
+    };
 
     const [isChargesModalOpen, setIsChargesModalOpen] = useState(false);
     const [modalChargesData, setModalChargesData] = useState<{
@@ -74,6 +84,9 @@ export const TradeBookPage: FC = () => {
     } = useTradebookQuery(queryParams);
 
     const handleFormSubmit = () => {
+        if (!validateDateRange(filterForm.fromDate, filterForm.toDate).isValid) {
+            return;
+        }
         setCurrentPage(1);
         setAppliedFilters({ ...filterForm });
     };
@@ -91,7 +104,6 @@ export const TradeBookPage: FC = () => {
         setCurrentPage(1);
     };
 
-    // Aggregate charges breakdown across all executions directly from backend summary (independent of pagination)
     const totalChargesBreakdown: PnlChargesBreakdown = useMemo(() => {
         return (
             tradebookData?.summary?.chargesBreakdown ?? {
@@ -141,14 +153,12 @@ export const TradeBookPage: FC = () => {
 
     return (
         <div className="flex flex-col space-y-5 animate-in fade-in duration-150 pb-10">
-            {/* Header: Matches Sidebar "Trade Book" */}
             <div className="flex items-center justify-between pb-1 shrink-0">
                 <h1 className="text-xl md:text-2xl font-bold text-dash-text tracking-tight select-none">
                     Trade Book
                 </h1>
             </div>
 
-            {/* Error Message if query fails */}
             {isError && (
                 <div className="p-4 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-between text-xs shrink-0">
                     <span>
@@ -169,7 +179,6 @@ export const TradeBookPage: FC = () => {
                     filters={filterForm}
                     onChange={setFilterForm}
                     onSubmit={handleFormSubmit}
-                    onReset={handleResetFilters}
                     isLoading={isFetching}
                 />
             </div>
@@ -183,11 +192,11 @@ export const TradeBookPage: FC = () => {
                 />
             </div>
 
-            <div className="shrink-0">
+            <div ref={tableSectionRef} className="shrink-0 scroll-mt-4">
                 <TradebookTable
                     trades={tradebookData?.trades ?? []}
                     pagination={paginationData}
-                    onPageChange={(newPage) => setCurrentPage(newPage)}
+                    onPageChange={handlePageChange}
                     onLimitChange={(newLimit) => {
                         setPageLimit(newLimit);
                         setCurrentPage(1);

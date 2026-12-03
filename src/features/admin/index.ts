@@ -1,11 +1,21 @@
-export * from './pages/AdminDashboardPage';
-export * from './pages/AdminUsersPage';
-export * from './pages/AdminOrdersPage';
-export * from './pages/AdminStocksPage';
-export * from './components';
-export * from './types';
-export * from './hooks/useAdminOrders';
-export * from './hooks/useAdminStocks';
-export * from './services/adminService';
-export * from './services/adminStockService';
+import { lazy, type ComponentType } from "react";
 
+export const AdminLayout = lazy(() =>
+    import("./components/AdminLayout").then((m) => ({
+        default: m.AdminLayout as ComponentType<Record<string, never>>,
+    }))
+);
+export const AdminDashboardPage = lazy(() =>
+    import("./pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage }))
+);
+export const AdminUsersPage = lazy(() =>
+    import("./pages/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage }))
+);
+export const AdminOrdersPage = lazy(() =>
+    import("./pages/AdminOrdersPage").then((m) => ({ default: m.AdminOrdersPage }))
+);
+export const AdminStocksPage = lazy(() =>
+    import("./pages/AdminStocksPage").then((m) => ({ default: m.AdminStocksPage }))
+);
+
+export type * from "./types";

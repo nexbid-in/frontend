@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useId } from "react";
+import { useCopyToClipboard } from "@/hooks";
+import { DrawerShell, ModalCloseButton, StatusBadge } from "@/components/ui";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { formatINR } from "@/features/watchlist";
+import { formatDateTimeINR, formatINR } from "@/utils";
 import { useAdminOrderDetailsQuery } from "../hooks/useAdminOrders";
 import type { AdminOrderListItemDTO } from "../types";
 
@@ -15,7 +17,8 @@ export function AdminOrderDetailsDrawer({
     onClose,
     onRequestCancel,
 }: AdminOrderDetailsDrawerProps) {
-    const [copiedId, setCopiedId] = useState(false);
+    const titleId = useId();
+    const { copiedKey, copy: copyToClipboard } = useCopyToClipboard();
 
     const {
         data: orderDetails,
@@ -23,35 +26,15 @@ export function AdminOrderDetailsDrawer({
         error,
     } = useAdminOrderDetailsQuery(orderItem?.id ?? null);
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose();
-        };
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [onClose]);
+    if (!orderItem) {
+        return (
+            <DrawerShell isOpen={false} onClose={onClose}>
+                {null}
+            </DrawerShell>
+        );
+    }
 
-    if (!orderItem) return null;
-
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text);
-        setCopiedId(true);
-        setTimeout(() => setCopiedId(false), 2000);
-    };
-
-    const formatDate = (dateValue: string | Date | null | undefined) => {
-        if (!dateValue) return "—";
-        const date = new Date(dateValue);
-        return date.toLocaleString("en-IN", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-            hour12: true,
-        });
-    };
+    const isCopied = copiedKey === orderItem.id;
 
     const isPending = orderItem.status === "PENDING";
     const displayData = orderDetails || orderItem;
@@ -69,13 +52,13 @@ export function AdminOrderDetailsDrawer({
         : 0;
 
     return (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end">
-            <div
-                className="w-full max-w-xl bg-panel border-l border-border-muted h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
-                role="dialog"
-                aria-modal="true"
-            >
-                {/* Header */}
+        <DrawerShell
+            isOpen
+            onClose={onClose}
+            ariaLabelledBy={titleId}
+            backdropClassName="bg-black/60 backdrop-blur-xs"
+            panelClassName="max-w-xl bg-panel border-l border-border-muted h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
+        >
                 <header className="p-5 border-b border-border-muted flex items-center justify-between shrink-0 bg-panel-2/40">
                     <div className="flex items-center gap-3">
                         <span
@@ -89,7 +72,7 @@ export function AdminOrderDetailsDrawer({
                         </span>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h3 className="text-base font-bold text-text-primary tracking-tight">
+                                <h3 id={titleId} className="text-base font-bold text-text-primary tracking-tight">
                                     {orderItem.symbol}
                                 </h3>
                                 <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-panel-2 border border-border-muted text-text-secondary">
@@ -108,22 +91,16 @@ export function AdminOrderDetailsDrawer({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <button
-                            type="button"
+                        <ModalCloseButton
                             onClick={onClose}
+                            ariaLabel="Close drawer"
                             className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-panel-2 transition-colors cursor-pointer"
-                            aria-label="Close drawer"
-                        >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
+                            iconClassName="w-5 h-5"
+                        />
                     </div>
                 </header>
 
-                {/* Body Content */}
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-6 text-xs">
-                    {/* Order ID Banner */}
                     <div className="flex items-center justify-between p-3 rounded-lg bg-panel-2 border border-border-muted">
                         <div>
                             <span className="text-[11px] text-text-secondary uppercase tracking-wider font-medium">Order ID</span>
@@ -131,41 +108,17 @@ export function AdminOrderDetailsDrawer({
                         </div>
                         <button
                             type="button"
-                            onClick={() => copyToClipboard(orderItem.id)}
+                            onClick={() => void copyToClipboard(orderItem.id, orderItem.id)}
                             className="px-2.5 py-1 rounded bg-panel border border-border-muted text-[11px] font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                         >
-                            {copiedId ? "Copied!" : "Copy ID"}
+                            {isCopied ? "Copied!" : "Copy ID"}
                         </button>
                     </div>
 
-                    {/* Status & Rejection Reason Banner */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between p-3 rounded-lg bg-panel-2/50 border border-border-muted">
                             <span className="text-text-secondary font-medium">Execution Status</span>
-                            <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${
-                                    orderItem.status === "EXECUTED"
-                                        ? "bg-green/10 text-green border border-green/20"
-                                        : orderItem.status === "PENDING"
-                                        ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                                        : orderItem.status === "CANCELLED"
-                                        ? "bg-muted text-text-secondary border border-border-muted"
-                                        : "bg-red/10 text-red border border-red/20"
-                                }`}
-                            >
-                                <span
-                                    className={`w-1.5 h-1.5 rounded-full ${
-                                        orderItem.status === "EXECUTED"
-                                            ? "bg-green"
-                                            : orderItem.status === "PENDING"
-                                            ? "bg-amber-400 animate-pulse"
-                                            : orderItem.status === "CANCELLED"
-                                            ? "bg-text-secondary"
-                                            : "bg-red"
-                                    }`}
-                                />
-                                {orderItem.status}
-                            </span>
+                            <StatusBadge status={orderItem.status} variant="admin" bordered />
                         </div>
 
                         {displayData.rejectionReason && (
@@ -176,7 +129,6 @@ export function AdminOrderDetailsDrawer({
                         )}
                     </div>
 
-                    {/* User Profile Details */}
                     <section className="rounded-lg border border-border-muted bg-panel-2/40 p-4 space-y-3">
                         <h4 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                             Trader Information
@@ -229,7 +181,6 @@ export function AdminOrderDetailsDrawer({
                         </div>
                     </section>
 
-                    {/* Order Specs & Lifecycle */}
                     <section className="rounded-lg border border-border-muted bg-panel-2/40 p-4 space-y-3">
                         <h4 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                             Order Specifications
@@ -272,7 +223,6 @@ export function AdminOrderDetailsDrawer({
                             </div>
                         </div>
 
-                        {/* Fill Progress */}
                         <div className="pt-2 border-t border-border-muted/60 space-y-1.5">
                             <div className="flex justify-between text-xs">
                                 <span className="text-text-secondary">Execution Fill Progress</span>
@@ -294,20 +244,18 @@ export function AdminOrderDetailsDrawer({
                             </div>
                         </div>
 
-                        {/* Timing */}
                         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border-muted/60 text-xs">
                             <div>
                                 <span className="text-text-secondary block">Placed At</span>
-                                <span className="text-text-primary">{formatDate(orderItem.createdAt)}</span>
+                                <span className="text-text-primary">{formatDateTimeINR(orderItem.createdAt, { includeSeconds: true })}</span>
                             </div>
                             <div>
                                 <span className="text-text-secondary block">Updated At</span>
-                                <span className="text-text-primary">{formatDate(orderItem.updatedAt)}</span>
+                                <span className="text-text-primary">{formatDateTimeINR(orderItem.updatedAt, { includeSeconds: true })}</span>
                             </div>
                         </div>
                     </section>
 
-                    {/* Stock Attributes */}
                     <section className="rounded-lg border border-border-muted bg-panel-2/40 p-4 space-y-2">
                         <h4 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                             Instrument Details
@@ -330,7 +278,6 @@ export function AdminOrderDetailsDrawer({
                         </div>
                     </section>
 
-                    {/* Executed Trades Sub-Table */}
                     <section className="space-y-2">
                         <div className="flex items-center justify-between">
                             <h4 className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
@@ -369,7 +316,7 @@ export function AdminOrderDetailsDrawer({
                                                 <td className="py-2 px-3 text-text-primary">₹{formatINR(t.price)}</td>
                                                 <td className="py-2 px-3 font-medium text-text-primary">₹{formatINR(t.tradeValue)}</td>
                                                 <td className="py-2 px-3 text-right text-text-secondary">
-                                                    {formatDate(t.executedAt)}
+                                                    {formatDateTimeINR(t.executedAt, { includeSeconds: true })}
                                                 </td>
                                             </tr>
                                         ))}
@@ -380,7 +327,6 @@ export function AdminOrderDetailsDrawer({
                     </section>
                 </div>
 
-                {/* Footer Controls */}
                 <footer className="p-4 border-t border-border-muted flex items-center justify-between shrink-0 bg-panel-2/40">
                     <button
                         type="button"
@@ -403,7 +349,6 @@ export function AdminOrderDetailsDrawer({
                         </button>
                     )}
                 </footer>
-            </div>
-        </div>
+        </DrawerShell>
     );
 }

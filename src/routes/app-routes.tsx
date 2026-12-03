@@ -1,129 +1,142 @@
+import { Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-
-import { LandingPage, AboutPage, ProductsPage, PricingPage, SupportPage, MarketingLayout } from '@/features/marketing';
-import { SignUpPage, SignInPage, AdminSignInPage, ForgotPasswordPage, AccountSuspendedPage } from "@/features/auth";
-import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
-import { AdminDashboardPage, AdminUsersPage, AdminOrdersPage, AdminStocksPage, AdminLayout } from "@/features/admin";
-import { FundsPage } from "@/features/funds";
-import { WatchlistPage } from "@/features/watchlist";
-import { OrdersPage, PortfolioPage } from "@/features/trading";
-
-import { PrivateRoute, PublicRoute, AdminRoute } from "@/features/auth";
-import { AppLayout } from "@/features/dashboard/components/AppLayout";
-import {
-    ProfileLayout,
-    PersonalDetailsPage,
-    PnLStatementPage,
-    TradeBookPage,
-    JournalPage,
-    MyTicketsPage
-} from "@/features/profile";
-
+import { Spinner } from "@/components/ui";
 import { APP_ROUTES } from "@/constants/routes";
+import {
+    AccountSuspendedPage,
+    AdminRoute,
+    AdminSignInPage,
+    ForgotPasswordPage,
+    PrivateRoute,
+    PublicRoute,
+    SignInPage,
+    SignUpPage,
+} from "@/features/auth";
+import {
+    AboutPage,
+    LandingPage,
+    MarketingLayout,
+    PricingPage,
+    ProductsPage,
+    SupportPage,
+} from "@/features/marketing";
+import { AppLayout, DashboardPage } from "@/features/dashboard";
+import { WatchlistPage } from "@/features/watchlist";
+import { OrdersPage, PnLStatementPage, PortfolioPage, TradeBookPage } from "@/features/trading";
+import { FundsPage } from "@/features/funds";
+import { JournalPage, MyTicketsPage, PersonalDetailsPage, ProfileLayout } from "@/features/profile";
+import {
+    AdminDashboardPage,
+    AdminLayout,
+    AdminOrdersPage,
+    AdminStocksPage,
+    AdminUsersPage,
+} from "@/features/admin";
+
+function RouteLoadingFallback() {
+    return (
+        <div className="flex h-full min-h-[240px] w-full items-center justify-center">
+            <Spinner size="lg" className="text-primary-green" />
+        </div>
+    );
+}
+
+function withSuspense(node: ReactNode) {
+    return <Suspense fallback={<RouteLoadingFallback />}>{node}</Suspense>;
+}
 
 const router = createBrowserRouter([
-    // ------------------------------------
-    // PUBLIC ROUTES (Guests Only)
-    // ------------------------------------
     {
         element: <PublicRoute />,
         children: [
             {
                 path: APP_ROUTES.USER.HOME,
-                element: <MarketingLayout />,
+                element: withSuspense(<MarketingLayout />),
                 children: [
-                    { index: true, element: <LandingPage /> },
-                    { path: APP_ROUTES.USER.ABOUT.replace('/', ''), element: <AboutPage /> },
-                    { path: APP_ROUTES.USER.PRODUCTS.replace('/', ''), element: <ProductsPage /> },
-                    { path: APP_ROUTES.USER.PRICING.replace('/', ''), element: <PricingPage /> },
-                    { path: APP_ROUTES.USER.SUPPORT.replace('/', ''), element: <SupportPage /> }
-                ]
+                    { index: true, element: withSuspense(<LandingPage />) },
+                    { path: APP_ROUTES.USER.ABOUT.replace("/", ""), element: withSuspense(<AboutPage />) },
+                    { path: APP_ROUTES.USER.PRODUCTS.replace("/", ""), element: withSuspense(<ProductsPage />) },
+                    { path: APP_ROUTES.USER.PRICING.replace("/", ""), element: withSuspense(<PricingPage />) },
+                    { path: APP_ROUTES.USER.SUPPORT.replace("/", ""), element: withSuspense(<SupportPage />) },
+                ],
             },
             {
                 path: APP_ROUTES.USER.SIGN_UP,
-                element: <SignUpPage />
+                element: withSuspense(<SignUpPage />),
             },
             {
                 path: APP_ROUTES.USER.SIGN_IN,
-                element: <SignInPage />
+                element: withSuspense(<SignInPage />),
             },
             {
                 path: APP_ROUTES.ADMIN.SIGN_IN,
-                element: <AdminSignInPage />
+                element: withSuspense(<AdminSignInPage />),
             },
             {
                 path: APP_ROUTES.USER.FORGOT_PASSWORD,
-                element: <ForgotPasswordPage />
+                element: withSuspense(<ForgotPasswordPage />),
             },
             {
                 path: APP_ROUTES.USER.ACCOUNT_SUSPENDED,
-                element: <AccountSuspendedPage />
-            }
-        ]
+                element: withSuspense(<AccountSuspendedPage />),
+            },
+        ],
     },
-    
-    // ------------------------------------
-    // PROTECTED ROUTES (Authenticated Only)
-    // ------------------------------------
     {
         path: APP_ROUTES.USER.DASHBOARD,
         element: <PrivateRoute />,
         children: [
             {
-                element: <AppLayout />,
+                element: withSuspense(<AppLayout />),
                 children: [
-                    { index: true, element: <DashboardPage /> },
-                    { path: "watchlist", element: <WatchlistPage /> },
-                    { path: "portfolio", element: <PortfolioPage /> },
-                    { path: "orders", element: <OrdersPage /> },
-                    { path: "funds", element: <FundsPage /> },
+                    { index: true, element: withSuspense(<DashboardPage />) },
+                    { path: "watchlist", element: withSuspense(<WatchlistPage />) },
+                    { path: "portfolio", element: withSuspense(<PortfolioPage />) },
+                    { path: "orders", element: withSuspense(<OrdersPage />) },
+                    { path: "funds", element: withSuspense(<FundsPage />) },
                     {
                         path: "profile",
-                        element: <ProfileLayout />,
+                        element: withSuspense(<ProfileLayout />),
                         children: [
-                            { index: true, element: <PersonalDetailsPage /> },
-                            { path: "pnl", element: <PnLStatementPage /> },
-                            { path: "trade-book", element: <TradeBookPage /> },
-                            { path: "journal", element: <JournalPage /> },
-                            { path: "tickets", element: <MyTicketsPage /> },
-                        ]
-                    }
-                ]
-            }
-        ]
+                            { index: true, element: withSuspense(<PersonalDetailsPage />) },
+                            { path: "pnl", element: withSuspense(<PnLStatementPage />) },
+                            { path: "trade-book", element: withSuspense(<TradeBookPage />) },
+                            { path: "journal", element: withSuspense(<JournalPage />) },
+                            { path: "tickets", element: withSuspense(<MyTicketsPage />) },
+                        ],
+                    },
+                ],
+            },
+        ],
     },
-
-    // ------------------------------------
-    // ADMIN ROUTES (Admin Only)
-    // ------------------------------------
     {
         element: <AdminRoute />,
         children: [
             {
-                element: <AdminLayout />,
+                element: withSuspense(<AdminLayout />),
                 children: [
                     {
                         path: APP_ROUTES.ADMIN.DASHBOARD,
-                        element: <AdminDashboardPage />
+                        element: withSuspense(<AdminDashboardPage />),
                     },
                     {
                         path: APP_ROUTES.ADMIN.USERS,
-                        element: <AdminUsersPage />
+                        element: withSuspense(<AdminUsersPage />),
                     },
                     {
                         path: APP_ROUTES.ADMIN.STOCKS,
-                        element: <AdminStocksPage />
+                        element: withSuspense(<AdminStocksPage />),
                     },
                     {
                         path: APP_ROUTES.ADMIN.ORDERS,
-                        element: <AdminOrdersPage />
-                    }
-                ]
-            }
-        ]
-    }
+                        element: withSuspense(<AdminOrdersPage />),
+                    },
+                ],
+            },
+        ],
+    },
 ]);
 
 export function AppRoutes() {
-    return <RouterProvider router={router} />
+    return <RouterProvider router={router} />;
 }

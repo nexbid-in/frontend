@@ -10,8 +10,9 @@ export function useWatchlistQuery() {
     return useQuery({
         queryKey: QUERY_KEYS.watchlist.user(),
         queryFn: watchlistService.getWatchlist,
-        staleTime: 1000 * 60 * 5, // 5 minutes
-        refetchOnWindowFocus: false, // Live ticks stream via WebSocket; avoid redundant REST refetches on tab switch
+        staleTime: 1000 * 60 * 5,
+        // Live ticks stream via WebSocket; avoid redundant REST refetches on window focus
+        refetchOnWindowFocus: false,
     });
 }
 
@@ -21,7 +22,7 @@ export function useStockSearchQuery(debouncedQuery: string) {
         queryKey: QUERY_KEYS.stocks.search(trimmed),
         queryFn: () => stockService.searchStocks(trimmed),
         enabled: trimmed.length > 0,
-        staleTime: 1000 * 60 * 5, // Cache search results for 5 minutes
+        staleTime: 1000 * 60 * 5,
     });
 }
 
@@ -48,14 +49,10 @@ export function useInfiniteStockSearchQuery(
             }
             return undefined;
         },
-        staleTime: 1000 * 60 * 2, // 2 minutes
+        staleTime: 1000 * 60 * 2,
     });
 }
 
-/**
- * Hook to add a stock to the user's watchlist.
- * Automatically invalidates and refetches the watchlist on success.
- */
 export function useAddToWatchlistMutation() {
     const queryClient = useQueryClient();
     const dispatch = useAppDispatch();
@@ -78,10 +75,6 @@ export function useAddToWatchlistMutation() {
     });
 }
 
-/**
- * Hook to remove a stock from the user's watchlist.
- * Automatically invalidates and refetches the watchlist on success.
- */
 export function useRemoveFromWatchlistMutation() {
     const queryClient = useQueryClient();
     const dispatch = useAppDispatch();

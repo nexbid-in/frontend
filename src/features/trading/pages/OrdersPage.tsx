@@ -1,8 +1,16 @@
 import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useOrdersQuery, useCancelOrderMutation, useMarketStatusQuery } from "../hooks/useTrading";
-import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { formatINR } from "@/features/watchlist";
+import { OrderDetailsModal } from "../components/OrderDetailsModal";
+import {
+    ConfirmModal,
+    RefreshButton,
+    SearchInput,
+    SideBadge,
+    Spinner,
+    StatusBadge,
+} from "@/components/ui";
+import { formatINR, formatSplitDateTime } from "@/utils";
 import { APP_ROUTES } from "@/constants/routes";
 import type { OrderResponseDTO, OrdersTabFilter } from "../types";
 
@@ -10,6 +18,7 @@ export const OrdersPage: React.FC = () => {
     const [selectedTab, setSelectedTab] = useState<OrdersTabFilter>("ALL");
     const [searchQuery, setSearchQuery] = useState("");
     const [cancellingOrder, setCancellingOrder] = useState<OrderResponseDTO | null>(null);
+    const [selectedDetailsOrder, setSelectedDetailsOrder] = useState<OrderResponseDTO | null>(null);
 
     const { data: orders = [], isLoading, isFetching, refetch } = useOrdersQuery();
     const { data: marketStatus } = useMarketStatusQuery();
@@ -58,27 +67,6 @@ export const OrdersPage: React.FC = () => {
             await cancelMutation.mutateAsync(cancellingOrder.id);
             setCancellingOrder(null);
         } catch {
-            /* Handled in mutation hook */
-        }
-    };
-
-    const formatOrderTime = (dateStr: string) => {
-        try {
-            const date = new Date(dateStr);
-            return {
-                time: date.toLocaleTimeString("en-IN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
-                    hour12: false,
-                }),
-                date: date.toLocaleDateString("en-IN", {
-                    day: "2-digit",
-                    month: "short",
-                }),
-            };
-        } catch {
-            return { time: "—", date: "—" };
         }
     };
 
@@ -116,48 +104,23 @@ export const OrdersPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="relative">
-                            <input
-                                type="text"
-                                placeholder="Search symbol or ID..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-48 sm:w-60 bg-dash-panel-2 border border-dash-border rounded-md pl-8 pr-3 py-1.5 text-xs text-dash-text placeholder-dash-text-muted focus:outline-none focus:border-primary-green transition-colors"
-                            />
-                            <svg
-                                className="w-3.5 h-3.5 text-dash-text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                                strokeWidth="2"
-                            >
-                                <circle cx="11" cy="11" r="8" />
-                                <path d="m21 21-4.3-4.3" />
-                            </svg>
-                        </div>
+                        <SearchInput
+                            variant="dash"
+                            inputSize="sm"
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            placeholder="Search symbol or ID..."
+                            containerClassName="w-48 sm:w-60"
+                        />
 
-                        <button
-                            type="button"
+                        <RefreshButton
+                            variant="dash"
+                            isRefreshing={isFetching}
                             onClick={() => void refetch()}
-                            disabled={isFetching}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dash-border text-xs text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer disabled:opacity-50"
+                            label="Refresh"
+                            hideLabelOnMobile
                             title="Refresh orders"
-                        >
-                            <svg
-                                className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-primary-green" : ""}`}
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                                strokeWidth="2"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
-                                />
-                            </svg>
-                            <span className="hidden sm:inline">Refresh</span>
-                        </button>
+                        />
                     </div>
                 </div>
 
@@ -197,7 +160,7 @@ export const OrdersPage: React.FC = () => {
                 <div className="flex-1 overflow-auto custom-scrollbar mt-3">
                     {isLoading ? (
                         <div className="h-full flex flex-col items-center justify-center text-dash-text-muted gap-2">
-                            <div className="w-6 h-6 border-2 border-primary-green/20 border-t-primary-green rounded-full animate-spin" />
+                            <Spinner variant="ring" size="lg" />
                             <span className="text-xs">Loading orders...</span>
                         </div>
                     ) : filteredOrders.length === 0 ? (
@@ -243,12 +206,11 @@ export const OrdersPage: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-dash-border">
                                 {filteredOrders.map((order) => {
-                                    const { time, date } = formatOrderTime(order.createdAt);
-                                    const isBuy = order.side === "BUY";
+                                    const { time, date } = formatSplitDateTime(order.createdAt, {
+                                        hour12: false,
+                                        includeYear: false,
+                                    });
                                     const isPending = order.status === "PENDING";
-                                    const isExecuted = order.status === "EXECUTED";
-                                    const isCancelled = order.status === "CANCELLED";
-                                    const isRejected = order.status === "REJECTED";
 
                                     return (
                                         <tr
@@ -289,15 +251,7 @@ export const OrdersPage: React.FC = () => {
                                             </td>
 
                                             <td className="py-3 px-3 whitespace-nowrap">
-                                                <span
-                                                    className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-wider inline-block ${
-                                                        isBuy
-                                                            ? "bg-[#00873e]/15 text-[#00873e] border border-[#00873e]/30"
-                                                            : "bg-[#c83200]/15 text-[#c83200] border border-[#c83200]/30"
-                                                    }`}
-                                                >
-                                                    {order.side}
-                                                </span>
+                                                <SideBadge side={order.side} variant="solid-border" />
                                             </td>
 
                                             <td className="py-3 px-3 text-right font-mono whitespace-nowrap">
@@ -332,40 +286,19 @@ export const OrdersPage: React.FC = () => {
                                             </td>
 
                                             <td className="py-3 px-3 text-center whitespace-nowrap">
-                                                {isPending && (
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                                            order.isAmo
-                                                                ? "bg-indigo-500/15 text-indigo-400 border-indigo-500/30 cursor-help"
-                                                                : "bg-amber-500/15 text-amber-500 border-amber-500/30"
-                                                        }`}
-                                                        title={
-                                                            order.isAmo
-                                                                ? "After Market Order queued for execution upon market open (09:15 AM IST)"
-                                                                : undefined
-                                                        }
-                                                    >
-                                                        {order.isAmo ? "PENDING (AMO)" : "PENDING"}
-                                                    </span>
-                                                )}
-                                                {isExecuted && (
-                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-                                                        EXECUTED
-                                                    </span>
-                                                )}
-                                                {isCancelled && (
-                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-500/15 text-zinc-400 border border-zinc-500/30">
-                                                        CANCELLED
-                                                    </span>
-                                                )}
-                                                {isRejected && (
-                                                    <span
-                                                        className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-500 border border-rose-500/30 cursor-help"
-                                                        title={order.rejectionReason ?? "Order rejected by exchange"}
-                                                    >
-                                                        REJECTED
-                                                    </span>
-                                                )}
+                                                <StatusBadge
+                                                    status={order.status}
+                                                    variant="dash"
+                                                    isAmo={order.isAmo}
+                                                    className={order.status === "REJECTED" ? "cursor-help" : undefined}
+                                                    title={
+                                                        order.status === "PENDING" && order.isAmo
+                                                            ? "After Market Order queued for execution upon market open (09:15 AM IST)"
+                                                            : order.status === "REJECTED"
+                                                            ? order.rejectionReason ?? "Order rejected by exchange"
+                                                            : undefined
+                                                    }
+                                                />
                                             </td>
 
                                             <td className="py-3 px-3 text-right whitespace-nowrap">
@@ -378,7 +311,28 @@ export const OrdersPage: React.FC = () => {
                                                         Cancel
                                                     </button>
                                                 ) : (
-                                                    <span className="text-[11px] text-dash-text-muted">—</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedDetailsOrder(order)}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-dash-text-muted hover:text-dash-text bg-dash-panel-2/60 hover:bg-dash-panel-2 rounded border border-dash-border transition-colors cursor-pointer"
+                                                        title="View order details & lifecycle"
+                                                    >
+                                                        <svg
+                                                            className="w-3 h-3"
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            strokeWidth="2"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            aria-hidden="true"
+                                                        >
+                                                            <circle cx="12" cy="12" r="10" />
+                                                            <line x1="12" y1="16" x2="12" y2="12" />
+                                                            <line x1="12" y1="8" x2="12.01" y2="8" />
+                                                        </svg>
+                                                        Details
+                                                    </button>
                                                 )}
                                             </td>
                                         </tr>
@@ -413,6 +367,11 @@ export const OrdersPage: React.FC = () => {
                 confirmButtonVariant="danger"
                 onConfirm={handleConfirmCancel}
                 onCancel={() => setCancellingOrder(null)}
+            />
+
+            <OrderDetailsModal
+                order={selectedDetailsOrder}
+                onClose={() => setSelectedDetailsOrder(null)}
             />
         </div>
     );

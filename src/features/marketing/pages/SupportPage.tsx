@@ -1,23 +1,19 @@
 import heroIllustration from '../assets/support/hero-illustration.png';
+import { MarketingHeroSection } from '../components/MarketingHeroSection';
 
 export default function SupportPage() {
     return (
         <>
-            <header className="relative bg-gradient-to-br from-primary-green-light via-white to-blue-50 py-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-                        <div>
-                            <h1 className="text-5xl font-bold text-heading mb-4">We’re Here to <span className="text-primary-green">Help.</span></h1>
-                            <p className="text-lg text-body mb-6 leading-relaxed">Have questions about trading, your account, or virtual money? Find answers below or reach out — our team is ready to help.</p>
-                            <a href="#contact" className="bg-primary-green text-white rounded-lg px-6 py-3 font-medium hover-primary transition shadow-md">Contact Support</a>
-                        </div>
-
-                        <div className="hidden lg:flex justify-center">
-                            <img className="w-full max-w-md" src={heroIllustration} alt="NexBid" />
-                        </div>
-                    </div>
-                </div>
-            </header>
+            <MarketingHeroSection
+                paddingClassName="py-10"
+                contentClassName=""
+                imageSrc={heroIllustration}
+                imageAlt="NexBid"
+            >
+                <h1 className="text-5xl font-bold text-heading mb-4">We’re Here to <span className="text-primary-green">Help.</span></h1>
+                <p className="text-lg text-body mb-6 leading-relaxed">Have questions about trading, your account, or virtual money? Find answers below or reach out — our team is ready to help.</p>
+                <a href="#contact" className="bg-primary-green text-white rounded-lg px-6 py-3 font-medium hover-primary transition shadow-md">Contact Support</a>
+            </MarketingHeroSection>
 
 
             <section className="py-24 bg-white">

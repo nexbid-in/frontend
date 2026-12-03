@@ -1,5 +1,6 @@
 import { apiClient } from "@/config/apiClient";
 import { API_ROUTES } from "@/constants/routes";
+import { buildQueryParams } from "@/utils";
 import type {
     AdminStocksQuery,
     AdminStocksData,
@@ -7,22 +8,26 @@ import type {
     CreateStockInput,
     UpdateStockInput,
     UpdateStockStatusInput,
-} from "@/types/adminStock";
+} from "../types";
 
 export const adminStockService = {
     getAdminStocks: async (query: AdminStocksQuery = {}): Promise<AdminStocksData> => {
-        const params = new URLSearchParams();
-        if (query.page !== undefined) params.append("page", query.page.toString());
-        if (query.limit !== undefined) params.append("limit", query.limit.toString());
-        if (query.query && query.query.trim()) params.append("query", query.query.trim());
-        if (query.type && query.type !== "ALL") params.append("type", query.type);
-        if (query.isActive !== undefined) params.append("isActive", String(query.isActive));
-        if (query.isTradable !== undefined) params.append("isTradable", String(query.isTradable));
+        const params = buildQueryParams(
+            {
+                page: query.page,
+                limit: query.limit,
+                query: query.query,
+                type: query.type,
+                isActive: query.isActive,
+                isTradable: query.isTradable,
+            },
+            { filterSentinelKeys: ["type"] }
+        );
 
-        const queryString = params.toString();
-        const url = queryString ? `${API_ROUTES.ADMIN.STOCKS}?${queryString}` : API_ROUTES.ADMIN.STOCKS;
-
-        const response = await apiClient.get<{ data: AdminStocksData }>(url);
+        const response = await apiClient.get<{ data: AdminStocksData }>(
+            API_ROUTES.ADMIN.STOCKS,
+            { params }
+        );
         return response.data.data;
     },
 

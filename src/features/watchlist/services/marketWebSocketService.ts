@@ -24,6 +24,16 @@ export interface MarketTick {
 
 export type TickHandler = (tick: MarketTick) => void;
 
+export interface InstrumentStatusEvent {
+    stockId: string;
+    symbol: string;
+    isActive: boolean;
+    isTradable: boolean;
+    timestamp: number;
+}
+
+export type InstrumentStatusHandler = (event: InstrumentStatusEvent) => void;
+
 interface ClientWsMessage {
     action: "subscribe" | "unsubscribe";
     symbol: string;
@@ -48,6 +58,7 @@ function getSymbolAliases(symbol: string): string[] {
 class MarketWebSocketService {
     private ws: WebSocket | null = null;
     private subscribers = new Map<string, Set<TickHandler>>();
+    private statusListeners = new Set<InstrumentStatusHandler>();
     private pendingUnsubscribes = new Map<string, ReturnType<typeof setTimeout>>();
     private latestTicks = new Map<string, MarketTick>();
     private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -88,9 +99,6 @@ class MarketWebSocketService {
         this.scheduleResume();
     };
 
-    /**
-     * Re-verify connection and re-confirm active subscriptions when the user returns to the tab/window.
-     */
     private handleResume = (): void => {
         if (this.isExplicitlyDestroyed) return;
 
@@ -103,8 +111,6 @@ class MarketWebSocketService {
             return;
         }
 
-        // Simply cancel any pending unsubscriptions so active handlers keep receiving ticks.
-        // DO NOT re-send "subscribe" messages to the backend! The backend is already streaming.
         if (this.ws.readyState === WebSocket.OPEN) {
             for (const [symbol, handlers] of this.subscribers.entries()) {
                 if (handlers.size > 0) {
@@ -118,9 +124,6 @@ class MarketWebSocketService {
         }
     };
 
-    /**
-     * Get the most recently received tick for a symbol if available in memory.
-     */
     public getLatestTick(symbol: string): MarketTick | undefined {
         for (const alias of getSymbolAliases(symbol)) {
             const tick = this.latestTicks.get(alias);
@@ -129,10 +132,6 @@ class MarketWebSocketService {
         return undefined;
     }
 
-    /**
-     * Subscribe to live ticks for a symbol.
-     * Returns a teardown function that unregisters the handler and manages debounced unsubscription.
-     */
     public subscribe(symbol: string, handler: TickHandler): () => void {
         const sym = symbol.toUpperCase().trim();
 
@@ -160,15 +159,28 @@ class MarketWebSocketService {
             this.send({ action: "subscribe", symbol: sym });
         }
 
-        // 5. Return unsubscription teardown function
         return () => {
             this.unsubscribe(sym, handler);
         };
     }
 
     /**
-     * Unsubscribe a handler with a 500ms debounce.
+     * Registers a listener for real-time `INSTRUMENT_STATUS` broadcasts and ensures
+     * the WebSocket connection stays active to receive updates.
      */
+    public onInstrumentStatusChange(handler: InstrumentStatusHandler): () => void {
+        if (this.isExplicitlyDestroyed) {
+            this.isExplicitlyDestroyed = false;
+        }
+
+        this.statusListeners.add(handler);
+        this.ensureConnected();
+
+        return () => {
+            this.statusListeners.delete(handler);
+        };
+    }
+
     public unsubscribe(symbol: string, handler: TickHandler): void {
         const sym = symbol.toUpperCase().trim();
         const set = this.subscribers.get(sym);
@@ -176,23 +188,18 @@ class MarketWebSocketService {
 
         set.delete(handler);
 
-        // If there are still active handlers for this symbol, keep subscription active
         if (set.size > 0) return;
 
-        // All active handlers for this symbol are removed
         this.subscribers.delete(sym);
 
-        // Clear any existing debounce timer
         const existingTimer = this.pendingUnsubscribes.get(sym);
         if (existingTimer) {
             clearTimeout(existingTimer);
         }
 
-        // Start 500ms debounce window before notifying the backend
         const timer = setTimeout(() => {
             this.pendingUnsubscribes.delete(sym);
 
-            // Double-check no new subscriber attached during the debounce window
             const currentSet = this.subscribers.get(sym);
             if (!currentSet || currentSet.size === 0) {
                 this.send({ action: "unsubscribe", symbol: sym });
@@ -202,9 +209,6 @@ class MarketWebSocketService {
         this.pendingUnsubscribes.set(sym, timer);
     }
 
-    /**
-     * Establish or maintain active WebSocket connection.
-     */
     public ensureConnected(): void {
         if (this.isExplicitlyDestroyed) return;
         if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
@@ -223,7 +227,6 @@ class MarketWebSocketService {
                 }
                 this.reconnectAttempts = 0;
 
-                // Subscribe all currently active symbols
                 for (const [symbol, handlers] of this.subscribers.entries()) {
                     if (handlers.size > 0) {
                         this.send({ action: "subscribe", symbol });
@@ -267,7 +270,6 @@ class MarketWebSocketService {
             try {
                 this.ws.send(JSON.stringify(msg));
             } catch {
-                // Ignore send errors
             }
         }
     }
@@ -276,6 +278,30 @@ class MarketWebSocketService {
         try {
             const text = typeof raw === "string" ? raw : String(raw);
             const payload = JSON.parse(text);
+
+            if (
+                payload?.type === "INSTRUMENT_STATUS" &&
+                typeof payload.stockId === "string" &&
+                typeof payload.symbol === "string" &&
+                typeof payload.isActive === "boolean" &&
+                typeof payload.isTradable === "boolean"
+            ) {
+                const event: InstrumentStatusEvent = {
+                    stockId: payload.stockId,
+                    symbol: payload.symbol.toUpperCase().trim(),
+                    isActive: payload.isActive,
+                    isTradable: payload.isTradable,
+                    timestamp: typeof payload.timestamp === "number" ? payload.timestamp : Date.now(),
+                };
+                this.statusListeners.forEach((cb) => {
+                    try {
+                        cb(event);
+                    } catch (err) {
+                        console.error("[MarketWebSocketService] Instrument status callback error:", err);
+                    }
+                });
+                return;
+            }
 
             if (payload?.type === "TICK" && typeof payload.symbol === "string") {
                 const sym = payload.symbol.toUpperCase().trim();
@@ -315,7 +341,6 @@ class MarketWebSocketService {
                         ? payload.changePercent
                         : 0;
 
-                // Fallback: If backend didn't supply change/changePercent, calculate from close (PDC) or open
                 if (change === 0 && ltp > 0) {
                     const basePrice = close > 0 && close !== ltp ? close : open > 0 && open !== ltp ? open : 0;
                     if (basePrice > 0) {
@@ -391,7 +416,6 @@ class MarketWebSocketService {
                     totalSellQty,
                 };
 
-                // Cache latest tick in memory for all aliases
                 const aliases = getSymbolAliases(sym);
                 for (const alias of aliases) {
                     this.latestTicks.set(alias, tick);
@@ -419,11 +443,6 @@ class MarketWebSocketService {
         }
     }
 
-    /**
-     * Reset service state and disconnect socket upon user logout or account switch.
-     * Clears all stale cached ticks, active subscribers, and debounce timers so
-     * the next user session starts with clean, isolated market feed state.
-     */
     public reset(): void {
         for (const timer of this.pendingUnsubscribes.values()) {
             clearTimeout(timer);
@@ -444,12 +463,12 @@ class MarketWebSocketService {
             try {
                 this.ws.close();
             } catch {
-                // Ignore socket close error
             }
             this.ws = null;
         }
 
         this.subscribers.clear();
+        this.statusListeners.clear();
         this.latestTicks.clear();
         this.reconnectAttempts = 0;
         this.isExplicitlyDestroyed = false;
@@ -481,11 +500,11 @@ class MarketWebSocketService {
             try {
                 this.ws.close();
             } catch {
-                // Ignore socket close error
             }
             this.ws = null;
         }
         this.subscribers.clear();
+        this.statusListeners.clear();
         this.latestTicks.clear();
     }
 }

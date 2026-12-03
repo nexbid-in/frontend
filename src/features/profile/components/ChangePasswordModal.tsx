@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { PasswordInput } from "@/components/ui";
+import { ModalCloseButton, ModalShell, PasswordInput, Spinner } from "@/components/ui";
+import { PasswordRequirementsChecklist } from "./PasswordRequirementsChecklist";
 import { profileService, type ChangePasswordDTO } from "../services/profileService";
 import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
@@ -41,6 +42,7 @@ interface ChangePasswordModalProps {
 }
 
 export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswordModalProps) {
+    const titleId = useId();
     const dispatch = useAppDispatch();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [apiError, setApiError] = useState<string | null>(null);
@@ -64,15 +66,7 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
 
     const newPasswordValue = watch("newPassword") || "";
 
-    const requirements = [
-        { label: "8 to 20 characters", valid: newPasswordValue.length >= 8 && newPasswordValue.length <= 20 },
-        { label: "At least one uppercase letter (A-Z)", valid: /[A-Z]/.test(newPasswordValue) },
-        { label: "At least one lowercase letter (a-z)", valid: /[a-z]/.test(newPasswordValue) },
-        { label: "At least one number (0-9)", valid: /[0-9]/.test(newPasswordValue) },
-        { label: "At least one special character (!@#$...)", valid: /[^A-Za-z0-9]/.test(newPasswordValue) },
-    ];
-
-    const handleClose = () => {
+    const resetFormState = useCallback(() => {
         reset({
             currentPassword: "",
             newPassword: "",
@@ -81,23 +75,18 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
         clearErrors();
         setApiError(null);
         setIsSubmitting(false);
+    }, [reset, clearErrors]);
+
+    const handleClose = () => {
+        resetFormState();
         onClose();
     };
 
     useEffect(() => {
         if (!isOpen) {
-            reset({
-                currentPassword: "",
-                newPassword: "",
-                confirmPassword: "",
-            });
-            clearErrors();
-            setApiError(null);
-            setIsSubmitting(false);
+            resetFormState();
         }
-    }, [isOpen, reset, clearErrors]);
-
-    if (!isOpen) return null;
+    }, [isOpen, resetFormState]);
 
     const onSubmit = async (data: ChangePasswordFormData) => {
         setIsSubmitting(true);
@@ -132,25 +121,29 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-            <div className="bg-dash-panel border border-dash-border rounded-xl p-6 max-w-md w-full shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <ModalShell
+            isOpen={isOpen}
+            onClose={handleClose}
+            ariaLabelledBy={titleId}
+            closeOnBackdropClick={!isSubmitting}
+            closeOnEscape={!isSubmitting}
+            zIndexClassName="z-[100]"
+            backdropClassName="bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
+            panelClassName="bg-dash-panel border border-dash-border rounded-xl p-6 max-w-md shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95 duration-150"
+        >
                 <div className="flex items-center justify-between pb-4 mb-4 border-b border-dash-border">
                     <div>
-                        <h3 className="text-lg font-semibold text-dash-text">Change Password</h3>
+                        <h3 id={titleId} className="text-lg font-semibold text-dash-text">Change Password</h3>
                         <p className="text-xs text-dash-text-muted mt-0.5">
                             Update your password to keep your account secure
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <ModalCloseButton
                         onClick={handleClose}
-                        className="text-dash-text-muted hover:text-dash-text p-1.5 rounded-lg hover:bg-dash-panel-2 transition-colors cursor-pointer"
-                        aria-label="Close"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                        disabled={isSubmitting}
+                        ariaLabel="Close"
+                        iconClassName="w-5 h-5"
+                    />
                 </div>
 
                 {apiError && (
@@ -181,34 +174,7 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
                             error={errors.newPassword?.message}
                         />
 
-                        <div className="mt-2.5 p-3 rounded-lg bg-dash-panel-2 border border-dash-border/60 space-y-1.5">
-                            <p className="text-[11px] font-medium text-dash-text-muted">Password must contain:</p>
-                            <div className="grid grid-cols-1 gap-1 text-[11px]">
-                                {requirements.map((req, index) => (
-                                    <div
-                                        key={index}
-                                        className={`flex items-center gap-1.5 transition-colors ${
-                                            req.valid ? "text-primary-green" : "text-dash-text-muted"
-                                        }`}
-                                    >
-                                        <svg
-                                            className="w-3.5 h-3.5 shrink-0"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                        >
-                                            {req.valid ? (
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                            ) : (
-                                                <circle cx="12" cy="12" r="3" fill="currentColor" />
-                                            )}
-                                        </svg>
-                                        <span>{req.label}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                        <PasswordRequirementsChecklist password={newPasswordValue} />
                     </div>
 
                     <PasswordInput
@@ -237,10 +203,7 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
                         >
                             {isSubmitting ? (
                                 <span className="flex items-center gap-2">
-                                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                    </svg>
+                                    <Spinner size="md" className="text-white" />
                                     <span>Changing...</span>
                                 </span>
                             ) : (
@@ -249,7 +212,6 @@ export function ChangePasswordModal({ isOpen, onClose, onSuccess }: ChangePasswo
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </ModalShell>
     );
 }

@@ -1,19 +1,16 @@
 export const APP_ROUTES = {
     USER: {
-        // Public Routes
         HOME: '/',
         SIGN_IN: '/signin',
         SIGN_UP: '/signup',
         FORGOT_PASSWORD: '/forgot-password',
         ACCOUNT_SUSPENDED: '/account-suspended',
 
-        // Marketing Pages
         ABOUT: '/about',
         PRODUCTS: '/products',
         PRICING: '/pricing',
         SUPPORT: '/support',
 
-        // Protected Routes
         DASHBOARD: '/app',
         PROFILE: '/app/profile',
         PROFILE_PNL: '/app/profile/pnl',

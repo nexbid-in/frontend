@@ -64,6 +64,13 @@ export const StockOverviewPanel: React.FC<StockOverviewPanelProps> = ({
 }) => {
     const stock = item.stock;
     const isIndex = stock.type === "INDEX";
+    const isInactive = !stock.isActive;
+    const canTrade = stock.isActive && !isIndex && stock.isTradable;
+    const disabledTradeReason = isInactive
+        ? "Inactive instruments cannot be traded"
+        : isIndex
+        ? "Indices are view-only and cannot be traded"
+        : "This instrument is not eligible for trading";
 
     const quote = useLiveStockQuote(stock.symbol);
 
@@ -167,9 +174,19 @@ export const StockOverviewPanel: React.FC<StockOverviewPanelProps> = ({
                                 Index
                             </span>
                         )}
-                        <span className="text-xs font-medium px-2 py-0.5 rounded bg-primary-green/10 text-primary-green border border-primary-green/20">
-                            {stock.isTradable ? "Tradable" : "Read-only"}
-                        </span>
+                        {isInactive ? (
+                            <span className="text-xs font-medium px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                Inactive
+                            </span>
+                        ) : canTrade ? (
+                            <span className="text-xs font-medium px-2 py-0.5 rounded bg-primary-green/10 text-primary-green border border-primary-green/20">
+                                Tradable
+                            </span>
+                        ) : (
+                            <span className="text-xs font-medium px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                Not Tradable
+                            </span>
+                        )}
                     </div>
                     <p className="text-xs text-dash-text-muted mt-1">
                         {stock.name} {stock.sector ? `• ${stock.sector}` : ""}
@@ -212,24 +229,32 @@ export const StockOverviewPanel: React.FC<StockOverviewPanelProps> = ({
                         <span>Interactive Chart</span>
                     </button>
 
-                    {!isIndex && stock.isTradable && (
-                        <>
-                            <button
-                                type="button"
-                                onClick={() => onBuy(item)}
-                                className="px-5 py-2 text-xs font-semibold text-white bg-[#00873e] hover:bg-[#009c48] rounded-lg transition-colors shadow-xs cursor-pointer"
-                            >
-                                BUY
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onSell(item)}
-                                className="px-5 py-2 text-xs font-semibold text-white bg-[#c83200] hover:bg-[#df3d17] rounded-lg transition-colors shadow-xs cursor-pointer"
-                            >
-                                SELL
-                            </button>
-                        </>
-                    )}
+                    <button
+                        type="button"
+                        disabled={!canTrade}
+                        onClick={() => canTrade && onBuy(item)}
+                        title={canTrade ? "Place Buy Order" : disabledTradeReason}
+                        className={`px-5 py-2 text-xs font-semibold rounded-lg transition-colors shadow-xs ${
+                            canTrade
+                                ? "text-white bg-[#00873e] hover:bg-[#009c48] cursor-pointer"
+                                : "text-dash-text-muted bg-dash-panel border border-dash-border opacity-50 cursor-not-allowed"
+                        }`}
+                    >
+                        BUY
+                    </button>
+                    <button
+                        type="button"
+                        disabled={!canTrade}
+                        onClick={() => canTrade && onSell(item)}
+                        title={canTrade ? "Place Sell Order" : disabledTradeReason}
+                        className={`px-5 py-2 text-xs font-semibold rounded-lg transition-colors shadow-xs ${
+                            canTrade
+                                ? "text-white bg-[#c83200] hover:bg-[#df3d17] cursor-pointer"
+                                : "text-dash-text-muted bg-dash-panel border border-dash-border opacity-50 cursor-not-allowed"
+                        }`}
+                    >
+                        SELL
+                    </button>
                 </div>
             </div>
 

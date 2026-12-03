@@ -1,3 +1,6 @@
+import type { AdminOrdersQueryDTO, AdminStocksQuery } from "@/features/admin";
+import type { PnlStatementQueryParams, TradebookQueryParams } from "@/features/trading";
+
 export const QUERY_KEYS = {
     wallet: {
         all: ["wallet"],
@@ -20,14 +23,14 @@ export const QUERY_KEYS = {
             "users",
             params,
         ],
-        orders: (params: Record<string, unknown>) => [
+        orders: (params: AdminOrdersQueryDTO) => [
             "admin",
             "orders",
             params,
         ],
         orderMetrics: () => ["admin", "orders", "metrics"],
         orderDetails: (orderId: string) => ["admin", "orders", "details", orderId],
-        stocks: (params: Record<string, unknown>) => [
+        stocks: (params: AdminStocksQuery) => [
             "admin",
             "stocks",
             params,
@@ -66,8 +69,8 @@ export const QUERY_KEYS = {
         all: ["portfolio"],
         positions: (filter?: "OPEN" | "ALL" | "CLOSED") => ["portfolio", "positions", filter ?? "ALL"],
         holdings: () => ["portfolio", "holdings"],
-        pnl: (params?: Record<string, unknown>) => ["portfolio", "pnl", params ?? {}],
-        tradebook: (params?: Record<string, unknown>) => ["portfolio", "tradebook", params ?? {}],
+        pnl: (params?: PnlStatementQueryParams) => ["portfolio", "pnl", params ?? {}],
+        tradebook: (params?: TradebookQueryParams) => ["portfolio", "tradebook", params ?? {}],
     },
     dashboard: {
         all: ["dashboard"],

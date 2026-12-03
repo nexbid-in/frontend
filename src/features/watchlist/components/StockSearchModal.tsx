@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useDebouncedValue } from "@/hooks";
+import { ModalCloseButton, ModalShell, SearchInput, Spinner } from "@/components/ui";
 import { useInfiniteStockSearchQuery } from "../hooks/useWatchlist";
 import type { StockItemDTO } from "../types";
 import { formatStockDisplayName } from "../utils/stockPriceHelper";
@@ -29,7 +31,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
     isRemoving = false,
 }) => {
     const [inputValue, setInputValue] = useState("");
-    const [debouncedQuery, setDebouncedQuery] = useState("");
+    const debouncedQuery = useDebouncedValue(inputValue, 200, { flushEmptyString: true });
     const [activeTab, setActiveTab] = useState<InstrumentTab>("ALL");
     const [processingStockId, setProcessingStockId] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -39,43 +41,11 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
     useEffect(() => {
         if (isOpen) {
             setInputValue("");
-            setDebouncedQuery("");
             setActiveTab("ALL");
             const timer = setTimeout(() => {
                 inputRef.current?.focus();
             }, 60);
             return () => clearTimeout(timer);
-        }
-    }, [isOpen]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedQuery(inputValue);
-        }, 200);
-
-        return () => clearTimeout(timer);
-    }, [inputValue]);
-
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                onClose();
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, onClose]);
-
-    useEffect(() => {
-        if (isOpen) {
-            const originalOverflow = document.body.style.overflow;
-            document.body.style.overflow = "hidden";
-            return () => {
-                document.body.style.overflow = originalOverflow;
-            };
         }
     }, [isOpen]);
 
@@ -125,7 +95,6 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
 
     const handleClear = () => {
         setInputValue("");
-        setDebouncedQuery("");
         inputRef.current?.focus();
     };
 
@@ -167,69 +136,30 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
         );
     };
 
-    if (!isOpen) return null;
-
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
-            onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                    onClose();
-                }
-            }}
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabel="Search instruments"
+            backdropClassName="bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
+            panelClassName="bg-dash-panel border border-dash-border rounded-2xl shadow-2xl max-w-2xl h-[580px] max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
         >
-            <div
-                className="bg-dash-panel border border-dash-border rounded-2xl shadow-2xl w-full max-w-2xl h-[580px] max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
-                onClick={(e) => e.stopPropagation()}
-            >
                 <div className="h-14 px-4 border-b border-dash-border bg-dash-panel-2/40 flex items-center gap-3 shrink-0">
-                    <svg
-                        className="w-5 h-5 text-dash-text-muted shrink-0"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        strokeWidth="2"
-                    >
-                        <circle cx="11" cy="11" r="8" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.3-4.3" />
-                    </svg>
-
-                    <input
+                    <SearchInput
                         ref={inputRef}
-                        type="text"
+                        variant="ghost"
                         value={inputValue}
-                        onChange={(e) => setInputValue(e.target.value)}
+                        onChange={setInputValue}
+                        onClear={handleClear}
                         placeholder="Search stock or index"
-                        className="w-full bg-transparent text-sm md:text-base text-dash-text placeholder:text-dash-text-muted/60 focus:outline-none font-medium"
+                        containerClassName="flex-1 min-w-0"
                     />
 
-                    {inputValue.length > 0 && (
-                        <button
-                            type="button"
-                            onClick={handleClear}
-                            className="p-1 rounded-md text-dash-text-muted hover:text-dash-text hover:bg-dash-card transition-colors cursor-pointer shrink-0"
-                            title="Clear search"
-                            aria-label="Clear search"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                <line x1="18" y1="6" x2="6" y2="18" />
-                                <line x1="6" y1="6" x2="18" y2="18" />
-                            </svg>
-                        </button>
-                    )}
-
-                    <button
-                        type="button"
+                    <ModalCloseButton
                         onClick={onClose}
-                        className="p-1.5 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-card border border-transparent hover:border-dash-border transition-colors cursor-pointer shrink-0"
                         title="Close modal (Esc)"
-                        aria-label="Close modal"
-                    >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                            <line x1="18" y1="6" x2="6" y2="18" />
-                            <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                    </button>
+                        className="p-1.5 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-card border border-transparent hover:border-dash-border transition-colors cursor-pointer shrink-0"
+                    />
                 </div>
 
                 <div className="h-11 px-4 border-b border-dash-border bg-dash-panel flex items-center justify-between gap-2 shrink-0 overflow-hidden select-none">
@@ -278,7 +208,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                 >
                     {isLoading || (isFetching && allStocks.length === 0) ? (
                         <div className="h-full min-h-[340px] flex flex-col items-center justify-center text-center space-y-3 animate-in fade-in duration-150">
-                            <div className="w-7 h-7 rounded-full border-2 border-primary-green/20 border-t-primary-green animate-spin" />
+                            <Spinner variant="ring" size="xl" />
                             <span className="text-xs text-dash-text-muted font-medium">Loading instruments...</span>
                         </div>
                     ) : allStocks.length === 0 ? (
@@ -317,6 +247,11 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                                                 <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-dash-panel-2 border border-dash-border text-dash-text-muted font-medium shrink-0">
                                                     {isIndex ? "INDEX" : "STOCK"}
                                                 </span>
+                                                {!isIndex && !stock.isTradable && (
+                                                    <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium shrink-0">
+                                                        Not Tradable
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
 
@@ -335,10 +270,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                                                     aria-label={`Remove ${stock.symbol} from watchlist`}
                                                 >
                                                     {isItemProcessing ? (
-                                                        <svg className="w-4 h-4 animate-spin text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                                        </svg>
+                                                        <Spinner size="md" className="text-primary-green" />
                                                     ) : (
                                                         <svg
                                                             className="w-4 h-4"
@@ -363,10 +295,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                                                     aria-label={`Add ${stock.symbol} to watchlist`}
                                                 >
                                                     {isItemProcessing ? (
-                                                        <svg className="w-4 h-4 animate-spin text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                                        </svg>
+                                                        <Spinner size="md" className="text-primary-green" />
                                                     ) : (
                                                         <svg
                                                             className="w-4 h-4"
@@ -390,10 +319,7 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
 
                             {isFetchingNextPage && (
                                 <div className="py-3 flex items-center justify-center gap-2 text-xs text-dash-text-muted select-none">
-                                    <svg className="w-4 h-4 animate-spin text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                    </svg>
+                                    <Spinner size="md" className="text-primary-green" />
                                     <span>Loading more instruments...</span>
                                 </div>
                             )}
@@ -417,7 +343,6 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                         </span>
                     </div>
                 </div>
-            </div>
-        </div>
+        </ModalShell>
     );
 };

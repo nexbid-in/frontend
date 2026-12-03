@@ -1,9 +1,22 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
-import { store } from "@/store/store";
-import { logout, setAccountBlocked } from "@/features/auth/store/authSlice";
 import { API_ROUTES } from "@/constants/routes";
 import { queryClient } from "./queryClient";
 import { env } from "./env";
+
+interface ApiAuthHandlers {
+    onLogout?: () => void;
+    onAccountBlocked?: () => void;
+}
+
+let authHandlers: ApiAuthHandlers = {};
+
+/**
+ * Registers Redux auth callbacks from the store layer to avoid a circular
+ * dependency between `apiClient` and `store` / `auth` feature modules.
+ */
+export function registerApiAuthHandlers(handlers: ApiAuthHandlers) {
+    authHandlers = handlers;
+}
 
 export const apiClient = axios.create({
     baseURL: env.API_URL,
@@ -39,6 +52,18 @@ export interface ApiErrorResponse<T = unknown> {
     };
 }
 
+export interface ApiClientError extends Error {
+    code?: string;
+}
+
+function createApiError(message: string, code?: string): ApiClientError {
+    const err = new Error(message) as ApiClientError;
+    if (code) {
+        err.code = code;
+    }
+    return err;
+}
+
 apiClient.interceptors.response.use(
     (response) => response,
     async (error: AxiosError<ApiErrorResponse>) => {
@@ -52,8 +77,8 @@ apiClient.interceptors.response.use(
             'An unexpected error occurred';
 
         if (errorCode === 'ACCOUNT_BLOCKED') {
-            store.dispatch(setAccountBlocked());
-            return Promise.reject(new Error(message));
+            authHandlers.onAccountBlocked?.();
+            return Promise.reject(createApiError(message, errorCode));
         }
 
         const GUEST_AUTH_ROUTES = [
@@ -71,10 +96,11 @@ apiClient.interceptors.response.use(
         if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthRoute) {
             if (originalRequest.url?.includes(API_ROUTES.AUTH.REFRESH)) {
                 queryClient.clear();
-                store.dispatch(logout());
-                return Promise.reject(new Error(message));
+                authHandlers.onLogout?.();
+                return Promise.reject(createApiError(message, errorCode));
             }
 
+            // Queue concurrent 401 requests so only a single refresh call runs at a time
             if (isRefreshing) {
                 return new Promise((resolve, reject) => {
                     failedQueue.push({ resolve, reject });
@@ -93,13 +119,13 @@ apiClient.interceptors.response.use(
             } catch (refreshError) {
                 processQueue(refreshError);
                 queryClient.clear();
-                store.dispatch(logout());
-                return Promise.reject(new Error(message));
+                authHandlers.onLogout?.();
+                return Promise.reject(createApiError(message, errorCode));
             } finally {
                 isRefreshing = false;
             }
         }
 
-        return Promise.reject(new Error(message));
+        return Promise.reject(createApiError(message, errorCode));
     }
 );

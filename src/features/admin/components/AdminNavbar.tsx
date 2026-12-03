@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { APP_ROUTES } from "@/constants/routes";
+import { formatShortDate } from "@/utils";
 
 interface AdminNavbarProps {
     title?: string;
@@ -29,11 +30,7 @@ export function AdminNavbar({ title, onToggleMobileSidebar }: AdminNavbarProps) 
         }
     };
 
-    const formattedDate = new Date().toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-    });
+    const formattedDate = formatShortDate(new Date());
 
     return (
         <header className="min-h-[72px] py-5 px-6 lg:px-8 bg-panel/80 backdrop-blur border-b border-border-muted flex items-center justify-between sticky top-0 z-10 shrink-0">

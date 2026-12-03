@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Input, UserAvatar } from "@/components/ui";
+import { Input, ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
+import { AvatarUploadField } from "./AvatarUploadField";
 import { profileService, type UserProfileDTO, type UpdateProfileDTO } from "../services/profileService";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { setCredentials } from "@/features/auth/store/authSlice";
+import { setCredentials } from "@/features/auth";
 import { showToast } from "@/store/uiSlice";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/queryKeys";
@@ -46,17 +47,16 @@ export function EditProfileModal({
     currentProfile,
     onProfileUpdated,
 }: EditProfileModalProps) {
+    const titleId = useId();
     const dispatch = useAppDispatch();
     const queryClient = useQueryClient();
     const authUser = useAppSelector((state) => state.auth.user);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [apiError, setApiError] = useState<string | null>(null);
-    const [imageError, setImageError] = useState<string | null>(null);
 
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isImageRemoved, setIsImageRemoved] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const {
         register,
@@ -83,7 +83,6 @@ export function EditProfileModal({
             setSelectedFile(null);
             setIsImageRemoved(false);
             setApiError(null);
-            setImageError(null);
         }
     }, [isOpen, currentProfile, authUser, reset]);
 
@@ -95,48 +94,16 @@ export function EditProfileModal({
         };
     }, [previewUrl]);
 
-    if (!isOpen) return null;
-
-
-
-    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setImageError(null);
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
-        if (!validTypes.includes(file.type)) {
-            setImageError("Please upload a JPG, PNG, or WebP image.");
-            return;
-        }
-
-        const maxSize = 5 * 1024 * 1024; // 5MB
-        if (file.size > maxSize) {
-            setImageError("Image file size must be less than 5MB.");
-            return;
-        }
-
-        if (previewUrl && previewUrl.startsWith("blob:")) {
-            URL.revokeObjectURL(previewUrl);
-        }
-
+    const handleSelectAvatar = (file: File, objectUrl: string) => {
         setSelectedFile(file);
         setIsImageRemoved(false);
-        const objectUrl = URL.createObjectURL(file);
         setPreviewUrl(objectUrl);
     };
 
-    const handleRemovePhoto = () => {
-        if (previewUrl && previewUrl.startsWith("blob:")) {
-            URL.revokeObjectURL(previewUrl);
-        }
+    const handleRemoveAvatar = () => {
         setSelectedFile(null);
         setPreviewUrl(null);
         setIsImageRemoved(true);
-        setImageError(null);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-        }
     };
 
     const onSubmit = async (data: EditProfileFormData) => {
@@ -196,25 +163,29 @@ export function EditProfileModal({
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-            <div className="bg-dash-panel border border-dash-border rounded-xl p-6 max-w-md w-full shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabelledBy={titleId}
+            closeOnBackdropClick={!isSubmitting}
+            closeOnEscape={!isSubmitting}
+            zIndexClassName="z-[100]"
+            backdropClassName="bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
+            panelClassName="bg-dash-panel border border-dash-border rounded-xl p-6 max-w-md shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95 duration-150"
+        >
                 <div className="flex items-center justify-between pb-4 mb-4 border-b border-dash-border">
                     <div>
-                        <h3 className="text-lg font-semibold text-dash-text">Edit Profile</h3>
+                        <h3 id={titleId} className="text-lg font-semibold text-dash-text">Edit Profile</h3>
                         <p className="text-xs text-dash-text-muted mt-0.5">
                             Update your personal information and photo
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <ModalCloseButton
                         onClick={onClose}
-                        className="text-dash-text-muted hover:text-dash-text p-1.5 rounded-lg hover:bg-dash-panel-2 transition-colors cursor-pointer"
-                        aria-label="Close"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                        disabled={isSubmitting}
+                        ariaLabel="Close"
+                        iconClassName="w-5 h-5"
+                    />
                 </div>
 
                 {apiError && (
@@ -224,73 +195,13 @@ export function EditProfileModal({
                 )}
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div>
-                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-dash-text-muted mb-2">
-                            Profile Picture
-                        </label>
-                        <div className="flex items-center gap-4 p-3 bg-dash-panel-2 rounded-xl border border-dash-border">
-                            <div className="relative group shrink-0">
-                                <UserAvatar
-                                    src={previewUrl}
-                                    firstName={currentProfile?.firstName || authUser?.firstName}
-                                    lastName={currentProfile?.lastName || authUser?.lastName}
-                                    size="lg"
-                                    className="border-2 border-dash-border shadow-inner"
-                                    fallbackClassName="bg-blue-600 text-white"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-md border-2 border-dash-panel transition-colors cursor-pointer"
-                                    title="Choose photo"
-                                >
-                                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                </button>
-                            </div>
-
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-3 mb-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
-                                    >
-                                        Upload photo
-                                    </button>
-                                    {previewUrl && (
-                                        <>
-                                            <span className="text-gray-600">•</span>
-                                            <button
-                                                type="button"
-                                                onClick={handleRemovePhoto}
-                                                className="text-xs font-medium text-red-400 hover:text-red-300 transition-colors cursor-pointer"
-                                            >
-                                                Remove
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
-                                <p className="text-[11px] text-dash-text-muted leading-tight">
-                                    JPG, PNG or WebP. Max 5MB.
-                                </p>
-                            </div>
-
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/png,image/jpeg,image/jpg,image/webp"
-                                className="hidden"
-                                onChange={handleFileSelect}
-                            />
-                        </div>
-
-                        {imageError && (
-                            <p className="text-xs text-red-400 mt-1.5">{imageError}</p>
-                        )}
-                    </div>
+                    <AvatarUploadField
+                        previewUrl={previewUrl}
+                        firstName={currentProfile?.firstName || authUser?.firstName}
+                        lastName={currentProfile?.lastName || authUser?.lastName}
+                        onSelectFile={handleSelectAvatar}
+                        onRemovePhoto={handleRemoveAvatar}
+                    />
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <Input
@@ -352,10 +263,7 @@ export function EditProfileModal({
                         >
                             {isSubmitting ? (
                                 <span className="flex items-center gap-2">
-                                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                    </svg>
+                                    <Spinner size="md" className="text-white" />
                                     <span>Saving changes...</span>
                                 </span>
                             ) : (
@@ -364,7 +272,6 @@ export function EditProfileModal({
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </ModalShell>
     );
 }

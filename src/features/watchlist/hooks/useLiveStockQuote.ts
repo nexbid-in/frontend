@@ -51,13 +51,16 @@ function getInitialQuote(symbol: string): LiveQuote {
     };
 }
 
-export function useLiveStockQuote(symbol: string): LiveQuote {
+export function useLiveStockQuote(
+    symbol: string,
+    options?: { enabled?: boolean }
+): LiveQuote {
+    const enabled = options?.enabled ?? true;
     const cleanSymbol = symbol.toUpperCase().trim();
 
     const [prevSymbol, setPrevSymbol] = useState(cleanSymbol);
     const [quote, setQuote] = useState<LiveQuote>(() => getInitialQuote(cleanSymbol));
 
-    // Official React pattern: adjust state during rendering when symbol prop changes
     if (prevSymbol !== cleanSymbol) {
         setPrevSymbol(cleanSymbol);
         setQuote(getInitialQuote(cleanSymbol));
@@ -67,7 +70,9 @@ export function useLiveStockQuote(symbol: string): LiveQuote {
     const flashTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
-        // Subscribe to live WebSocket updates for this symbol
+        if (!enabled) {
+            return;
+        }
         const unsubscribe = marketWebSocketService.subscribe(cleanSymbol, (tick: MarketTick) => {
             const currentPrice = tick.ltp;
             const prevPrice = prevPriceRef.current;
@@ -106,7 +111,6 @@ export function useLiveStockQuote(symbol: string): LiveQuote {
                 };
             });
 
-            // Automatically decay flash direction back to normal after 400ms
             if (direction) {
                 if (flashTimeoutRef.current) {
                     clearTimeout(flashTimeoutRef.current);
@@ -124,7 +128,7 @@ export function useLiveStockQuote(symbol: string): LiveQuote {
                 clearTimeout(flashTimeoutRef.current);
             }
         };
-    }, [cleanSymbol]);
+    }, [cleanSymbol, enabled]);
 
     return quote;
 }

@@ -1,10 +1,21 @@
+import { lazy } from "react";
 
-export { default as SignUpPage } from './pages/SignUpPage';
-export { default as SignInPage } from './pages/SignInPage';
-export { default as AdminSignInPage } from './pages/AdminSignInPage';
-export { default as ForgotPasswordPage } from './pages/ForgotPasswordPage';
-export { default as AccountSuspendedPage } from './pages/AccountSuspendedPage';
+export const SignUpPage = lazy(() => import("./pages/SignUpPage"));
+export const SignInPage = lazy(() => import("./pages/SignInPage"));
+export const AdminSignInPage = lazy(() => import("./pages/AdminSignInPage"));
+export const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
+export const AccountSuspendedPage = lazy(() => import("./pages/AccountSuspendedPage"));
 
-export * from './components/PrivateRoute';
-export * from './components/PublicRoute';
-export * from './components/AdminRoute';
+export * from "./components/PrivateRoute";
+export * from "./components/PublicRoute";
+export * from "./components/AdminRoute";
+
+export { authService } from "./services/authService";
+export {
+    default as authReducer,
+    setCredentials,
+    logout,
+    setAuthFailed,
+    setAccountBlocked,
+    type AuthUser,
+} from "./store/authSlice";

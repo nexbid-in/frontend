@@ -6,7 +6,7 @@ export function useWalletOverview(options?: { enabled?: boolean }) {
     return useQuery({
         queryKey: QUERY_KEYS.wallet.overview(),
         queryFn: fundsService.getOverview,
-        staleTime: 1000 * 30, // 30 seconds cache TTL to avoid redundant background fetches on navigation
+        staleTime: 1000 * 30,
         enabled: options?.enabled ?? true,
     });
 }

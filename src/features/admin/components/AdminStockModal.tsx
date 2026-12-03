@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
 import { ToggleSwitch } from "./ToggleSwitch";
 import type {
     AdminStockItem,
     CreateStockInput,
     UpdateStockInput,
     InstrumentType,
-} from "@/types/adminStock";
+} from "../types";
 
 interface AdminStockModalProps {
     isOpen: boolean;
     mode: "create" | "edit";
     stock?: AdminStockItem | null;
+    isMarketOpenBlocked?: boolean;
     isSubmitting?: boolean;
     onClose: () => void;
     onSubmitCreate: (payload: CreateStockInput) => Promise<void>;
@@ -21,18 +23,22 @@ interface AdminStockModalProps {
     ) => Promise<void>;
 }
 
+const MARKET_HOURS_LOCK_TOOLTIP =
+    "Instruments can only be activated or deactivated during off-market hours (outside Mon-Fri 09:15 AM - 03:30 PM IST).";
+
 export function AdminStockModal({
     isOpen,
     mode,
     stock,
+    isMarketOpenBlocked = false,
     isSubmitting = false,
     onClose,
     onSubmitCreate,
     onSubmitUpdate,
 }: AdminStockModalProps) {
+    const titleId = useId();
     const isEdit = mode === "edit";
 
-    // Form state initialized directly from props
     const [symbol, setSymbol] = useState(isEdit && stock ? stock.symbol : "");
     const [name, setName] = useState(isEdit && stock ? stock.name : "");
     const [exchange, setExchange] = useState(isEdit && stock ? stock.exchange || "NSE" : "NSE");
@@ -41,24 +47,30 @@ export function AdminStockModal({
     const [feedSymbol, setFeedSymbol] = useState(isEdit && stock ? stock.feedSymbol || "" : "");
     const [isActive, setIsActive] = useState(isEdit && stock ? stock.isActive : true);
     const [isTradable, setIsTradable] = useState(
-        isEdit && stock ? (stock.type === "INDEX" ? false : stock.isTradable) : true
+        isEdit && stock ? (stock.type === "INDEX" || !stock.isActive ? false : stock.isTradable) : true
     );
 
-    // Validation errors
     const [errors, setErrors] = useState<{
         symbol?: string;
         name?: string;
         exchange?: string;
     }>({});
 
-    if (!isOpen) return null;
-
-    // Handle Type Change: If INDEX is selected, enforce isTradable = false
     const handleTypeChange = (newType: InstrumentType) => {
         setType(newType);
         if (newType === "INDEX") {
             setIsTradable(false);
         } else if (type === "INDEX" && newType === "EQUITY") {
+            setIsTradable(isActive);
+        }
+    };
+
+    const handleActiveChange = (nextActive: boolean) => {
+        if (isEdit && isMarketOpenBlocked) return;
+        setIsActive(nextActive);
+        if (!nextActive) {
+            setIsTradable(false);
+        } else if (type === "EQUITY") {
             setIsTradable(true);
         }
     };
@@ -89,7 +101,7 @@ export function AdminStockModal({
         const cleanExchange = exchange.trim().toUpperCase();
         const cleanSector = sector.trim() || undefined;
         const cleanFeedSymbol = feedSymbol.trim() || undefined;
-        const finalIsTradable = type === "INDEX" ? false : isTradable;
+        const finalIsTradable = type === "INDEX" || !isActive ? false : isTradable;
 
         if (isEdit && stock) {
             await onSubmitUpdate(
@@ -121,19 +133,18 @@ export function AdminStockModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <div
-                className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
-                onClick={onClose}
-            />
-
-            {/* Modal Dialog */}
-            <div className="relative w-full max-w-xl rounded-2xl bg-panel border border-border-muted shadow-2xl overflow-hidden z-10 flex flex-col max-h-[92vh]">
-                {/* Header */}
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabelledBy={titleId}
+            closeOnBackdropClick={!isSubmitting}
+            closeOnEscape={!isSubmitting}
+            backdropClassName="bg-black/70 backdrop-blur-sm"
+            panelClassName="max-w-xl rounded-2xl bg-panel border border-border-muted shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150"
+        >
                 <div className="px-6 py-4.5 border-b border-border-muted flex items-center justify-between shrink-0">
                     <div>
-                        <h3 className="text-base font-semibold text-text-primary">
+                        <h3 id={titleId} className="text-base font-semibold text-text-primary">
                             {isEdit ? "Edit Instrument Metadata" : "Register New Instrument"}
                         </h3>
                         <p className="text-xs text-text-secondary mt-0.5">
@@ -142,25 +153,17 @@ export function AdminStockModal({
                                 : "Add an equity or index instrument to the master catalog"}
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <ModalCloseButton
                         onClick={onClose}
-                        className="text-text-secondary hover:text-text-primary p-1.5 rounded-lg hover:bg-panel-2 transition-colors cursor-pointer"
-                        aria-label="Close modal"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                        disabled={isSubmitting}
+                        className="text-text-secondary hover:text-text-primary p-1.5 rounded-lg hover:bg-panel-2 transition-colors cursor-pointer disabled:opacity-50"
+                        iconClassName="w-5 h-5"
+                    />
                 </div>
 
-                {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                    {/* Scrollable Form Body */}
                     <div className="overflow-y-auto custom-scrollbar p-6 space-y-4.5 flex-1 min-h-0">
-                    {/* Symbol & Exchange Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {/* Symbol */}
                         <div>
                             <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                                 Symbol <span className="text-red">*</span>
@@ -183,7 +186,6 @@ export function AdminStockModal({
                             )}
                         </div>
 
-                        {/* Exchange */}
                         <div>
                             <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                                 Exchange <span className="text-red">*</span>
@@ -202,7 +204,6 @@ export function AdminStockModal({
                         </div>
                     </div>
 
-                    {/* Company / Instrument Name */}
                     <div>
                         <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                             Company / Instrument Name <span className="text-red">*</span>
@@ -219,7 +220,6 @@ export function AdminStockModal({
                         {errors.name && <p className="mt-1 text-[11px] text-red">{errors.name}</p>}
                     </div>
 
-                    {/* Type Selection (Radio Pills) */}
                     <div>
                         <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                             Instrument Type <span className="text-red">*</span>
@@ -267,7 +267,6 @@ export function AdminStockModal({
                         </div>
                     </div>
 
-                    {/* Sector */}
                     <div>
                         <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                             Sector (Industry Category)
@@ -281,7 +280,6 @@ export function AdminStockModal({
                         />
                     </div>
 
-                    {/* Broker Feed Symbol */}
                     <div>
                         <label className="block text-xs font-semibold text-text-primary uppercase tracking-wider mb-1.5">
                             Broker Feed Symbol (Ticker Mapping)
@@ -298,24 +296,33 @@ export function AdminStockModal({
                         </p>
                     </div>
 
-                    {/* Risk & Operational Controls */}
                     <div className="pt-2 border-t border-border-muted space-y-3.5">
                         <div className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                             Operational & Risk Controls
                         </div>
 
-                        {/* Active Toggle */}
                         <div className="flex items-center justify-between p-3 rounded-xl bg-panel-2 border border-border-muted">
                             <div className="pr-3">
                                 <div className="text-xs font-medium text-text-primary">Is Active</div>
                                 <div className="text-[11px] text-text-secondary mt-0.5">
-                                    When active, instrument appears in searches, watchlists, and market overview.
+                                    {isEdit && isMarketOpenBlocked ? (
+                                        <span className="text-amber-400/90 font-medium">
+                                            {MARKET_HOURS_LOCK_TOOLTIP}
+                                        </span>
+                                    ) : (
+                                        "When active, instrument appears in searches, watchlists, and market overview."
+                                    )}
                                 </div>
                             </div>
-                            <ToggleSwitch checked={isActive} onChange={setIsActive} size="md" />
+                            <ToggleSwitch
+                                checked={isActive}
+                                onChange={handleActiveChange}
+                                disabled={isEdit && isMarketOpenBlocked}
+                                disabledTooltip={MARKET_HOURS_LOCK_TOOLTIP}
+                                size="md"
+                            />
                         </div>
 
-                        {/* Tradable Toggle */}
                         <div className="flex items-center justify-between p-3 rounded-xl bg-panel-2 border border-border-muted">
                             <div className="pr-3">
                                 <div className="flex items-center gap-2">
@@ -331,24 +338,30 @@ export function AdminStockModal({
                                         <span className="text-amber-400/90 font-medium">
                                             Indices are view-only and cannot be traded.
                                         </span>
+                                    ) : !isActive ? (
+                                        <span className="text-amber-400/90 font-medium">
+                                            Activate instrument to enable trading.
+                                        </span>
                                     ) : (
                                         "Enables buy & sell order placement in regular and AMO trading sessions."
                                     )}
                                 </div>
                             </div>
                             <ToggleSwitch
-                                checked={type === "INDEX" ? false : isTradable}
+                                checked={type === "INDEX" || !isActive ? false : isTradable}
                                 onChange={setIsTradable}
-                                disabled={type === "INDEX"}
-                                disabledTooltip="Indices are view-only and cannot be traded"
+                                disabled={type === "INDEX" || !isActive}
+                                disabledTooltip={
+                                    type === "INDEX"
+                                        ? "Indices are view-only and cannot be traded"
+                                        : "Activate instrument to enable trading"
+                                }
                                 size="md"
                             />
                         </div>
                     </div>
-                    {/* End Scrollable Form Body */}
                     </div>
 
-                    {/* Fixed Footer Actions */}
                     <div className="px-6 py-4 border-t border-border-muted flex items-center justify-end gap-2.5 bg-panel shrink-0">
                         <button
                             type="button"
@@ -363,21 +376,11 @@ export function AdminStockModal({
                             disabled={isSubmitting}
                             className="px-4 py-2 rounded-lg bg-primary-green hover:bg-primary-green-hover text-white text-xs font-medium transition-colors shadow-sm cursor-pointer disabled:opacity-50 flex items-center gap-2"
                         >
-                            {isSubmitting && (
-                                <svg className="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                                    />
-                                </svg>
-                            )}
+                            {isSubmitting && <Spinner size="sm" />}
                             <span>{isEdit ? "Save Changes" : "Create Instrument"}</span>
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </ModalShell>
     );
 }

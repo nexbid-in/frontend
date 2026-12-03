@@ -4,28 +4,22 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signInSchema, type SignInFormData } from "../schemas";
 import { authService } from "../services/authService";
-import { useAppDispatch } from "@/store/hooks";
-import { setCredentials } from "../store/authSlice";
-import { useNavigate } from "react-router-dom";
 import { APP_ROUTES } from "@/constants/routes";
-import { queryClient } from "@/config/queryClient";
+import { useAuthSession } from "../hooks/useAuthSession";
 
 export default function AdminSignInPage() {
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignInFormData>({
         resolver: zodResolver(signInSchema)
     });
-    
-    const dispatch = useAppDispatch();
-    const navigate = useNavigate();
+
+    const { completeAuthSession } = useAuthSession();
     const [apiError, setApiError] = useState<string | null>(null);
 
     const onSubmit = async (data: SignInFormData) => {
         setApiError(null);
         try {
             const response = await authService.login(data, "ADMIN");
-            queryClient.clear();
-            dispatch(setCredentials({ user: response.data.user }));
-            navigate(APP_ROUTES.ADMIN.DASHBOARD); 
+            completeAuthSession(response.data.user, APP_ROUTES.ADMIN.DASHBOARD);
         } catch (error: unknown) {
             if (error instanceof Error) {
                 setApiError(error.message);

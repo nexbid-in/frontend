@@ -1,7 +1,20 @@
-export type OrderSide = 'BUY' | 'SELL';
-export type OrderType = 'MARKET' | 'LIMIT' | 'SL' | 'SL_M';
-export type ProductType = 'CNC' | 'MIS';
-export type OrderStatus = 'PENDING' | 'EXECUTED' | 'CANCELLED' | 'REJECTED';
+import type {
+    InstrumentType,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PaginationMeta,
+    ProductType,
+} from "@/types";
+
+export type {
+    InstrumentType,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PaginationMeta,
+    ProductType,
+};
 
 export type AdminOrderFilterStatus = 'ALL' | OrderStatus;
 export type AdminOrderFilterSide = 'ALL' | OrderSide;
@@ -55,11 +68,8 @@ export interface AdminOrderListItemDTO {
 
 export interface PaginatedAdminOrdersResponseDTO {
     orders: AdminOrderListItemDTO[];
-    pagination: {
-        page: number;
-        limit: number;
+    pagination: PaginationMeta & {
         totalOrders: number;
-        totalPages: number;
     };
 }
 
@@ -124,5 +134,67 @@ export interface AdminOrderDetailsDTO {
     trades: AdminOrderTradeDTO[];
 }
 
-export * from "@/types/adminStock";
+export interface AdminStockItem {
+    id: string;
+    symbol: string;
+    name: string;
+    exchange: string;
+    sector: string | null;
+    type: InstrumentType;
+    feedSymbol: string | null;
+    isActive: boolean;
+    isTradable: boolean;
+    createdAt: string;
+    updatedAt: string;
+    canDelete: boolean;
+}
+
+export interface AdminStockMetrics {
+    totalStocks: number;
+    activeStocks: number;
+    tradableStocks: number;
+}
+
+export interface AdminStocksPagination extends PaginationMeta {
+    totalStocks: number;
+}
+
+export interface AdminStocksData {
+    stocks: AdminStockItem[];
+    pagination: AdminStocksPagination;
+    metrics: AdminStockMetrics;
+}
+
+export interface AdminStocksQuery {
+    page?: number;
+    limit?: number;
+    query?: string;
+    type?: "ALL" | InstrumentType;
+    isActive?: boolean;
+    isTradable?: boolean;
+}
+
+export interface CreateStockInput {
+    symbol: string;
+    name: string;
+    exchange: string;
+    sector?: string | null;
+    type: InstrumentType;
+    feedSymbol?: string | null;
+    isActive: boolean;
+    isTradable: boolean;
+}
+
+export interface UpdateStockInput {
+    name: string;
+    exchange: string;
+    sector?: string | null;
+    type: InstrumentType;
+    feedSymbol?: string | null;
+}
+
+export interface UpdateStockStatusInput {
+    isActive?: boolean;
+    isTradable?: boolean;
+}
 

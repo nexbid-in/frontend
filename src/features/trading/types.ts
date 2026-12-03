@@ -1,8 +1,21 @@
-export type OrderSide = 'BUY' | 'SELL';
-export type OrderType = 'MARKET' | 'LIMIT';
-export type ProductType = 'CNC' | 'MIS';
-export type OrderStatus = 'PENDING' | 'EXECUTED' | 'CANCELLED' | 'REJECTED';
-export type PositionSide = 'LONG' | 'SHORT';
+import type {
+    ApiSuccessResponse,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PaginationMeta,
+    PositionSide,
+    ProductType,
+} from "@/types";
+
+export type {
+    ApiSuccessResponse,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PositionSide,
+    ProductType,
+};
 
 export type MarketSession = 'REGULAR' | 'PRE_MARKET' | 'POST_MARKET' | 'CLOSED';
 
@@ -36,11 +49,13 @@ export interface OrderResponseDTO {
     quantity: number;
     filledQuantity: number;
     price: number | null;
+    triggerPrice?: number | null;
     averagePrice: number | null;
     rejectionReason: string | null;
     blockedMargin: number;
     isAmo: boolean;
     createdAt: string;
+    updatedAt: string;
 }
 
 export interface PositionResponseDTO {
@@ -89,6 +104,8 @@ export interface HoldingItem {
     dayPnL: number;
     isBoughtToday?: boolean;
     isExited?: boolean;
+    isActive?: boolean;
+    isTradable?: boolean;
 }
 
 export interface HoldingsSummary {
@@ -114,9 +131,6 @@ export type HoldingsFilter = 'ALL' | 'GAINERS' | 'LOSERS' | 'EXITED';
 export type OrdersTabFilter = 'ALL' | 'PENDING' | 'EXECUTED' | 'CANCELLED';
 export type PositionsFilter = 'OPEN' | 'ALL' | 'CLOSED';
 
-// ============================================================================
-// P&L STATEMENT TYPES (Zerodha-Standard FIFO Architecture)
-// ============================================================================
 export type PnlViewType = "COMBINED" | "REALIZED" | "UNREALIZED";
 export type PnlSegment = "ALL" | "CNC" | "MIS" | "COMBINED" | "DELIVERY" | "INTRADAY";
 
@@ -131,7 +145,7 @@ export interface PnlChargesBreakdown {
 }
 
 export interface PnlHeatmapDay {
-  date: string; // 'YYYY-MM-DD'
+  date: string;
   grossPnL: number;
   netPnL: number;
   tradesCount: number;
@@ -144,38 +158,36 @@ export interface PnlHeatmapSummary {
 }
 
 export interface PnlSummary {
-  realizedPnL: number;      // Gross Realized P&L
-  charges: number;          // Total charges & taxes
-  netRealizedPnL: number;   // Net Realized P&L (realizedPnL - charges)
-  unrealizedPnL: number;    // Open positions MTM P&L
+  realizedPnL: number;
+  charges: number;
+  netRealizedPnL: number;
+  unrealizedPnL: number;
   chargesBreakdown: PnlChargesBreakdown;
 }
 
 export interface PnlSymbolSummary {
   symbol: string;
-  exchange: string;         // e.g. "NSE"
-  quantity: number;         // Matched closed quantity
+  exchange: string;
+  quantity: number;
   buyAvg: number;
   buyValue: number;
   sellAvg: number;
   sellValue: number;
-  netRealizedPnL: number;   // Net Realized P&L (Zerodha primary column)
-  unrealizedPnL: number;    // MTM on open quantity
-  openQuantity: number;     // Open inventory still holding
+  netRealizedPnL: number;
+  unrealizedPnL: number;
+  openQuantity: number;
 }
 
-export interface PnlStatementResponse {
-  success: boolean;
-  message: string;
-  data: {
-    summary: PnlSummary;
-    heatmap: PnlHeatmapSummary;
-    symbols: PnlSymbolSummary[];
-    fromDate?: string;
-    toDate?: string;
-    segment: PnlSegment;
-  };
+export interface PnlStatementData {
+  summary: PnlSummary;
+  heatmap: PnlHeatmapSummary;
+  symbols: PnlSymbolSummary[];
+  fromDate?: string;
+  toDate?: string;
+  segment: PnlSegment;
 }
+
+export type PnlStatementResponse = ApiSuccessResponse<PnlStatementData>;
 
 export interface PnlStatementQueryParams {
   from?: string;
@@ -185,9 +197,6 @@ export interface PnlStatementQueryParams {
   segment?: PnlSegment;
 }
 
-// ============================================================================
-// TRADEBOOK TYPES (Zerodha-Standard Execution Ledger)
-// ============================================================================
 export type TradebookSegment = "ALL" | "CNC" | "MIS" | "COMBINED" | "DELIVERY" | "INTRADAY";
 export type TradebookSide = "ALL" | "BUY" | "SELL";
 
@@ -223,11 +232,8 @@ export interface TradebookSummary {
   chargesBreakdown?: PnlChargesBreakdown;
 }
 
-export interface TradebookPagination {
-  page: number;
-  limit: number;
+export interface TradebookPagination extends PaginationMeta {
   totalCount: number;
-  totalPages: number;
 }
 
 export interface TradebookQueryParams {
@@ -246,10 +252,5 @@ export interface GetTradebookResponse {
   pagination: TradebookPagination;
 }
 
-export interface TradebookApiResponse {
-  success: boolean;
-  message: string;
-  data: GetTradebookResponse;
-}
-
+export type TradebookApiResponse = ApiSuccessResponse<GetTradebookResponse>;
 

@@ -1,7 +1,8 @@
+import { lazy } from "react";
 
-export { default as LandingPage } from './pages/LandingPage';
-export { default as AboutPage } from './pages/AboutPage';
-export { default as ProductsPage } from './pages/ProductsPage';
-export { default as PricingPage } from './pages/PricingPage';
-export { default as SupportPage } from './pages/SupportPage';
-export { default as MarketingLayout } from './components/MarketingLayout';
+export const MarketingLayout = lazy(() => import("./components/MarketingLayout"));
+export const LandingPage = lazy(() => import("./pages/LandingPage"));
+export const AboutPage = lazy(() => import("./pages/AboutPage"));
+export const ProductsPage = lazy(() => import("./pages/ProductsPage"));
+export const PricingPage = lazy(() => import("./pages/PricingPage"));
+export const SupportPage = lazy(() => import("./pages/SupportPage"));

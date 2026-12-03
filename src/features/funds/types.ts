@@ -1,3 +1,5 @@
+import type { PaginationMeta } from "@/types";
+
 export type WalletTransactionType = 'TOPUP' | 'BUY' | 'SELL' | 'BONUS';
 
 export interface WalletExchangeRate {
@@ -7,9 +9,9 @@ export interface WalletExchangeRate {
 }
 
 export interface WalletOverviewDTO {
-    balance: number;               // True Ledger Cash Balance
-    availableMargin: number;       // Usable margin for placing new orders (balance - usedMargin)
-    usedMargin: number;            // Collateral locked in open intraday positions & open orders
+    balance: number;
+    availableMargin: number;
+    usedMargin: number;
     totalVirtualMoneyBought: number;
     totalRealMoneyUsed: number;
     tradingStatus: 'ACTIVE' | 'FROZEN' | 'SUSPENDED' | string;
@@ -28,11 +30,8 @@ export interface WalletStatementItemDTO {
     createdAt: string;
 }
 
-export interface WalletStatementPagination {
-    page: number;
-    limit: number;
+export interface WalletStatementPagination extends PaginationMeta {
     totalTransactions: number;
-    totalPages: number;
 }
 
 export interface PaginatedWalletStatementResponseDTO {
@@ -48,7 +47,6 @@ export interface GetWalletStatementParams {
     startDate?: string;
     endDate?: string;
 }
-
 
 export interface CreateTopupOrderRequestDTO {
     realAmount: number;
@@ -98,11 +96,8 @@ export interface TopupHistoryItemDTO {
     createdAt: string;
 }
 
-export interface TopupHistoryPagination {
-    page: number;
-    limit: number;
+export interface TopupHistoryPagination extends PaginationMeta {
     totalOrders: number;
-    totalPages: number;
 }
 
 export interface PaginatedTopupHistoryResponseDTO {

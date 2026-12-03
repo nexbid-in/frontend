@@ -1,13 +1,10 @@
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
-import { useNavigate } from "react-router-dom";
 import { useAppDispatch } from "@/store/hooks";
-import { setCredentials } from "../store/authSlice";
 import { showToast } from "@/store/uiSlice";
 import { authService } from "../services/authService";
-import { APP_ROUTES } from "@/constants/routes";
+import { Spinner } from "@/components/ui";
 import { useState } from "react";
-import { store } from "@/store/store";
-import { queryClient } from "@/config/queryClient";
+import { useAuthSession } from "../hooks/useAuthSession";
 
 interface SocialAuthProps {
     actionText: string;
@@ -16,8 +13,8 @@ interface SocialAuthProps {
 }
 
 export function SocialAuth({ actionText, buttonText = "Continue with Google", onError }: SocialAuthProps) {
-    const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const { completeAuthSession, redirectIfSuspended } = useAuthSession();
     const [isLoading, setIsLoading] = useState(false);
 
     const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
@@ -49,13 +46,9 @@ export function SocialAuth({ actionText, buttonText = "Continue with Google", on
                 }));
             }
 
-            // Save credentials and navigate
-            queryClient.clear();
-            dispatch(setCredentials({ user: response.data.user }));
-            navigate(APP_ROUTES.USER.DASHBOARD);
+            completeAuthSession(response.data.user);
         } catch (err: unknown) {
-            if (store.getState().auth.isBlocked) {
-                navigate(APP_ROUTES.USER.ACCOUNT_SUSPENDED);
+            if (redirectIfSuspended()) {
                 return;
             }
             const errorMessage = err instanceof Error ? err.message : "Google authentication failed";
@@ -86,10 +79,7 @@ export function SocialAuth({ actionText, buttonText = "Continue with Google", on
                 >
                     {isLoading ? (
                         <div className="flex items-center space-x-2">
-                            <svg className="animate-spin h-4 w-4 text-gray-500" viewBox="0 0 24 24" fill="none">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                            </svg>
+                            <Spinner size="md" className="text-gray-500" />
                             <span className="text-gray-500">Connecting...</span>
                         </div>
                     ) : (

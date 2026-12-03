@@ -21,7 +21,6 @@ const getInitialTheme = (): Theme => {
             return saved;
         }
     } catch {
-        // Ignore storage read error
     }
     return 'dark';
 };
@@ -46,7 +45,6 @@ export const uiSlice = createSlice({
             try {
                 localStorage.setItem('nexbid_theme', action.payload);
             } catch {
-                // Ignore storage write error
             }
         },
     },

@@ -1,16 +1,21 @@
-export * from "./types";
-export * from "./services/stockService";
-export * from "./services/marketService";
-export * from "./services/watchlistService";
-export * from "./services/marketWebSocketService";
-export * from "./services/openAlgoDatafeed";
-export * from "./hooks/useWatchlist";
-export * from "./hooks/useLiveStockQuote";
-export * from "./hooks/useStockOverview";
-export * from "./utils/stockPriceHelper";
-export * from "./components/StockCard";
-export * from "./components/StockSearchModal";
-export * from "./components/WatchlistSidebar";
-export * from "./components/StockChart";
-export * from "./components/StockOverviewPanel";
-export * from "./pages/WatchlistPage";
+import { lazy } from "react";
+
+export const WatchlistPage = lazy(() =>
+    import("./pages/WatchlistPage").then((m) => ({ default: m.WatchlistPage }))
+);
+
+export { StockSearchModal } from "./components/StockSearchModal";
+export { WatchlistSidebar } from "./components/WatchlistSidebar";
+export {
+    useWatchlistQuery,
+    useAddToWatchlistMutation,
+    useRemoveFromWatchlistMutation,
+} from "./hooks/useWatchlist";
+export { useLiveStockQuote } from "./hooks/useLiveStockQuote";
+export { useInstrumentStatusSync } from "./hooks/useInstrumentStatusSync";
+export {
+    marketWebSocketService,
+    type InstrumentStatusEvent,
+} from "./services/marketWebSocketService";
+export { formatINR } from "./utils/stockPriceHelper";
+export type * from "./types";

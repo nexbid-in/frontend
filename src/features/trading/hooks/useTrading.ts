@@ -10,18 +10,9 @@ import type {
     PnlStatementQueryParams,
     TradebookQueryParams,
 } from "../types";
-import { AxiosError } from "axios";
 
 function extractErrorMessage(error: unknown, fallback: string): string {
-    if (error instanceof AxiosError) {
-        return (
-            error.response?.data?.message ||
-            error.response?.data?.error?.message ||
-            error.message ||
-            fallback
-        );
-    }
-    if (error instanceof Error) {
+    if (error instanceof Error && error.message) {
         return error.message;
     }
     return fallback;
@@ -57,7 +48,7 @@ export function useHoldingsQuery() {
 
 export function usePnlStatementQuery(params?: PnlStatementQueryParams) {
     return useQuery({
-        queryKey: QUERY_KEYS.portfolio.pnl(params as Record<string, unknown>),
+        queryKey: QUERY_KEYS.portfolio.pnl(params),
         queryFn: () => tradingService.getPnlStatement(params),
         placeholderData: keepPreviousData,
         staleTime: 1000 * 15,
@@ -66,7 +57,7 @@ export function usePnlStatementQuery(params?: PnlStatementQueryParams) {
 
 export function useTradebookQuery(params?: TradebookQueryParams) {
     return useQuery({
-        queryKey: QUERY_KEYS.portfolio.tradebook(params as Record<string, unknown>),
+        queryKey: QUERY_KEYS.portfolio.tradebook(params),
         queryFn: () => tradingService.getTradebook(params),
         placeholderData: keepPreviousData,
         staleTime: 1000 * 10,
@@ -113,11 +104,26 @@ export function usePlaceOrderMutation() {
         },
         onError: (error) => {
             queryClient.invalidateQueries({ queryKey: QUERY_KEYS.orders.all });
-            const message = extractErrorMessage(error, "Failed to place order.");
+            const errorCode = (error as Error & { code?: string })?.code;
+            const isNotTradable = errorCode === "STOCK_NOT_TRADABLE";
+
+            if (isNotTradable) {
+                // Refresh watchlist, catalog, and overview queries if a WebSocket status event was missed
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.watchlist.all });
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.stocks.all });
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.market.all });
+            }
+
+            const message = extractErrorMessage(
+                error,
+                isNotTradable
+                    ? "This instrument is not eligible for trading."
+                    : "Failed to place order."
+            );
             dispatch(
                 showToast({
                     type: "error",
-                    title: "Order Placement Failed",
+                    title: isNotTradable ? "Instrument Not Tradable" : "Order Placement Failed",
                     message,
                 })
             );
@@ -169,11 +175,14 @@ export function useSquareOffPositionMutation() {
             queryClient.invalidateQueries({ queryKey: QUERY_KEYS.wallet.all });
             queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.all });
 
+            const isHoldingExit = data.productType === "CNC";
             dispatch(
                 showToast({
                     type: "success",
-                    title: "Position Squared Off",
-                    message: `Position in ${data.symbol} (${data.productType}) exited at market price.`,
+                    title: isHoldingExit ? "Holding Exited" : "Position Squared Off",
+                    message: isHoldingExit
+                        ? `Holding in ${data.symbol} (CNC) exited successfully.`
+                        : `Position in ${data.symbol} (${data.productType}) exited at market price.`,
                 })
             );
         },

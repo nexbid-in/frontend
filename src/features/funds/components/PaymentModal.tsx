@@ -1,9 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { showToast } from "@/store/uiSlice";
-import { fundsService } from "../services/fundsService";
-import { loadRazorpayScript } from "../utils/loadRazorpay";
-import type { RazorpayOptions, RazorpayFailureResponse } from "@/types/razorpay";
+import React from "react";
+import { formatCurrencyINR } from "@/utils";
+import { ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
+import { useRazorpayTopup } from "../hooks/useRazorpayTopup";
 
 interface PaymentModalProps {
     isOpen: boolean;
@@ -12,10 +10,7 @@ interface PaymentModalProps {
     virtualAmount: number;
     conversionRate?: number;
     onPaymentSuccess: (virtualAmountAdded: number, newBalance: number) => void;
-    formatINR: (num: number) => string;
 }
-
-type PaymentStep = "idle" | "creating_order" | "awaiting_payment" | "verifying" | "success" | "error";
 
 export const PaymentModal: React.FC<PaymentModalProps> = ({
     isOpen,
@@ -24,210 +19,23 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     virtualAmount,
     conversionRate = 10,
     onPaymentSuccess,
-    formatINR,
 }) => {
-    const dispatch = useAppDispatch();
-    const authUser = useAppSelector((state) => state.auth.user);
-    const [step, setStep] = useState<PaymentStep>("idle");
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
-    const modalRef = useRef<HTMLDivElement>(null);
-
-    const currentOrderIdRef = useRef<string | null>(null);
-    const hasFailedRef = useRef<boolean>(false);
-    const hasSucceededRef = useRef<boolean>(false);
-    const latestFailureAttemptRef = useRef<{ paymentId?: string | null; reason: string } | null>(null);
-
-    useEffect(() => {
-        if (isOpen) {
-            setStep("idle");
-            setErrorMessage(null);
-            currentOrderIdRef.current = null;
-            hasFailedRef.current = false;
-            hasSucceededRef.current = false;
-            latestFailureAttemptRef.current = null;
-        }
-    }, [isOpen]);
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape" && step !== "verifying" && step !== "creating_order") {
-                onClose();
-            }
-        };
-
-        if (isOpen) {
-            document.addEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "hidden";
-        }
-
-        return () => {
-            document.removeEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "unset";
-        };
-    }, [isOpen, step, onClose]);
-
-    if (!isOpen) return null;
-
-    const handleInitiatePayment = async () => {
-        try {
-            setStep("creating_order");
-            setErrorMessage(null);
-            hasFailedRef.current = false;
-            hasSucceededRef.current = false;
-            latestFailureAttemptRef.current = null;
-
-            const isLoaded = await loadRazorpayScript();
-            if (!isLoaded || !window.Razorpay) {
-                throw new Error("Unable to load Razorpay payment gateway. Please check your internet connection.");
-            }
-
-            const order = await fundsService.createTopupOrder(Math.round(realAmount));
-            currentOrderIdRef.current = order.orderId;
-
-            const options: RazorpayOptions = {
-                key: order.keyId,
-                amount: order.amount,
-                currency: order.currency || "INR",
-                name: "NexBid",
-                description: `Virtual Margin Top-up (+${order.virtualAmount.toLocaleString("en-IN")} V-INR)`,
-                order_id: order.orderId,
-                prefill: {
-                    name: authUser ? `${authUser.firstName} ${authUser.lastName}`.trim() : undefined,
-                    email: authUser?.email,
-                },
-                theme: {
-                    color: "#10b981",
-                    backdrop_color: "rgba(0, 0, 0, 0.75)",
-                },
-                modal: {
-                    ondismiss: async () => {
-                        if (hasSucceededRef.current || step === "verifying" || step === "success") {
-                            return;
-                        }
-
-                        const activeOrderId = currentOrderIdRef.current;
-                        const failedAttempt = latestFailureAttemptRef.current;
-
-                        if (activeOrderId) {
-                            const reason = failedAttempt?.reason || "Payment window closed by user";
-                            const paymentId = failedAttempt?.paymentId || null;
-
-                            try {
-                                await fundsService.failTopupPayment({
-                                    orderId: activeOrderId,
-                                    paymentId,
-                                    reason,
-                                });
-                            } catch (e) {
-                                console.error("Failed to notify server of payment cancellation:", e);
-                            }
-                        }
-
-                        if (failedAttempt) {
-                            hasFailedRef.current = true;
-                            setErrorMessage(failedAttempt.reason);
-                            setStep("error");
-                            dispatch(
-                                showToast({
-                                    type: "error",
-                                    title: "Payment Incomplete",
-                                    message: failedAttempt.reason,
-                                    duration: 5000,
-                                })
-                            );
-                        } else {
-                            dispatch(
-                                showToast({
-                                    type: "info",
-                                    title: "Payment Cancelled",
-                                    message: "Top-up was cancelled before completing payment.",
-                                    duration: 4000,
-                                })
-                            );
-                            setStep("idle");
-                        }
-                    },
-                },
-                handler: async (response) => {
-                    try {
-                        hasSucceededRef.current = true;
-                        setStep("verifying");
-
-                        const verification = await fundsService.verifyTopupPayment({
-                            orderId: response.razorpay_order_id,
-                            paymentId: response.razorpay_payment_id,
-                            signature: response.razorpay_signature,
-                        });
-
-                        if (verification.success) {
-                            setStep("success");
-                            setTimeout(() => {
-                                onPaymentSuccess(verification.virtualAmountAdded, verification.balance);
-                            }, 700);
-                        } else {
-                            throw new Error("Payment verification failed on server");
-                        }
-                    } catch (err: unknown) {
-                        hasSucceededRef.current = false;
-                        hasFailedRef.current = true;
-                        const message = err instanceof Error ? err.message : "Payment verification failed";
-                        setErrorMessage(message);
-                        setStep("error");
-                        dispatch(
-                            showToast({
-                                type: "error",
-                                title: "Payment Verification Failed",
-                                message,
-                                duration: 6000,
-                            })
-                        );
-                    }
-                },
-            };
-
-            const rzp = new window.Razorpay(options);
-
-            rzp.on("payment.failed", (failure: RazorpayFailureResponse) => {
-                console.warn("Razorpay payment attempt declined/failed (retry available in modal):", failure);
-
-                const desc =
-                    failure?.error?.description ||
-                    failure?.error?.reason ||
-                    "Payment was declined by bank or cancelled.";
-                const failedPaymentId = failure?.error?.metadata?.payment_id || null;
-
-                latestFailureAttemptRef.current = {
-                    paymentId: failedPaymentId,
-                    reason: desc,
-                };
-            });
-
-            setStep("awaiting_payment");
-            rzp.open();
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : "Failed to initiate payment";
-            setErrorMessage(message);
-            setStep("error");
-        }
-    };
-
-    const isBusy = step === "creating_order" || step === "verifying";
+    const { step, errorMessage, isBusy, handleInitiatePayment } = useRazorpayTopup({
+        isOpen,
+        realAmount,
+        onPaymentSuccess,
+    });
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div
-                className="fixed inset-0 bg-black/65 backdrop-blur-sm transition-opacity"
-                onClick={() => !isBusy && onClose()}
-                aria-hidden="true"
-            />
-
-            <div
-                ref={modalRef}
-                className="relative w-full max-w-md bg-dash-panel border border-dash-border rounded-xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 z-10"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="payment-title"
-            >
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabelledBy="payment-title"
+            closeOnBackdropClick={!isBusy}
+            closeOnEscape={!isBusy}
+            backdropClassName="bg-black/65 backdrop-blur-sm"
+            panelClassName="max-w-md bg-dash-panel border border-dash-border rounded-xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        >
                 <div className="flex items-center justify-between px-5 py-4 border-b border-dash-border shrink-0 bg-dash-panel-2/50">
                     <div className="flex items-center gap-2">
                         <div className="w-8 h-8 rounded-lg bg-primary-green/10 border border-primary-green/20 flex items-center justify-center text-primary-green">
@@ -250,17 +58,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     </div>
 
                     {!isBusy && (
-                        <button
-                            type="button"
+                        <ModalCloseButton
                             onClick={onClose}
+                            ariaLabel="Close payment modal"
                             className="text-dash-text-muted hover:text-dash-text p-1.5 rounded-md hover:bg-dash-panel-2 transition-colors cursor-pointer"
-                            aria-label="Close payment modal"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                <line x1="18" y1="6" x2="6" y2="18" />
-                                <line x1="6" y1="6" x2="18" y2="18" />
-                            </svg>
-                        </button>
+                        />
                     )}
                 </div>
 
@@ -285,11 +87,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                     {step === "verifying" && (
                         <div className="p-4 rounded-lg bg-primary-green/10 border border-primary-green/20 text-center space-y-2">
-                            <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-green/20 text-primary-green animate-spin mx-auto">
-                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                </svg>
+                            <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-green/20 text-primary-green mx-auto">
+                                <Spinner size="md" />
                             </div>
                             <p className="text-xs font-semibold text-primary-green">Verifying Payment With Server...</p>
                             <p className="text-[11px] text-dash-text-muted">Please do not close or refresh this window.</p>
@@ -311,11 +110,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     <div className="rounded-lg border border-dash-border bg-dash-card p-4 space-y-3">
                         <div className="flex justify-between items-center text-xs text-dash-text-muted">
                             <span>Amount to Pay (Real INR):</span>
-                            <span className="font-mono text-sm font-semibold text-dash-text">{formatINR(realAmount)}</span>
+                            <span className="font-mono text-sm font-semibold text-dash-text">{formatCurrencyINR(realAmount)}</span>
                         </div>
                         <div className="flex justify-between items-center text-xs text-dash-text-muted">
                             <span>Virtual Credits (1:{conversionRate}):</span>
-                            <span className="font-mono text-sm font-semibold text-primary-green">+{formatINR(virtualAmount)} V-INR</span>
+                            <span className="font-mono text-sm font-semibold text-primary-green">+{formatCurrencyINR(virtualAmount)} V-INR</span>
                         </div>
                         <div className="pt-2.5 border-t border-dash-border space-y-1.5 text-[11px] text-dash-text-muted">
                             <div className="flex justify-between items-center">
@@ -380,18 +179,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         >
                             {step === "creating_order" ? (
                                 <>
-                                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                    </svg>
+                                    <Spinner size="md" className="text-white" />
                                     <span>Opening Razorpay Checkout...</span>
                                 </>
                             ) : step === "verifying" ? (
                                 <>
-                                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                    </svg>
+                                    <Spinner size="md" className="text-white" />
                                     <span>Verifying Payment...</span>
                                 </>
                             ) : step === "success" ? (
@@ -401,13 +194,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-6.75 4.5h16.5a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5H3.75A2.25 2.25 0 0 0 1.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Z" />
                                     </svg>
-                                    <span>Pay {formatINR(realAmount)} via Razorpay</span>
+                                    <span>Pay {formatCurrencyINR(realAmount)} via Razorpay</span>
                                 </>
                             )}
                         </button>
                     )}
                 </div>
-            </div>
-        </div>
+        </ModalShell>
     );
 };

@@ -1,9 +1,7 @@
-import { useState } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { logout } from "@/features/auth/store/authSlice";
-import { authService } from "@/features/auth/services/authService";
-import { queryClient } from "@/config/queryClient";
+import { useState, useRef } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { useScrollToTopOnRouteChange, useSignOut } from "@/hooks";
+import { useAppSelector } from "@/store/hooks";
 import { APP_ROUTES } from "@/constants/routes";
 import { ConfirmModal, UserAvatar } from "@/components/ui";
 
@@ -66,21 +64,12 @@ const PROFILE_NAV_ITEMS: ProfileNavItem[] = [
 
 export function ProfileLayout() {
     const user = useAppSelector((state) => state.auth.user);
-    const dispatch = useAppDispatch();
-    const navigate = useNavigate();
     const location = useLocation();
     const [showSignOutModal, setShowSignOutModal] = useState(false);
+    const mainScrollRef = useRef<HTMLElement>(null);
 
-    const handleSignOut = async () => {
-        try {
-            await authService.logout();
-            queryClient.clear();
-            dispatch(logout());
-            navigate(APP_ROUTES.USER.SIGN_IN);
-        } catch (error) {
-            console.error("Failed to sign out", error);
-        }
-    };
+    useScrollToTopOnRouteChange(mainScrollRef);
+    const { signOut: handleSignOut } = useSignOut();
 
     const isLinkActive = (path: string, exact?: boolean) => {
         if (exact) {
@@ -101,7 +90,7 @@ export function ProfileLayout() {
                                 lastName={user?.lastName}
                                 size="lg"
                                 className="mb-2 shadow-inner"
-                                fallbackClassName="bg-blue-600 text-white"
+                                fallbackClassName="bg-emerald-600 text-white"
                             />
                             <div className="text-center">
                                 <p className="font-semibold text-lg text-dash-text">{user?.firstName}</p>
@@ -156,7 +145,7 @@ export function ProfileLayout() {
                     </div>
                 </aside>
 
-                <main className="flex-1 p-8 md:p-10 overflow-y-auto custom-scrollbar flex flex-col">
+                <main ref={mainScrollRef} className="flex-1 p-8 md:p-10 overflow-y-auto custom-scrollbar flex flex-col">
                     <Outlet />
                 </main>
             </section>
