@@ -49,6 +49,11 @@ export function AdminStocksPage() {
         stock: null,
     });
     const [deleteModalStock, setDeleteModalStock] = useState<AdminStockItem | null>(null);
+    const [pendingStatusToggle, setPendingStatusToggle] = useState<{
+        stock: AdminStockItem;
+        field: "active" | "tradable";
+        nextValue: boolean;
+    } | null>(null);
 
     const queryParams: AdminStocksQuery = {
         page,
@@ -157,7 +162,7 @@ export function AdminStocksPage() {
             tradableFilter !== "ALL"
     );
 
-    const handleToggleActive = async (stock: AdminStockItem, nextActive: boolean) => {
+    const executeToggleActive = async (stock: AdminStockItem, nextActive: boolean) => {
         if (isMarketActiveBlocked) return;
         try {
             // Deactivating forces isTradable=false; activating an EQUITY defaults isTradable=true
@@ -193,7 +198,7 @@ export function AdminStocksPage() {
         }
     };
 
-    const handleToggleTradable = async (stock: AdminStockItem, nextTradable: boolean) => {
+    const executeToggleTradable = async (stock: AdminStockItem, nextTradable: boolean) => {
         if (stock.type === "INDEX" || !stock.isActive) return;
         try {
             const updated = await updateStatusMutation.mutateAsync({
@@ -220,6 +225,27 @@ export function AdminStocksPage() {
                     duration: 5000,
                 })
             );
+        }
+    };
+
+    const handleToggleActive = (stock: AdminStockItem, nextActive: boolean) => {
+        if (isMarketActiveBlocked) return;
+        setPendingStatusToggle({ stock, field: "active", nextValue: nextActive });
+    };
+
+    const handleToggleTradable = (stock: AdminStockItem, nextTradable: boolean) => {
+        if (stock.type === "INDEX" || !stock.isActive) return;
+        setPendingStatusToggle({ stock, field: "tradable", nextValue: nextTradable });
+    };
+
+    const handleConfirmStatusToggle = async () => {
+        if (!pendingStatusToggle || updateStatusMutation.isPending) return;
+        const { stock, field, nextValue } = pendingStatusToggle;
+        setPendingStatusToggle(null);
+        if (field === "active") {
+            await executeToggleActive(stock, nextValue);
+        } else {
+            await executeToggleTradable(stock, nextValue);
         }
     };
 
@@ -438,6 +464,62 @@ export function AdminStocksPage() {
                 confirmButtonVariant="danger"
                 onConfirm={handleConfirmDelete}
                 onCancel={() => setDeleteModalStock(null)}
+            />
+
+            <ConfirmModal
+                isOpen={Boolean(pendingStatusToggle)}
+                title={
+                    pendingStatusToggle?.field === "active"
+                        ? pendingStatusToggle.nextValue
+                            ? "Activate Instrument"
+                            : "Deactivate Instrument"
+                        : pendingStatusToggle?.nextValue
+                        ? "Enable Trading"
+                        : "Disable Trading"
+                }
+                message={
+                    pendingStatusToggle ? (
+                        <div className="space-y-2 text-xs">
+                            <p>
+                                Are you sure you want to{" "}
+                                {pendingStatusToggle.field === "active"
+                                    ? pendingStatusToggle.nextValue
+                                        ? "activate"
+                                        : "deactivate"
+                                    : pendingStatusToggle.nextValue
+                                    ? "enable trading for"
+                                    : "disable trading for"}{" "}
+                                <strong className="font-mono text-text-primary">
+                                    {pendingStatusToggle.stock.symbol}
+                                </strong>
+                                ?
+                            </p>
+                            <p className="text-text-secondary">
+                                {pendingStatusToggle.field === "active"
+                                    ? pendingStatusToggle.nextValue
+                                        ? pendingStatusToggle.stock.type === "EQUITY"
+                                            ? "This will restore search/chart visibility and enable trading."
+                                            : "This will restore search and chart visibility."
+                                        : "This will hide the instrument from search, disable trading, and cancel any pending Limit/AMO orders."
+                                    : pendingStatusToggle.nextValue
+                                    ? "Users will be able to place Buy and Sell orders for this instrument."
+                                    : "Users will not be able to place Buy or Sell orders, while chart and overview remain accessible."}
+                            </p>
+                        </div>
+                    ) : null
+                }
+                confirmText={
+                    pendingStatusToggle?.field === "active"
+                        ? pendingStatusToggle.nextValue
+                            ? "Activate"
+                            : "Deactivate"
+                        : pendingStatusToggle?.nextValue
+                        ? "Enable Trading"
+                        : "Disable Trading"
+                }
+                confirmButtonVariant={pendingStatusToggle?.nextValue ? "success" : "danger"}
+                onConfirm={() => void handleConfirmStatusToggle()}
+                onCancel={() => setPendingStatusToggle(null)}
             />
         </main>
     );
