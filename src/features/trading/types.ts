@@ -102,6 +102,8 @@ export interface HoldingItem {
     dayPnL: number;
     isBoughtToday?: boolean;
     isExited?: boolean;
+    isActive?: boolean;
+    isTradable?: boolean;
 }
 
 export interface HoldingsSummary {

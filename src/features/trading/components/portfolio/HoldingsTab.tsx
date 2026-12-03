@@ -1,9 +1,10 @@
 import { useState, useMemo, type FC } from "react";
-import { Spinner, SummaryStatCard } from "@/components/ui";
+import { ConfirmModal, Spinner, SummaryStatCard } from "@/components/ui";
 import { APP_ROUTES } from "@/constants/routes";
 import { marketWebSocketService, formatINR } from "@/features/watchlist";
 import { OrderPlacementModal } from "../OrderPlacementModal";
 import type { PortfolioHoldingsSummary } from "../../hooks/usePortfolioLiveData";
+import { useSquareOffPositionMutation } from "../../hooks/useTrading";
 import { formatSignedINR, formatSignedPercent } from "../../utils/pnlFormatters";
 import type { HoldingItem, HoldingsFilter, OrderSide } from "../../types";
 import { HoldingTableRow } from "./HoldingTableRow";
@@ -141,6 +142,8 @@ export const HoldingsTab: FC<HoldingsTabProps> = ({
         side: "BUY",
         quantity: 1,
     });
+    const [exitingHolding, setExitingHolding] = useState<HoldingItem | null>(null);
+    const squareOffMutation = useSquareOffPositionMutation();
 
     const filteredHoldings = useMemo(() => {
         const normalizedQuery = searchQuery.toLowerCase().trim();
@@ -156,10 +159,14 @@ export const HoldingsTab: FC<HoldingsTabProps> = ({
                 return false;
             }
 
-            const cachedTick = marketWebSocketService.getLatestTick(item.symbol);
-            const ltp =
-                livePrices[item.symbol] ?? cachedTick?.ltp ?? item.currentLtp ?? item.buyAvgPrice;
-            const currVal = ltp * item.quantity;
+            const isDeactivated = item.isActive === false;
+            const cachedTick = isDeactivated
+                ? undefined
+                : marketWebSocketService.getLatestTick(item.symbol);
+            const ltp = isDeactivated
+                ? item.currentLtp
+                : livePrices[item.symbol] ?? cachedTick?.ltp ?? item.currentLtp ?? item.buyAvgPrice;
+            const currVal = isDeactivated ? item.currentValue : ltp * item.quantity;
             const isGainer = currVal >= item.investedAmount;
 
             if (holdingsFilter === "GAINERS") return isGainer;
@@ -318,12 +325,75 @@ export const HoldingsTab: FC<HoldingsTabProps> = ({
                                             quantity: h.quantity,
                                         })
                                     }
+                                    onExit={setExitingHolding}
                                 />
                             ))}
                         </tbody>
                     </table>
                 )}
             </div>
+
+            <ConfirmModal
+                isOpen={Boolean(exitingHolding)}
+                title="Exit Deactivated Holding"
+                message={
+                    exitingHolding ? (
+                        <div className="space-y-2">
+                            <p>
+                                Exit your full holding in{" "}
+                                <span className="font-semibold text-dash-text">
+                                    {exitingHolding.symbol}
+                                </span>{" "}
+                                at the frozen deactivation price?
+                            </p>
+                            <div className="rounded-lg border border-dash-border bg-dash-panel-2/60 p-3 text-xs space-y-1.5 font-mono">
+                                <div className="flex justify-between">
+                                    <span className="text-dash-text-muted">Quantity</span>
+                                    <span className="text-dash-text font-semibold">
+                                        {exitingHolding.quantity}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-dash-text-muted">Frozen Exit Price</span>
+                                    <span className="text-dash-text font-semibold">
+                                        ₹{formatINR(exitingHolding.currentLtp)}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-dash-text-muted">Est. Realized P&amp;L</span>
+                                    <span
+                                        className={`font-semibold ${
+                                            exitingHolding.totalPnL >= 0
+                                                ? "text-[#22c55e]"
+                                                : "text-[#ef4444]"
+                                        }`}
+                                    >
+                                        {formatSignedINR(exitingHolding.totalPnL)}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        ""
+                    )
+                }
+                confirmText={squareOffMutation.isPending ? "Exiting..." : "Confirm Exit"}
+                confirmButtonVariant="danger"
+                onConfirm={async () => {
+                    if (!exitingHolding || squareOffMutation.isPending) return;
+                    try {
+                        await squareOffMutation.mutateAsync(exitingHolding.id);
+                        setExitingHolding(null);
+                    } catch {
+                        // Error toast handled by useSquareOffPositionMutation
+                    }
+                }}
+                onCancel={() => {
+                    if (!squareOffMutation.isPending) {
+                        setExitingHolding(null);
+                    }
+                }}
+            />
 
             {orderModal.isOpen && (
                 <OrderPlacementModal

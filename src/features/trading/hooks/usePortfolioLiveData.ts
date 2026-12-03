@@ -40,8 +40,12 @@ export function usePortfolioLiveData() {
             .filter((p) => p.quantity > 0)
             .forEach((p) => symbolsToSubscribe.add(p.symbol));
 
-        (holdingsQuery.data?.holdings ?? []).forEach((h) => symbolsToSubscribe.add(h.symbol));
-        (holdingsQuery.data?.exitedHoldings ?? []).forEach((h) => symbolsToSubscribe.add(h.symbol));
+        (holdingsQuery.data?.holdings ?? [])
+            .filter((h) => h.isActive !== false)
+            .forEach((h) => symbolsToSubscribe.add(h.symbol));
+        (holdingsQuery.data?.exitedHoldings ?? [])
+            .filter((h) => h.isActive !== false)
+            .forEach((h) => symbolsToSubscribe.add(h.symbol));
 
         if (symbolsToSubscribe.size === 0) return;
 
@@ -126,15 +130,26 @@ export function usePortfolioLiveData() {
 
         for (const item of holdings) {
             totalInvested += item.investedAmount;
-            const cachedTick = marketWebSocketService.getLatestTick(item.symbol);
-            const ltp =
-                livePrices[item.symbol] ?? cachedTick?.ltp ?? item.currentLtp ?? item.buyAvgPrice;
+            // Deactivated holdings freeze at backend-persisted deactivatedPrice; ignore live ticks
+            const isDeactivated = item.isActive === false;
+            const cachedTick = isDeactivated
+                ? undefined
+                : marketWebSocketService.getLatestTick(item.symbol);
+            const ltp = isDeactivated
+                ? item.currentLtp
+                : livePrices[item.symbol] ?? cachedTick?.ltp ?? item.currentLtp ?? item.buyAvgPrice;
 
-            const currVal = +(ltp * item.quantity).toFixed(2);
+            const currVal = isDeactivated
+                ? item.currentValue
+                : +(ltp * item.quantity).toFixed(2);
             totalCurrentValue += currVal;
 
-            const itemTotalPnL = +((ltp - item.buyAvgPrice) * item.quantity).toFixed(2);
-            const itemDayPnL = item.isBoughtToday
+            const itemTotalPnL = isDeactivated
+                ? item.totalPnL
+                : +((ltp - item.buyAvgPrice) * item.quantity).toFixed(2);
+            const itemDayPnL = isDeactivated
+                ? item.dayPnL
+                : item.isBoughtToday
                 ? itemTotalPnL
                 : +((cachedTick?.change ?? item.dayChange) * item.quantity).toFixed(2);
 

@@ -175,11 +175,14 @@ export function useSquareOffPositionMutation() {
             queryClient.invalidateQueries({ queryKey: QUERY_KEYS.wallet.all });
             queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.all });
 
+            const isHoldingExit = data.productType === "CNC";
             dispatch(
                 showToast({
                     type: "success",
-                    title: "Position Squared Off",
-                    message: `Position in ${data.symbol} (${data.productType}) exited at market price.`,
+                    title: isHoldingExit ? "Holding Exited" : "Position Squared Off",
+                    message: isHoldingExit
+                        ? `Holding in ${data.symbol} (CNC) exited successfully.`
+                        : `Position in ${data.symbol} (${data.productType}) exited at market price.`,
                 })
             );
         },
