@@ -49,6 +49,7 @@ export interface OrderResponseDTO {
     quantity: number;
     filledQuantity: number;
     price: number | null;
+    triggerPrice?: number | null;
     averagePrice: number | null;
     rejectionReason: string | null;
     blockedMargin: number;
