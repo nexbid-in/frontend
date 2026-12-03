@@ -12,6 +12,7 @@ interface AdminStockModalProps {
     isOpen: boolean;
     mode: "create" | "edit";
     stock?: AdminStockItem | null;
+    isMarketOpenBlocked?: boolean;
     isSubmitting?: boolean;
     onClose: () => void;
     onSubmitCreate: (payload: CreateStockInput) => Promise<void>;
@@ -22,10 +23,14 @@ interface AdminStockModalProps {
     ) => Promise<void>;
 }
 
+const MARKET_HOURS_LOCK_TOOLTIP =
+    "Instruments can only be activated or deactivated during off-market hours (outside Mon-Fri 09:15 AM - 03:30 PM IST).";
+
 export function AdminStockModal({
     isOpen,
     mode,
     stock,
+    isMarketOpenBlocked = false,
     isSubmitting = false,
     onClose,
     onSubmitCreate,
@@ -61,6 +66,7 @@ export function AdminStockModal({
     };
 
     const handleActiveChange = (nextActive: boolean) => {
+        if (isEdit && isMarketOpenBlocked) return;
         setIsActive(nextActive);
         if (!nextActive) {
             setIsTradable(false);
@@ -299,10 +305,22 @@ export function AdminStockModal({
                             <div className="pr-3">
                                 <div className="text-xs font-medium text-text-primary">Is Active</div>
                                 <div className="text-[11px] text-text-secondary mt-0.5">
-                                    When active, instrument appears in searches, watchlists, and market overview.
+                                    {isEdit && isMarketOpenBlocked ? (
+                                        <span className="text-amber-400/90 font-medium">
+                                            {MARKET_HOURS_LOCK_TOOLTIP}
+                                        </span>
+                                    ) : (
+                                        "When active, instrument appears in searches, watchlists, and market overview."
+                                    )}
                                 </div>
                             </div>
-                            <ToggleSwitch checked={isActive} onChange={handleActiveChange} size="md" />
+                            <ToggleSwitch
+                                checked={isActive}
+                                onChange={handleActiveChange}
+                                disabled={isEdit && isMarketOpenBlocked}
+                                disabledTooltip={MARKET_HOURS_LOCK_TOOLTIP}
+                                size="md"
+                            />
                         </div>
 
                         <div className="flex items-center justify-between p-3 rounded-xl bg-panel-2 border border-border-muted">

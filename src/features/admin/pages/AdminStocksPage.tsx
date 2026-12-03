@@ -3,6 +3,7 @@ import { useDebouncedValue } from "@/hooks";
 import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
 import { ConfirmModal, RefreshButton } from "@/components/ui";
+import { useMarketStatusQuery } from "@/features/trading";
 import {
     useAdminStocksQuery,
     useCreateStockMutation,
@@ -75,6 +76,10 @@ export function AdminStocksPage() {
         error: queryError,
         refetch,
     } = useAdminStocksQuery(queryParams);
+    const { data: marketStatus } = useMarketStatusQuery();
+    const isMarketActiveBlocked = Boolean(
+        marketStatus?.enforceMarketHours && marketStatus?.isOpen
+    );
 
     const stocks = stocksData?.stocks ?? [];
     const pagination = stocksData?.pagination;
@@ -153,6 +158,7 @@ export function AdminStocksPage() {
     );
 
     const handleToggleActive = async (stock: AdminStockItem, nextActive: boolean) => {
+        if (isMarketActiveBlocked) return;
         try {
             // Deactivating forces isTradable=false; activating an EQUITY defaults isTradable=true
             const nextTradable = stock.type === "INDEX" ? false : nextActive;
@@ -380,6 +386,7 @@ export function AdminStocksPage() {
                             <AdminStockRow
                                 key={stock.id}
                                 stock={stock}
+                                isMarketOpenBlocked={isMarketActiveBlocked}
                                 onToggleActive={handleToggleActive}
                                 onToggleTradable={handleToggleTradable}
                                 onEdit={(s) =>
@@ -397,6 +404,7 @@ export function AdminStocksPage() {
                 isOpen={modalState.isOpen}
                 mode={modalState.mode}
                 stock={modalState.stock}
+                isMarketOpenBlocked={isMarketActiveBlocked}
                 isSubmitting={
                     createMutation.isPending ||
                     updateMetadataMutation.isPending ||

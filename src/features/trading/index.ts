@@ -15,4 +15,5 @@ export const TradeBookPage = lazy(() =>
 
 export { OrderPlacementModal } from "./components/OrderPlacementModal";
 export { usePortfolioLiveData } from "./hooks/usePortfolioLiveData";
+export { useMarketStatusQuery } from "./hooks/useTrading";
 export type * from "./types";

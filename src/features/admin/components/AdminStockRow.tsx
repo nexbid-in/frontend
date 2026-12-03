@@ -4,14 +4,19 @@ import type { AdminStockItem } from "../types";
 
 export interface AdminStockRowProps {
     stock: AdminStockItem;
+    isMarketOpenBlocked?: boolean;
     onToggleActive: (stock: AdminStockItem, nextActive: boolean) => void;
     onToggleTradable: (stock: AdminStockItem, nextTradable: boolean) => void;
     onEdit: (stock: AdminStockItem) => void;
     onDelete: (stock: AdminStockItem) => void;
 }
 
+const MARKET_HOURS_LOCK_TOOLTIP =
+    "Instruments can only be activated or deactivated during off-market hours (outside Mon-Fri 09:15 AM - 03:30 PM IST).";
+
 export const AdminStockRow: FC<AdminStockRowProps> = ({
     stock,
+    isMarketOpenBlocked = false,
     onToggleActive,
     onToggleTradable,
     onEdit,
@@ -73,6 +78,8 @@ export const AdminStockRow: FC<AdminStockRowProps> = ({
                     <ToggleSwitch
                         checked={stock.isActive}
                         onChange={(next) => onToggleActive(stock, next)}
+                        disabled={isMarketOpenBlocked}
+                        disabledTooltip={MARKET_HOURS_LOCK_TOOLTIP}
                         size="sm"
                     />
                 </div>
