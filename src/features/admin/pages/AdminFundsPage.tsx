@@ -445,7 +445,6 @@ export function AdminFundsPage() {
                                     </th>
                                     <th className="py-3 px-4 bg-panel-2">Gateway IDs</th>
                                     <th className="py-3 px-4 bg-panel-2">Status</th>
-                                    <th className="py-3 px-4 text-right bg-panel-2">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border-muted/60 text-xs">

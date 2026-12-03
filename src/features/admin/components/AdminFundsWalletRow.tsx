@@ -76,20 +76,20 @@ export const AdminFundsWalletRow: FC<AdminFundsWalletRowProps> = ({
                     onClick={() => onRequestStatusToggle(wallet, nextStatus)}
                     title={
                         isSuspended
-                            ? "Suspended wallets must be unblocked via User Management"
+                            ? "User account is blocked. Unblock the user in User Accounts first."
                             : isFrozen
                             ? `Unfreeze ${fullName || "user"}'s wallet`
                             : `Freeze ${fullName || "user"}'s wallet`
                     }
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded border transition-all ${
                         isSuspended
-                            ? "opacity-40 cursor-not-allowed text-text-secondary border-border-muted bg-panel-2"
+                            ? "opacity-60 cursor-not-allowed text-text-secondary border-border-muted bg-panel-2"
                             : isFrozen
                             ? "text-emerald-400 hover:text-white hover:bg-emerald-600 border-emerald-500/30 cursor-pointer"
                             : "text-amber-400 hover:text-black hover:bg-amber-400 border-amber-400/30 cursor-pointer"
                     }`}
                 >
-                    {isFrozen ? "Unfreeze" : "Freeze"}
+                    {isSuspended ? "User Blocked" : isFrozen ? "Unfreeze" : "Freeze"}
                 </button>
             </td>
         </tr>

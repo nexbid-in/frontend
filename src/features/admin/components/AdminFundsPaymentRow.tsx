@@ -78,19 +78,6 @@ export const AdminFundsPaymentRow: FC<AdminFundsPaymentRowProps> = ({
             <td className="py-3 px-4 whitespace-nowrap">
                 <StatusBadge status={payment.status} variant="admin" />
             </td>
-
-            <td
-                className="py-3 px-4 text-right whitespace-nowrap"
-                onClick={(e) => e.stopPropagation()}
-            >
-                <button
-                    type="button"
-                    onClick={() => onInspect(payment)}
-                    className="px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:text-text-primary bg-panel-2/70 hover:bg-panel-2 rounded border border-border-muted transition-colors cursor-pointer"
-                >
-                    Details
-                </button>
-            </td>
         </tr>
     );
 };
