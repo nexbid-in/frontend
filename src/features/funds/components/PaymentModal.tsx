@@ -9,6 +9,7 @@ interface PaymentModalProps {
     realAmount: number;
     virtualAmount: number;
     conversionRate?: number;
+    walletStatus?: string;
     onPaymentSuccess: (virtualAmountAdded: number, newBalance: number) => void;
 }
 
@@ -18,13 +19,21 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     realAmount,
     virtualAmount,
     conversionRate = 10,
+    walletStatus,
     onPaymentSuccess,
 }) => {
-    const { step, errorMessage, isBusy, handleInitiatePayment } = useRazorpayTopup({
-        isOpen,
-        realAmount,
-        onPaymentSuccess,
-    });
+    const { step, errorMessage, errorCode, createdOrderId, isBusy, handleInitiatePayment } =
+        useRazorpayTopup({
+            isOpen,
+            realAmount,
+            onPaymentSuccess,
+        });
+
+    const isWalletRestricted =
+        walletStatus === "FROZEN" ||
+        walletStatus === "SUSPENDED" ||
+        errorCode === "WALLET_FROZEN";
+    const walletStatusLabel = walletStatus === "SUSPENDED" ? "suspended" : "frozen";
 
     return (
         <ModalShell
@@ -67,6 +76,22 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 </div>
 
                 <div className="p-5 space-y-4">
+                    {isWalletRestricted && step !== "error" && (
+                        <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-start gap-2.5">
+                            <div className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                                </svg>
+                            </div>
+                            <div className="flex-1">
+                                <p className="font-semibold text-amber-200">Wallet Restricted</p>
+                                <p className="text-[11px] text-amber-300/90 mt-0.5 leading-relaxed">
+                                    Your wallet is currently {walletStatusLabel}. Deposits are temporarily disabled.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
                     {step === "error" && errorMessage && (
                         <div className="p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-start gap-2.5 animate-in fade-in duration-200">
                             <div className="w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
@@ -78,9 +103,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             <div className="flex-1">
                                 <p className="font-semibold text-rose-200">Payment Unsuccessful</p>
                                 <p className="text-[11px] text-rose-300/90 mt-0.5 leading-relaxed">{errorMessage}</p>
-                                <p className="text-[10px] text-dash-text-muted mt-1.5">
-                                    Track this attempt, Order ID, and status anytime in <strong className="text-dash-text">Top-up History</strong>.
-                                </p>
+                                {createdOrderId && (
+                                    <p className="text-[10px] text-dash-text-muted mt-1.5">
+                                        Track this attempt, Order ID, and status anytime in <strong className="text-dash-text">Top-up History</strong>.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     )}
@@ -159,21 +186,23 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             >
                                 Close
                             </button>
-                            <button
-                                type="button"
-                                onClick={handleInitiatePayment}
-                                className="flex-1 py-2.5 bg-primary-green text-white text-xs font-semibold rounded hover:bg-primary-green-hover transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm hover:shadow"
-                            >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                                </svg>
-                                <span>Retry Payment</span>
-                            </button>
+                            {!isWalletRestricted && (
+                                <button
+                                    type="button"
+                                    onClick={handleInitiatePayment}
+                                    className="flex-1 py-2.5 bg-primary-green text-white text-xs font-semibold rounded hover:bg-primary-green-hover transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm hover:shadow"
+                                >
+                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                                    </svg>
+                                    <span>Retry Payment</span>
+                                </button>
+                            )}
                         </div>
                     ) : (
                         <button
                             type="button"
-                            disabled={isBusy || step === "success"}
+                            disabled={isBusy || step === "success" || isWalletRestricted}
                             onClick={handleInitiatePayment}
                             className="w-full py-2.5 bg-primary-green text-white text-xs font-semibold rounded hover:bg-primary-green-hover transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shadow-sm hover:shadow"
                         >

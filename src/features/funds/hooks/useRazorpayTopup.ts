@@ -28,6 +28,8 @@ export function useRazorpayTopup({
     const authUser = useAppSelector((state) => state.auth.user);
     const [step, setStep] = useState<PaymentStep>("idle");
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [errorCode, setErrorCode] = useState<string | null>(null);
+    const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
 
     const stepRef = useRef<PaymentStep>("idle");
     const currentOrderIdRef = useRef<string | null>(null);
@@ -59,6 +61,8 @@ export function useRazorpayTopup({
             clearSuccessTimer();
             updateStep("idle");
             setErrorMessage(null);
+            setErrorCode(null);
+            setCreatedOrderId(null);
             currentOrderIdRef.current = null;
             hasFailedRef.current = false;
             hasSucceededRef.current = false;
@@ -73,6 +77,9 @@ export function useRazorpayTopup({
             clearSuccessTimer();
             updateStep("creating_order");
             setErrorMessage(null);
+            setErrorCode(null);
+            setCreatedOrderId(null);
+            currentOrderIdRef.current = null;
             hasFailedRef.current = false;
             hasSucceededRef.current = false;
             latestFailureAttemptRef.current = null;
@@ -84,6 +91,7 @@ export function useRazorpayTopup({
 
             const order = await fundsService.createTopupOrder(Math.round(realAmount));
             currentOrderIdRef.current = order.orderId;
+            setCreatedOrderId(order.orderId);
 
             const options: RazorpayOptions = {
                 key: order.keyId,
@@ -215,7 +223,9 @@ export function useRazorpayTopup({
             rzp.open();
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Failed to initiate payment";
+            const code = (err as Error & { code?: string })?.code ?? null;
             setErrorMessage(message);
+            setErrorCode(code);
             updateStep("error");
         }
     }, [authUser, clearSuccessTimer, dispatch, onPaymentSuccess, realAmount, updateStep]);
@@ -225,6 +235,8 @@ export function useRazorpayTopup({
     return {
         step,
         errorMessage,
+        errorCode,
+        createdOrderId,
         isBusy,
         handleInitiatePayment,
     };
