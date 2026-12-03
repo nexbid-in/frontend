@@ -110,6 +110,7 @@ export function WatchlistPage() {
     };
 
     const handleBuy = (item: WatchlistItemDTO) => {
+        if (!item.stock.isActive || !item.stock.isTradable || item.stock.type === "INDEX") return;
         setOrderModal({
             isOpen: true,
             type: "BUY",
@@ -118,6 +119,7 @@ export function WatchlistPage() {
     };
 
     const handleSell = (item: WatchlistItemDTO) => {
+        if (!item.stock.isActive || !item.stock.isTradable || item.stock.type === "INDEX") return;
         setOrderModal({
             isOpen: true,
             type: "SELL",
@@ -177,7 +179,7 @@ export function WatchlistPage() {
                                 symbol={activeItem.stock.symbol}
                                 exchange={activeItem.stock.exchange}
                                 stockName={activeItem.stock.name}
-                                isTradable={activeItem.stock.isTradable}
+                                isTradable={activeItem.stock.isActive && activeItem.stock.isTradable}
                                 stockType={activeItem.stock.type}
                                 onSymbolChange={handleChartSymbolChange}
                                 onBuy={() => handleBuy(activeItem)}

@@ -18,6 +18,10 @@ export const AdminStockRow: FC<AdminStockRowProps> = ({
     onDelete,
 }) => {
     const isEquity = stock.type === "EQUITY";
+    const isTradableDisabled = !isEquity || !stock.isActive;
+    const tradableTooltip = !isEquity
+        ? "Indices are view-only and cannot be traded"
+        : "Activate instrument to enable trading";
 
     return (
         <tr className="hover:bg-panel-2/40 transition-colors group">
@@ -77,10 +81,10 @@ export const AdminStockRow: FC<AdminStockRowProps> = ({
             <td className="py-3 px-4 text-center">
                 <div className="inline-flex items-center justify-center">
                     <ToggleSwitch
-                        checked={stock.type === "INDEX" ? false : stock.isTradable}
+                        checked={isTradableDisabled ? false : stock.isTradable}
                         onChange={(next) => onToggleTradable(stock, next)}
-                        disabled={stock.type === "INDEX"}
-                        disabledTooltip="Indices are view-only and cannot be traded"
+                        disabled={isTradableDisabled}
+                        disabledTooltip={tradableTooltip}
                         size="sm"
                     />
                 </div>

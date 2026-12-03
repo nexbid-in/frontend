@@ -52,6 +52,18 @@ export interface ApiErrorResponse<T = unknown> {
     };
 }
 
+export interface ApiClientError extends Error {
+    code?: string;
+}
+
+function createApiError(message: string, code?: string): ApiClientError {
+    const err = new Error(message) as ApiClientError;
+    if (code) {
+        err.code = code;
+    }
+    return err;
+}
+
 apiClient.interceptors.response.use(
     (response) => response,
     async (error: AxiosError<ApiErrorResponse>) => {
@@ -66,7 +78,7 @@ apiClient.interceptors.response.use(
 
         if (errorCode === 'ACCOUNT_BLOCKED') {
             authHandlers.onAccountBlocked?.();
-            return Promise.reject(new Error(message));
+            return Promise.reject(createApiError(message, errorCode));
         }
 
         const GUEST_AUTH_ROUTES = [
@@ -85,7 +97,7 @@ apiClient.interceptors.response.use(
             if (originalRequest.url?.includes(API_ROUTES.AUTH.REFRESH)) {
                 queryClient.clear();
                 authHandlers.onLogout?.();
-                return Promise.reject(new Error(message));
+                return Promise.reject(createApiError(message, errorCode));
             }
 
             // Queue concurrent 401 requests so only a single refresh call runs at a time
@@ -108,12 +120,12 @@ apiClient.interceptors.response.use(
                 processQueue(refreshError);
                 queryClient.clear();
                 authHandlers.onLogout?.();
-                return Promise.reject(new Error(message));
+                return Promise.reject(createApiError(message, errorCode));
             } finally {
                 isRefreshing = false;
             }
         }
 
-        return Promise.reject(new Error(message));
+        return Promise.reject(createApiError(message, errorCode));
     }
 );

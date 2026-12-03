@@ -154,17 +154,23 @@ export function AdminStocksPage() {
 
     const handleToggleActive = async (stock: AdminStockItem, nextActive: boolean) => {
         try {
-            await updateStatusMutation.mutateAsync({
+            // Deactivating forces isTradable=false; activating an EQUITY defaults isTradable=true
+            const nextTradable = stock.type === "INDEX" ? false : nextActive;
+            const updated = await updateStatusMutation.mutateAsync({
                 stockId: stock.id,
                 payload: {
                     isActive: nextActive,
-                    isTradable: stock.type === "INDEX" ? false : stock.isTradable,
+                    isTradable: nextTradable,
                 },
             });
             dispatch(
                 showToast({
                     title: "Status Updated",
-                    message: `${stock.symbol} is now ${nextActive ? "Active" : "Inactive"}.`,
+                    message: `${updated.symbol} is now ${updated.isActive ? "Active" : "Inactive"}${
+                        updated.type === "EQUITY"
+                            ? ` (${updated.isTradable ? "Tradable" : "Not Tradable"})`
+                            : ""
+                    }.`,
                     type: "success",
                     duration: 5000,
                 })
@@ -182,9 +188,9 @@ export function AdminStocksPage() {
     };
 
     const handleToggleTradable = async (stock: AdminStockItem, nextTradable: boolean) => {
-        if (stock.type === "INDEX") return;
+        if (stock.type === "INDEX" || !stock.isActive) return;
         try {
-            await updateStatusMutation.mutateAsync({
+            const updated = await updateStatusMutation.mutateAsync({
                 stockId: stock.id,
                 payload: {
                     isActive: stock.isActive,
@@ -194,7 +200,7 @@ export function AdminStocksPage() {
             dispatch(
                 showToast({
                     title: "Trading Status Updated",
-                    message: `${stock.symbol} is now ${nextTradable ? "Tradable" : "View-Only"}.`,
+                    message: `${updated.symbol} is now ${updated.isTradable ? "Tradable" : "View-Only"}.`,
                     type: "success",
                     duration: 5000,
                 })

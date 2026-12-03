@@ -104,11 +104,25 @@ export function usePlaceOrderMutation() {
         },
         onError: (error) => {
             queryClient.invalidateQueries({ queryKey: QUERY_KEYS.orders.all });
-            const message = extractErrorMessage(error, "Failed to place order.");
+            const errorCode = (error as Error & { code?: string })?.code;
+            const isNotTradable = errorCode === "STOCK_NOT_TRADABLE";
+
+            if (isNotTradable) {
+                // Refresh watchlist and catalog so non-tradable/inactive badges update immediately
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.watchlist.all });
+                queryClient.invalidateQueries({ queryKey: ["stocks"] });
+            }
+
+            const message = extractErrorMessage(
+                error,
+                isNotTradable
+                    ? "This instrument is not eligible for trading."
+                    : "Failed to place order."
+            );
             dispatch(
                 showToast({
                     type: "error",
-                    title: "Order Placement Failed",
+                    title: isNotTradable ? "Instrument Not Tradable" : "Order Placement Failed",
                     message,
                 })
             );

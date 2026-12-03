@@ -42,7 +42,7 @@ export function AdminStockModal({
     const [feedSymbol, setFeedSymbol] = useState(isEdit && stock ? stock.feedSymbol || "" : "");
     const [isActive, setIsActive] = useState(isEdit && stock ? stock.isActive : true);
     const [isTradable, setIsTradable] = useState(
-        isEdit && stock ? (stock.type === "INDEX" ? false : stock.isTradable) : true
+        isEdit && stock ? (stock.type === "INDEX" || !stock.isActive ? false : stock.isTradable) : true
     );
 
     const [errors, setErrors] = useState<{
@@ -56,6 +56,15 @@ export function AdminStockModal({
         if (newType === "INDEX") {
             setIsTradable(false);
         } else if (type === "INDEX" && newType === "EQUITY") {
+            setIsTradable(isActive);
+        }
+    };
+
+    const handleActiveChange = (nextActive: boolean) => {
+        setIsActive(nextActive);
+        if (!nextActive) {
+            setIsTradable(false);
+        } else if (type === "EQUITY") {
             setIsTradable(true);
         }
     };
@@ -86,7 +95,7 @@ export function AdminStockModal({
         const cleanExchange = exchange.trim().toUpperCase();
         const cleanSector = sector.trim() || undefined;
         const cleanFeedSymbol = feedSymbol.trim() || undefined;
-        const finalIsTradable = type === "INDEX" ? false : isTradable;
+        const finalIsTradable = type === "INDEX" || !isActive ? false : isTradable;
 
         if (isEdit && stock) {
             await onSubmitUpdate(
@@ -293,7 +302,7 @@ export function AdminStockModal({
                                     When active, instrument appears in searches, watchlists, and market overview.
                                 </div>
                             </div>
-                            <ToggleSwitch checked={isActive} onChange={setIsActive} size="md" />
+                            <ToggleSwitch checked={isActive} onChange={handleActiveChange} size="md" />
                         </div>
 
                         <div className="flex items-center justify-between p-3 rounded-xl bg-panel-2 border border-border-muted">
@@ -311,16 +320,24 @@ export function AdminStockModal({
                                         <span className="text-amber-400/90 font-medium">
                                             Indices are view-only and cannot be traded.
                                         </span>
+                                    ) : !isActive ? (
+                                        <span className="text-amber-400/90 font-medium">
+                                            Activate instrument to enable trading.
+                                        </span>
                                     ) : (
                                         "Enables buy & sell order placement in regular and AMO trading sessions."
                                     )}
                                 </div>
                             </div>
                             <ToggleSwitch
-                                checked={type === "INDEX" ? false : isTradable}
+                                checked={type === "INDEX" || !isActive ? false : isTradable}
                                 onChange={setIsTradable}
-                                disabled={type === "INDEX"}
-                                disabledTooltip="Indices are view-only and cannot be traded"
+                                disabled={type === "INDEX" || !isActive}
+                                disabledTooltip={
+                                    type === "INDEX"
+                                        ? "Indices are view-only and cannot be traded"
+                                        : "Activate instrument to enable trading"
+                                }
                                 size="md"
                             />
                         </div>

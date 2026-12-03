@@ -143,6 +143,7 @@ export const DashboardPage: FC = () => {
     };
 
     const openOrderModal = (type: "BUY" | "SELL", item: WatchlistItemDTO) => {
+        if (!item.stock.isActive || !item.stock.isTradable || item.stock.type === "INDEX") return;
         setOrderModal({
             isOpen: true,
             type,

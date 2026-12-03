@@ -339,6 +339,12 @@ const OrderPlacementForm: React.FC<OrderPlacementFormProps> = ({
                             )}
                         </div>
 
+                        {((placeOrderMutation.error as (Error & { code?: string }) | null)?.code === "STOCK_NOT_TRADABLE") && (
+                            <div className="p-2.5 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
+                                {placeOrderMutation.error?.message || "This instrument is not eligible for trading."}
+                            </div>
+                        )}
+
                         <OrderMarginSummary
                             symbol={symbol}
                             side={side}

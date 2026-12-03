@@ -28,6 +28,7 @@ export const StockCard: React.FC<StockCardProps> = ({
 }) => {
     const stock = item.stock;
     const isIndex = stock.type === "INDEX";
+    const canTrade = stock.isActive && !isIndex && stock.isTradable;
     const quote = useLiveStockQuote(stock.symbol);
     const displayName = formatStockDisplayName(stock.name, stock.symbol);
 
@@ -89,7 +90,7 @@ export const StockCard: React.FC<StockCardProps> = ({
                 onClick={(e) => e.stopPropagation()}
                 className="absolute right-3 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-1.5 bg-dash-card p-1 rounded border border-dash-border shadow-md z-10 animate-in fade-in zoom-in-95 duration-100"
             >
-                {!isIndex && stock.isTradable && (
+                {canTrade && (
                     <button
                         type="button"
                         onClick={() => onBuy(item)}
@@ -100,7 +101,7 @@ export const StockCard: React.FC<StockCardProps> = ({
                     </button>
                 )}
 
-                {!isIndex && stock.isTradable && (
+                {canTrade && (
                     <button
                         type="button"
                         onClick={() => onSell(item)}

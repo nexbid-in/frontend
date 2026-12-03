@@ -247,6 +247,11 @@ export const StockSearchModal: React.FC<StockSearchModalProps> = ({
                                                 <span className="text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-dash-panel-2 border border-dash-border text-dash-text-muted font-medium shrink-0">
                                                     {isIndex ? "INDEX" : "STOCK"}
                                                 </span>
+                                                {!isIndex && !stock.isTradable && (
+                                                    <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium shrink-0">
+                                                        Not Tradable
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
 

@@ -3,6 +3,7 @@ import { adminStockService } from "../services/adminStockService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
 import type {
     AdminStocksQuery,
+    AdminStocksData,
     CreateStockInput,
     UpdateStockInput,
     UpdateStockStatusInput,
@@ -27,6 +28,7 @@ export function useCreateStockMutation(options?: {
         mutationFn: (payload: CreateStockInput) => adminStockService.createStock(payload),
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ["admin", "stocks"] });
+            queryClient.invalidateQueries({ queryKey: ["stocks"] });
             options?.onSuccess?.(data);
         },
         onError: (err: Error) => {
@@ -44,9 +46,24 @@ export function useUpdateStockStatusMutation(options?: {
     return useMutation({
         mutationFn: ({ stockId, payload }: { stockId: string; payload: UpdateStockStatusInput }) =>
             adminStockService.updateStockStatus(stockId, payload),
-        onSuccess: (data) => {
+        onSuccess: (updatedStock) => {
+            // Sync row immediately from API response so coupled isActive/isTradable changes reflect without flicker
+            queryClient.setQueriesData<AdminStocksData>(
+                { queryKey: ["admin", "stocks"] },
+                (prev) => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        stocks: prev.stocks.map((item) =>
+                            item.id === updatedStock.id ? updatedStock : item
+                        ),
+                    };
+                }
+            );
             queryClient.invalidateQueries({ queryKey: ["admin", "stocks"] });
-            options?.onSuccess?.(data);
+            queryClient.invalidateQueries({ queryKey: QUERY_KEYS.watchlist.all });
+            queryClient.invalidateQueries({ queryKey: ["stocks"] });
+            options?.onSuccess?.(updatedStock);
         },
         onError: (err: Error) => {
             options?.onError?.(err);
@@ -63,9 +80,24 @@ export function useUpdateStockMutation(options?: {
     return useMutation({
         mutationFn: ({ stockId, payload }: { stockId: string; payload: UpdateStockInput }) =>
             adminStockService.updateStock(stockId, payload),
-        onSuccess: (data) => {
+        onSuccess: (updatedStock) => {
+            // Sync row immediately from API response so coupled isActive/isTradable changes reflect without flicker
+            queryClient.setQueriesData<AdminStocksData>(
+                { queryKey: ["admin", "stocks"] },
+                (prev) => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        stocks: prev.stocks.map((item) =>
+                            item.id === updatedStock.id ? updatedStock : item
+                        ),
+                    };
+                }
+            );
             queryClient.invalidateQueries({ queryKey: ["admin", "stocks"] });
-            options?.onSuccess?.(data);
+            queryClient.invalidateQueries({ queryKey: QUERY_KEYS.watchlist.all });
+            queryClient.invalidateQueries({ queryKey: ["stocks"] });
+            options?.onSuccess?.(updatedStock);
         },
         onError: (err: Error) => {
             options?.onError?.(err);
