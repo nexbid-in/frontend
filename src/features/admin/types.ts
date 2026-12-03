@@ -230,6 +230,7 @@ export interface AdminPaymentListItemDTO {
     realAmount: number;
     virtualAmount: number;
     status: AdminPaymentStatus;
+    auditRemark?: string | null;
     createdAt: string;
     updatedAt: string;
     user: AdminFundsUserDTO;

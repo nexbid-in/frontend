@@ -28,6 +28,21 @@ export const AdminFundsPaymentDetailsModal: FC<AdminFundsPaymentDetailsModalProp
     const createdAt = formatSplitDateTime(payment.createdAt, { hour12: true, includeYear: true });
     const updatedAt = formatSplitDateTime(payment.updatedAt, { hour12: true, includeYear: true });
 
+    const remarkText = payment.auditRemark?.trim()
+        ? payment.auditRemark.trim()
+        : payment.status === "SUCCESS"
+        ? "Credited to Margin"
+        : payment.status === "FAILED"
+        ? "Payment failed or cancelled"
+        : "Awaiting gateway confirmation";
+
+    const remarkToneClass =
+        payment.status === "SUCCESS"
+            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+            : payment.status === "FAILED"
+            ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
+            : "border-amber-500/30 bg-amber-500/10 text-amber-400";
+
     const copyableFields = [
         { key: "id", label: "Payment Ref ID", value: payment.id },
         { key: "orderId", label: "Gateway Order ID", value: payment.orderId },
@@ -53,6 +68,15 @@ export const AdminFundsPaymentDetailsModal: FC<AdminFundsPaymentDetailsModalProp
             </div>
 
             <div className="p-5 space-y-4">
+                <div className={`rounded-lg border p-3.5 ${remarkToneClass}`}>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider">
+                        Audit Remark
+                    </div>
+                    <p className="text-xs text-dash-text mt-1 leading-relaxed break-words">
+                        {remarkText}
+                    </p>
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-lg border border-dash-border bg-dash-panel-2/50 p-3.5">
                         <div className="text-[10px] font-semibold uppercase tracking-wider text-dash-text-muted">
