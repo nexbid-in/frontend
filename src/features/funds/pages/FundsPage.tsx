@@ -209,6 +209,7 @@ export const FundsPage: React.FC = () => {
                         numericReal={numericReal}
                         virtualReceived={virtualReceived}
                         projectedMargin={projectedMargin}
+                        walletStatus={overview?.tradingStatus}
                         onAmountChange={handleAmountChange}
                         onSelectPreset={handleSelectPreset}
                         onProceedToPayment={handleOpenPayment}
@@ -229,6 +230,7 @@ export const FundsPage: React.FC = () => {
                 realAmount={numericReal}
                 virtualAmount={virtualReceived}
                 conversionRate={conversionRate}
+                walletStatus={overview?.tradingStatus}
                 onPaymentSuccess={handlePaymentSuccess}
             />
         </div>

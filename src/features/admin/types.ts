@@ -198,3 +198,111 @@ export interface UpdateStockStatusInput {
     isTradable?: boolean;
 }
 
+export interface AdminFundsMetricsDTO {
+    totalRealRevenue: number;
+    todayRealRevenue: number;
+    totalVirtualIssued: number;
+    totalActiveWalletBalance: number;
+    totalLockedMargin: number;
+    successfulTopupsCount: number;
+    pendingTopupsCount: number;
+    pendingRealAmount: number;
+    failedTopupsCount: number;
+    successRatePercentage: number;
+}
+
+export type AdminPaymentStatus = "PENDING" | "SUCCESS" | "FAILED";
+export type AdminPaymentFilterStatus = "ALL" | AdminPaymentStatus;
+
+export interface AdminFundsUserDTO {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    profileImage: string | null;
+}
+
+export interface AdminPaymentListItemDTO {
+    id: string;
+    userId: string;
+    orderId: string;
+    paymentId: string | null;
+    realAmount: number;
+    virtualAmount: number;
+    status: AdminPaymentStatus;
+    auditRemark?: string | null;
+    createdAt: string;
+    updatedAt: string;
+    user: AdminFundsUserDTO;
+}
+
+export interface AdminPaymentsQueryDTO {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: AdminPaymentStatus;
+    startDate?: string;
+    endDate?: string;
+}
+
+export interface PaginatedAdminPaymentsResponseDTO {
+    payments: AdminPaymentListItemDTO[];
+    pagination: PaginationMeta & {
+        totalPayments?: number;
+        total?: number;
+    };
+    summary?: {
+        totalRevenue: number;
+    };
+}
+
+export type AdminReconcileOutcome =
+    | "RECONCILED_SUCCESS"
+    | "MARKED_FAILED"
+    | "STILL_PENDING"
+    | "ALREADY_SETTLED";
+
+export interface AdminReconcilePaymentResponseDTO {
+    id: string;
+    orderId: string;
+    paymentId: string | null;
+    status: AdminPaymentStatus;
+    outcome: AdminReconcileOutcome;
+    message: string;
+}
+
+export type AdminWalletStatus = "ACTIVE" | "FROZEN" | "SUSPENDED";
+export type AdminWalletFilterStatus = "ALL" | AdminWalletStatus;
+
+export interface AdminWalletListItemDTO {
+    id: string;
+    userId: string;
+    balance: number;
+    usedMargin: number;
+    availableMargin: number;
+    totalVirtualBought: number;
+    totalRealSpent: number;
+    status: AdminWalletStatus;
+    createdAt: string;
+    updatedAt: string;
+    user: AdminFundsUserDTO;
+}
+
+export interface AdminWalletsQueryDTO {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: AdminWalletStatus;
+}
+
+export interface PaginatedAdminWalletsResponseDTO {
+    wallets: AdminWalletListItemDTO[];
+    pagination: PaginationMeta & {
+        totalWallets?: number;
+        total?: number;
+    };
+}
+
+export type AdminFundsTab = "PAYMENTS" | "WALLETS";
+
+

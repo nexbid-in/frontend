@@ -1,0 +1,83 @@
+import type { FC } from "react";
+import { StatusBadge, UserAvatar } from "@/components/ui";
+import { formatINR, formatSplitDateTime } from "@/utils";
+import type { AdminPaymentListItemDTO } from "../types";
+
+export interface AdminFundsPaymentRowProps {
+    payment: AdminPaymentListItemDTO;
+    onInspect: (payment: AdminPaymentListItemDTO) => void;
+}
+
+/**
+ * Renders a single payment row in the Admin Top-Up Revenue Ledger.
+ */
+export const AdminFundsPaymentRow: FC<AdminFundsPaymentRowProps> = ({
+    payment,
+    onInspect,
+}) => {
+    const timeInfo = formatSplitDateTime(payment.createdAt, {
+        hour12: true,
+        includeYear: true,
+    });
+    const fullName = `${payment.user.firstName} ${payment.user.lastName}`.trim();
+
+    return (
+        <tr
+            onClick={() => onInspect(payment)}
+            className="hover:bg-panel-2/40 transition-colors cursor-pointer group"
+        >
+            <td className="py-3 px-4 whitespace-nowrap">
+                <div className="font-mono text-xs font-semibold text-text-primary group-hover:text-primary-green transition-colors">
+                    #{payment.id}
+                </div>
+                <div className="text-[11px] text-text-secondary mt-0.5">
+                    <span>{timeInfo.time}</span> &bull; <span>{timeInfo.date}</span>
+                </div>
+            </td>
+
+            <td className="py-3 px-4 whitespace-nowrap">
+                <div className="flex items-center gap-2.5">
+                    <UserAvatar
+                        firstName={payment.user.firstName}
+                        lastName={payment.user.lastName}
+                        src={payment.user.profileImage}
+                        size="sm"
+                    />
+                    <div className="min-w-0">
+                        <div className="text-xs font-semibold text-text-primary truncate max-w-[160px]">
+                            {fullName || "User"}
+                        </div>
+                        <div className="text-[11px] text-text-secondary truncate max-w-[180px]">
+                            {payment.user.email}
+                        </div>
+                    </div>
+                </div>
+            </td>
+
+            <td className="py-3 px-4 text-right font-mono whitespace-nowrap">
+                <span className="font-semibold text-text-primary">
+                    ₹{formatINR(payment.realAmount)}
+                </span>
+            </td>
+
+            <td className="py-3 px-4 text-right font-mono whitespace-nowrap">
+                <span className="font-semibold text-emerald-400">
+                    +₹{formatINR(payment.virtualAmount)}
+                </span>
+            </td>
+
+            <td className="py-3 px-4 whitespace-nowrap">
+                <div className="font-mono text-[11px] text-text-primary truncate max-w-[170px]">
+                    {payment.orderId}
+                </div>
+                <div className="font-mono text-[10px] text-text-secondary truncate max-w-[170px] mt-0.5">
+                    {payment.paymentId || "—"}
+                </div>
+            </td>
+
+            <td className="py-3 px-4 whitespace-nowrap">
+                <StatusBadge status={payment.status} variant="admin" />
+            </td>
+        </tr>
+    );
+};

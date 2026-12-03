@@ -86,6 +86,10 @@ const ADMIN_STATUS_STYLES: Record<string, StatusStyleEntry> = {
         pillClass: "bg-green/10 text-green border-green/20",
         dotClass: "bg-green",
     },
+    SUCCESS: {
+        pillClass: "bg-green/10 text-green border-green/20",
+        dotClass: "bg-green",
+    },
     ACTIVE: {
         pillClass: "bg-green/10 text-green border-green/20",
         dotClass: "bg-green",
@@ -95,11 +99,23 @@ const ADMIN_STATUS_STYLES: Record<string, StatusStyleEntry> = {
         dotClass: "bg-amber-400",
         pulseDot: true,
     },
+    FROZEN: {
+        pillClass: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+        dotClass: "bg-amber-400",
+    },
     CANCELLED: {
         pillClass: "bg-muted text-text-secondary border-border-muted",
         dotClass: "bg-text-secondary",
     },
     REJECTED: {
+        pillClass: "bg-red/10 text-red border-red/20",
+        dotClass: "bg-red",
+    },
+    FAILED: {
+        pillClass: "bg-red/10 text-red border-red/20",
+        dotClass: "bg-red",
+    },
+    SUSPENDED: {
         pillClass: "bg-red/10 text-red border-red/20",
         dotClass: "bg-red",
     },

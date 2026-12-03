@@ -10,6 +10,7 @@ interface BuyCreditsCardProps {
     numericReal: number;
     virtualReceived: number;
     projectedMargin: number;
+    walletStatus?: string;
     onAmountChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     onSelectPreset: (amount: number) => void;
     onProceedToPayment: () => void;
@@ -24,10 +25,13 @@ export const BuyCreditsCard: React.FC<BuyCreditsCardProps> = ({
     numericReal,
     virtualReceived,
     projectedMargin,
+    walletStatus,
     onAmountChange,
     onSelectPreset,
     onProceedToPayment,
 }) => {
+    const isWalletRestricted = walletStatus === "FROZEN" || walletStatus === "SUSPENDED";
+    const walletStatusLabel = walletStatus === "SUSPENDED" ? "suspended" : "frozen";
     return (
         <div className="rounded-lg border border-dash-border bg-dash-panel-2 p-5 h-full flex flex-col justify-between overflow-hidden">
             <div className="space-y-4">
@@ -119,16 +123,24 @@ export const BuyCreditsCard: React.FC<BuyCreditsCardProps> = ({
                 </div>
             </div>
 
-            <div className="pt-3">
+            <div className="pt-3 space-y-2.5">
+                {isWalletRestricted && (
+                    <div className="p-2.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300 leading-relaxed">
+                        Your wallet is currently {walletStatusLabel}. Deposits are temporarily disabled.
+                    </div>
+                )}
                 <button
                     type="button"
                     id="proceedPaymentBtn"
+                    disabled={isWalletRestricted}
                     onClick={onProceedToPayment}
-                    className="w-full py-2.5 bg-primary-green text-white text-xs font-semibold rounded hover:bg-primary-green-hover transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:shadow"
+                    className="w-full py-2.5 bg-primary-green text-white text-xs font-semibold rounded hover:bg-primary-green-hover transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow"
                 >
-                    <span id="proceedBtnText">Proceed to Payment</span>
+                    <span id="proceedBtnText">
+                        {isWalletRestricted ? "Deposits Disabled" : "Proceed to Payment"}
+                    </span>
                 </button>
-                <p className="text-[11px] text-center text-dash-text-muted mt-2">
+                <p className="text-[11px] text-center text-dash-text-muted">
                     Instant credit to your virtual trading margin upon confirmation.
                 </p>
             </div>
