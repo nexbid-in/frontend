@@ -1,4 +1,9 @@
-import type { AdminOrdersQueryDTO, AdminStocksQuery } from "@/features/admin";
+import type {
+    AdminOrdersQueryDTO,
+    AdminPaymentsQueryDTO,
+    AdminStocksQuery,
+    AdminWalletsQueryDTO,
+} from "@/features/admin";
 import type { PnlStatementQueryParams, TradebookQueryParams } from "@/features/trading";
 
 export const QUERY_KEYS = {
@@ -33,6 +38,19 @@ export const QUERY_KEYS = {
         stocks: (params: AdminStocksQuery) => [
             "admin",
             "stocks",
+            params,
+        ],
+        fundsMetrics: () => ["admin", "funds", "metrics"],
+        fundsPayments: (params: AdminPaymentsQueryDTO) => [
+            "admin",
+            "funds",
+            "payments",
+            params,
+        ],
+        fundsWallets: (params: AdminWalletsQueryDTO) => [
+            "admin",
+            "funds",
+            "wallets",
             params,
         ],
     },

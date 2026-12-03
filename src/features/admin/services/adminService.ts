@@ -3,10 +3,16 @@ import { API_ROUTES } from "@/constants/routes";
 import { buildQueryParams } from "@/utils";
 import type { PaginationMeta } from "@/types";
 import type {
-    AdminOrdersQueryDTO,
-    AdminOrderMetricsDTO,
+    AdminFundsMetricsDTO,
     AdminOrderDetailsDTO,
+    AdminOrderMetricsDTO,
+    AdminOrdersQueryDTO,
+    AdminPaymentsQueryDTO,
+    AdminReconcilePaymentResponseDTO,
+    AdminWalletsQueryDTO,
     PaginatedAdminOrdersResponseDTO,
+    PaginatedAdminPaymentsResponseDTO,
+    PaginatedAdminWalletsResponseDTO,
 } from "../types";
 
 export type AdminUserListItemDTO = {
@@ -93,5 +99,70 @@ export const adminService = {
 
     cancelOrder: async (orderId: string): Promise<void> => {
         await apiClient.post(API_ROUTES.ADMIN.CANCEL_ORDER(orderId));
+    },
+
+    getFundsMetrics: async (): Promise<AdminFundsMetricsDTO> => {
+        const response = await apiClient.get<{ data: AdminFundsMetricsDTO }>(
+            API_ROUTES.ADMIN.FUNDS_METRICS
+        );
+        return response.data.data;
+    },
+
+    getFundsPayments: async (
+        query: AdminPaymentsQueryDTO
+    ): Promise<PaginatedAdminPaymentsResponseDTO> => {
+        const params = buildQueryParams(
+            {
+                page: query.page,
+                limit: query.limit,
+                search: query.search,
+                status: query.status,
+                startDate: query.startDate,
+                endDate: query.endDate,
+            },
+            { filterSentinelKeys: ["status"] }
+        );
+
+        const response = await apiClient.get<{ data: PaginatedAdminPaymentsResponseDTO }>(
+            API_ROUTES.ADMIN.FUNDS_PAYMENTS,
+            { params }
+        );
+        return response.data.data;
+    },
+
+    reconcileFundsPayment: async (
+        paymentOrderId: string
+    ): Promise<AdminReconcilePaymentResponseDTO> => {
+        const response = await apiClient.post<{ data: AdminReconcilePaymentResponseDTO }>(
+            API_ROUTES.ADMIN.FUNDS_RECONCILE_PAYMENT(paymentOrderId)
+        );
+        return response.data.data;
+    },
+
+    getFundsWallets: async (
+        query: AdminWalletsQueryDTO
+    ): Promise<PaginatedAdminWalletsResponseDTO> => {
+        const params = buildQueryParams(
+            {
+                page: query.page,
+                limit: query.limit,
+                search: query.search,
+                status: query.status,
+            },
+            { filterSentinelKeys: ["status"] }
+        );
+
+        const response = await apiClient.get<{ data: PaginatedAdminWalletsResponseDTO }>(
+            API_ROUTES.ADMIN.FUNDS_WALLETS,
+            { params }
+        );
+        return response.data.data;
+    },
+
+    updateWalletStatus: async (
+        userId: string,
+        status: "ACTIVE" | "FROZEN"
+    ): Promise<void> => {
+        await apiClient.patch(API_ROUTES.ADMIN.FUNDS_WALLET_STATUS(userId), { status });
     },
 };

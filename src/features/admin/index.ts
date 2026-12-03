@@ -17,5 +17,8 @@ export const AdminOrdersPage = lazy(() =>
 export const AdminStocksPage = lazy(() =>
     import("./pages/AdminStocksPage").then((m) => ({ default: m.AdminStocksPage }))
 );
+export const AdminFundsPage = lazy(() =>
+    import("./pages/AdminFundsPage").then((m) => ({ default: m.AdminFundsPage }))
+);
 
 export type * from "./types";

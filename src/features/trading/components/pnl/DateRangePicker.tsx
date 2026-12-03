@@ -17,6 +17,8 @@ interface DateRangePickerProps {
     onChange: (fromDate: string, toDate: string) => void;
     disabled?: boolean;
     placeholder?: string;
+    showLabel?: boolean;
+    className?: string;
 }
 
 interface YearMonth {
@@ -334,6 +336,8 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
     onChange,
     disabled = false,
     placeholder,
+    showLabel = true,
+    className = "lg:flex-1 min-w-0 flex flex-col gap-1.5 relative",
 }) => {
     const todayStr = formatDateForInput(new Date());
     const maxYearMonth = useMemo(
@@ -480,10 +484,12 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
     ] as const;
 
     return (
-        <div className="lg:flex-1 min-w-0 flex flex-col gap-1.5 relative" ref={containerRef}>
-            <label className="text-[11px] font-medium text-dash-text-muted select-none">
-                Date range
-            </label>
+        <div className={className} ref={containerRef}>
+            {showLabel && (
+                <label className="text-[11px] font-medium text-dash-text-muted select-none">
+                    Date range
+                </label>
+            )}
 
             <button
                 type="button"

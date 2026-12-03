@@ -69,6 +69,11 @@ export const API_ROUTES = {
         STOCKS: '/admin/stocks',
         STOCK_STATUS: (stockId: string) => `/admin/stocks/${stockId}/status`,
         STOCK_DETAILS: (stockId: string) => `/admin/stocks/${stockId}`,
+        FUNDS_METRICS: '/admin/funds/metrics',
+        FUNDS_PAYMENTS: '/admin/funds/payments',
+        FUNDS_RECONCILE_PAYMENT: (paymentOrderId: string) => `/admin/funds/payments/${paymentOrderId}/reconcile`,
+        FUNDS_WALLETS: '/admin/funds/wallets',
+        FUNDS_WALLET_STATUS: (userId: string) => `/admin/funds/wallets/${userId}/status`,
     },
     STOCKS: {
         SEARCH: '/stocks/search',
