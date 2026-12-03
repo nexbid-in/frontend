@@ -1,13 +1,11 @@
 import type { FC } from "react";
-import { Spinner, StatusBadge, UserAvatar } from "@/components/ui";
+import { StatusBadge, UserAvatar } from "@/components/ui";
 import { formatINR, formatSplitDateTime } from "@/utils";
 import type { AdminPaymentListItemDTO } from "../types";
 
 export interface AdminFundsPaymentRowProps {
     payment: AdminPaymentListItemDTO;
-    isReconciling: boolean;
     onInspect: (payment: AdminPaymentListItemDTO) => void;
-    onReconcile: (payment: AdminPaymentListItemDTO) => void;
 }
 
 /**
@@ -15,16 +13,13 @@ export interface AdminFundsPaymentRowProps {
  */
 export const AdminFundsPaymentRow: FC<AdminFundsPaymentRowProps> = ({
     payment,
-    isReconciling,
     onInspect,
-    onReconcile,
 }) => {
     const timeInfo = formatSplitDateTime(payment.createdAt, {
         hour12: true,
         includeYear: true,
     });
     const fullName = `${payment.user.firstName} ${payment.user.lastName}`.trim();
-    const isPending = payment.status === "PENDING";
 
     return (
         <tr
@@ -33,7 +28,7 @@ export const AdminFundsPaymentRow: FC<AdminFundsPaymentRowProps> = ({
         >
             <td className="py-3 px-4 whitespace-nowrap">
                 <div className="font-mono text-xs font-semibold text-text-primary group-hover:text-primary-green transition-colors">
-                    #{payment.id.slice(0, 8)}
+                    #{payment.id}
                 </div>
                 <div className="text-[11px] text-text-secondary mt-0.5">
                     <span>{timeInfo.time}</span> &bull; <span>{timeInfo.date}</span>
@@ -88,28 +83,13 @@ export const AdminFundsPaymentRow: FC<AdminFundsPaymentRowProps> = ({
                 className="py-3 px-4 text-right whitespace-nowrap"
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className="inline-flex items-center gap-1.5 justify-end">
-                    <button
-                        type="button"
-                        onClick={() => onInspect(payment)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:text-text-primary bg-panel-2/70 hover:bg-panel-2 rounded border border-border-muted transition-colors cursor-pointer"
-                    >
-                        Details
-                    </button>
-
-                    {isPending && (
-                        <button
-                            type="button"
-                            disabled={isReconciling}
-                            onClick={() => onReconcile(payment)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-amber-400 hover:text-black hover:bg-amber-400 rounded border border-amber-400/30 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                            title="Reconcile payment status with Razorpay"
-                        >
-                            {isReconciling && <Spinner size="sm" />}
-                            <span>{isReconciling ? "Reconciling..." : "Reconcile"}</span>
-                        </button>
-                    )}
-                </div>
+                <button
+                    type="button"
+                    onClick={() => onInspect(payment)}
+                    className="px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:text-text-primary bg-panel-2/70 hover:bg-panel-2 rounded border border-border-muted transition-colors cursor-pointer"
+                >
+                    Details
+                </button>
             </td>
         </tr>
     );

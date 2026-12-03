@@ -14,7 +14,7 @@ import {
 import { AdminDataTableCard } from "../components/AdminDataTableCard";
 import { AdminFundsMetricsCards } from "../components/AdminFundsMetricsCards";
 import { AdminFundsPaymentRow } from "../components/AdminFundsPaymentRow";
-import { AdminFundsPaymentDetailsModal } from "../components/AdminFundsPaymentDetailsModal";
+import { AdminFundsPaymentDetailsDrawer } from "../components/AdminFundsPaymentDetailsDrawer";
 import { AdminFundsWalletRow } from "../components/AdminFundsWalletRow";
 import type {
     AdminFundsTab,
@@ -188,6 +188,15 @@ export function AdminFundsPage() {
                               ...prev,
                               status: result.status,
                               paymentId: result.paymentId ?? prev.paymentId,
+                              auditRemark:
+                                  result.outcome === "RECONCILED_SUCCESS"
+                                      ? "Credited to Margin (Admin Reconciled)"
+                                      : result.outcome === "MARKED_FAILED"
+                                      ? "Gateway reported payment failure"
+                                      : result.outcome === "ALREADY_SETTLED"
+                                      ? "Credited to Margin"
+                                      : prev.auditRemark,
+                              updatedAt: new Date().toISOString(),
                           }
                         : null
                 );
@@ -437,9 +446,7 @@ export function AdminFundsPage() {
                                     <AdminFundsPaymentRow
                                         key={payment.id}
                                         payment={payment}
-                                        isReconciling={reconcilingOrderId === payment.orderId}
                                         onInspect={setInspectedPayment}
-                                        onReconcile={(target) => void handleReconcilePayment(target)}
                                     />
                                 ))}
                             </tbody>
@@ -594,8 +601,12 @@ export function AdminFundsPage() {
                 </AdminDataTableCard>
             )}
 
-            <AdminFundsPaymentDetailsModal
-                payment={inspectedPayment}
+            <AdminFundsPaymentDetailsDrawer
+                payment={
+                    inspectedPayment
+                        ? payments.find((p) => p.id === inspectedPayment.id) ?? inspectedPayment
+                        : null
+                }
                 isReconciling={
                     inspectedPayment !== null &&
                     reconcilingOrderId === inspectedPayment.orderId
