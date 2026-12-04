@@ -76,7 +76,7 @@ export function AdminDashboardKPIs({ kpis, isLoading }: AdminDashboardKPIsProps)
     return (
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map((card) => (
-                <SummaryStatCard key={card.label} {...card} />
+                <SummaryStatCard key={card.label} variant="admin-kpi" {...card} />
             ))}
         </section>
     );
