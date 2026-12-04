@@ -47,7 +47,7 @@ export function AdminDashboardAlertsAndExposure({
                 restrictedWalletsCount > 0
                     ? `${frozenWalletsCount} frozen · ${suspendedWalletsCount} suspended`
                     : "All trader wallets active",
-            to: APP_ROUTES.ADMIN.FUNDS,
+            to: `${APP_ROUTES.ADMIN.FUNDS}?tab=wallets`,
             cta: "Review",
             tone:
                 restrictedWalletsCount > 0
