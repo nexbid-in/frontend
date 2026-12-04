@@ -132,7 +132,7 @@ export function AdminDashboardAlertsAndExposure({
                 <div className="p-5 border-b border-border-muted flex items-center justify-between">
                     <div>
                         <h2 className="text-sm font-semibold text-text-primary">
-                            Top Concentrated Symbols
+                            Top Traded Symbols
                         </h2>
                         <p className="text-xs text-text-secondary mt-0.5">
                             Highest active margin exposure across open trader positions
@@ -156,7 +156,8 @@ export function AdminDashboardAlertsAndExposure({
                             <thead>
                                 <tr className="border-b border-border-muted text-[11px] font-medium text-text-secondary uppercase tracking-wider bg-panel-2/30">
                                     <th className="py-3 px-4">Symbol</th>
-                                    <th className="py-3 px-4 text-right">Positions</th>
+                                    <th className="py-3 px-4 text-right">Positions (MIS)</th>
+                                    <th className="py-3 px-4 text-right">Holdings (CNC)</th>
                                     <th className="py-3 px-4 text-right">Net Qty</th>
                                     <th className="py-3 px-4 text-right">Locked Margin</th>
                                 </tr>
@@ -176,7 +177,10 @@ export function AdminDashboardAlertsAndExposure({
                                             </div>
                                         </td>
                                         <td className="py-3 px-4 text-right text-text-secondary">
-                                            {item.openPositionsCount}
+                                            {item.misPositionsCount}
+                                        </td>
+                                        <td className="py-3 px-4 text-right text-text-secondary">
+                                            {item.cncHoldingsCount}
                                         </td>
                                         <td className="py-3 px-4 text-right font-medium text-text-primary">
                                             {item.totalQuantity.toLocaleString("en-IN")}
