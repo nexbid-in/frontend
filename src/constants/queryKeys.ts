@@ -1,4 +1,5 @@
 import type {
+    AdminDashboardRange,
     AdminOrdersQueryDTO,
     AdminPaymentsQueryDTO,
     AdminStocksQuery,
@@ -23,6 +24,7 @@ export const QUERY_KEYS = {
     },
     admin: {
         all: ["admin"],
+        dashboard: (range: AdminDashboardRange) => ["admin", "dashboard", range],
         users: (params: { page: number; limit: number; search: string; status: string }) => [
             "admin",
             "users",

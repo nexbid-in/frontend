@@ -60,6 +60,7 @@ export const API_ROUTES = {
         TOPUP_HISTORY: '/wallet/topup-history',
     },
     ADMIN: {
+        DASHBOARD: '/admin/dashboard',
         USERS: '/admin/users',
         USER_STATUS: (userId: string) => `/admin/users/${userId}/status`,
         ORDERS: '/admin/orders',
