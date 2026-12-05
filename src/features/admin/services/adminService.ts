@@ -3,6 +3,8 @@ import { API_ROUTES } from "@/constants/routes";
 import { buildQueryParams } from "@/utils";
 import type { PaginationMeta } from "@/types";
 import type {
+    AdminDashboardDTO,
+    AdminDashboardRange,
     AdminFundsMetricsDTO,
     AdminOrderDetailsDTO,
     AdminOrderMetricsDTO,
@@ -34,6 +36,14 @@ export interface PaginatedUsersResponseDTO {
 }
 
 export const adminService = {
+    getDashboard: async (range: AdminDashboardRange = "30d"): Promise<AdminDashboardDTO> => {
+        const response = await apiClient.get<{ data: AdminDashboardDTO }>(
+            API_ROUTES.ADMIN.DASHBOARD,
+            { params: { range } }
+        );
+        return response.data.data;
+    },
+
     getUsers: async (
         page: number = 1,
         limit: number = 6,

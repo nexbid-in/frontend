@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDebouncedValue } from "@/hooks";
 import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
@@ -43,8 +44,21 @@ const WALLET_STATUS_OPTIONS: readonly FilterSelectOption<AdminWalletFilterStatus
 
 export function AdminFundsPage() {
     const dispatch = useAppDispatch();
+    const [searchParams, setSearchParams] = useSearchParams();
 
-    const [activeTab, setActiveTab] = useState<AdminFundsTab>("PAYMENTS");
+    const activeTab: AdminFundsTab =
+        searchParams.get("tab")?.toLowerCase() === "wallets" ? "WALLETS" : "PAYMENTS";
+
+    const setActiveTab = (tab: AdminFundsTab) => {
+        const nextParams = new URLSearchParams(searchParams);
+        if (tab === "WALLETS") {
+            nextParams.set("tab", "wallets");
+        } else {
+            nextParams.delete("tab");
+        }
+        setSearchParams(nextParams, { replace: true });
+    };
+
     const limit = 20;
 
     // Payments state
