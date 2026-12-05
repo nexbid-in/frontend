@@ -202,6 +202,8 @@ export interface AdminFundsMetricsDTO {
     totalRealRevenue: number;
     todayRealRevenue: number;
     totalVirtualIssued: number;
+    totalBonusGiven: number;
+    bonusTransactionsCount: number;
     totalActiveWalletBalance: number;
     totalLockedMargin: number;
     successfulTopupsCount: number;

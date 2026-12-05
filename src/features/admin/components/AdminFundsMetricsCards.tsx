@@ -25,6 +25,8 @@ export function AdminFundsMetricsCards({ metrics, isLoading }: AdminFundsMetrics
         totalRealRevenue = 0,
         todayRealRevenue = 0,
         totalVirtualIssued = 0,
+        totalBonusGiven = 0,
+        bonusTransactionsCount = 0,
         totalActiveWalletBalance = 0,
         totalLockedMargin = 0,
         successfulTopupsCount = 0,
@@ -54,23 +56,37 @@ export function AdminFundsMetricsCards({ metrics, isLoading }: AdminFundsMetrics
             label: "Virtual Liquidity",
             badgeLabel: `₹${formatINR(totalActiveWalletBalance)} Active`,
             badgeClassName: "bg-indigo-500/15 text-indigo-400",
-            value: `₹${formatINR(totalVirtualIssued)}`,
+            value: `₹${formatINR(totalVirtualIssued + totalBonusGiven)}`,
             subtitle: `₹${formatINR(totalLockedMargin)} locked margin`,
         },
         {
-            label: "Pending Payments",
-            badgeLabel: "Awaiting",
-            badgeClassName: "bg-amber-500/10 text-amber-400",
-            value: pendingTopupsCount.toLocaleString(),
-            valueClassName: "text-amber-400",
-            subtitle: `₹${formatINR(pendingRealAmount)} pending real amount`,
+            label: "Bonus Given",
+            badgeLabel: "Promo",
+            badgeClassName: "bg-purple-500/15 text-purple-400",
+            value: `₹${formatINR(totalBonusGiven)}`,
+            valueClassName: "text-purple-400",
+            subtitle: `${bonusTransactionsCount.toLocaleString()} bonus credits`,
         },
         {
-            label: "Payment Success Rate",
-            badgeLabel: `${failedTopupsCount.toLocaleString()} Failed`,
-            badgeClassName: failedTopupsCount > 0 ? "bg-red/10 text-red" : "bg-green/10 text-green",
-            value: `${successRatePercentage.toFixed(1)}%`,
-            subtitle: "Across completed & failed attempts",
+            label: "Payments",
+            badgeLabel: `${successRatePercentage.toFixed(1)}% Rate`,
+            badgeClassName:
+                pendingTopupsCount > 0 || failedTopupsCount > 0
+                    ? "bg-amber-500/10 text-amber-400"
+                    : "bg-green/10 text-green",
+            subtitle: `₹${formatINR(pendingRealAmount)} pending real amount`,
+            value: (
+                <span className="flex items-baseline gap-1.5 flex-wrap">
+                    <span className="text-green">{successfulTopupsCount}</span>
+                    <span className="text-[11px] font-medium text-text-secondary">Ok</span>
+                    <span className="text-text-secondary/40 text-xs">/</span>
+                    <span className="text-amber-400">{pendingTopupsCount}</span>
+                    <span className="text-[11px] font-medium text-text-secondary">Pend</span>
+                    <span className="text-text-secondary/40 text-xs">/</span>
+                    <span className="text-red">{failedTopupsCount}</span>
+                    <span className="text-[11px] font-medium text-text-secondary">Fail</span>
+                </span>
+            ),
         },
     ];
 
