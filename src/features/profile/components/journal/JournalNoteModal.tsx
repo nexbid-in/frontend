@@ -1,6 +1,6 @@
 import { useState, type FC, type FormEvent } from "react";
 import { ModalCloseButton, ModalShell, SideBadge, Spinner } from "@/components/ui";
-import { formatCurrencyINR, formatSplitDateTime } from "@/utils";
+import { formatSplitDateTime } from "@/utils";
 import {
     useCreateJournalNoteMutation,
     useJournalDayQuery,
@@ -8,7 +8,7 @@ import {
     useUpdateJournalNoteMutation,
 } from "../../hooks/useJournal";
 import type { JournalMood, JournalNote } from "../../types/journal";
-import { JOURNAL_MOODS, getTodayIstDateStr } from "./journalConstants";
+import { JOURNAL_MOODS, formatOrderTypeLabel, getTodayIstDateStr } from "./journalConstants";
 
 interface JournalNoteModalProps {
     isOpen: boolean;
@@ -382,18 +382,8 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                                                     {trade.quantity} @ ₹{trade.price.toFixed(2)}
                                                 </span>
                                             </div>
-                                            <span
-                                                className={`font-mono font-semibold shrink-0 ${
-                                                    trade.netPnL > 0
-                                                        ? "text-emerald-400"
-                                                        : trade.netPnL < 0
-                                                        ? "text-rose-400"
-                                                        : "text-dash-text-muted"
-                                                }`}
-                                            >
-                                                {trade.netPnL === 0
-                                                    ? "—"
-                                                    : formatCurrencyINR(trade.netPnL, true)}
+                                            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-dash-panel border border-dash-border text-dash-text-muted shrink-0">
+                                                {formatOrderTypeLabel(trade.orderType)}
                                             </span>
                                         </label>
                                     );

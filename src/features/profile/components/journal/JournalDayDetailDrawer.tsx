@@ -3,6 +3,7 @@ import { DrawerShell, ModalCloseButton, SideBadge, Spinner } from "@/components/
 import { formatCalendarDate, formatCurrencyINR, formatSplitDateTime } from "@/utils";
 import { useJournalDayQuery } from "../../hooks/useJournal";
 import type { JournalNote } from "../../types/journal";
+import { formatOrderTypeLabel } from "./journalConstants";
 import { JournalNoteCard } from "./JournalNoteCard";
 
 interface JournalDayDetailDrawerProps {
@@ -207,8 +208,8 @@ export const JournalDayDetailDrawer: FC<JournalDayDetailDrawerProps> = ({
                                                 <th className="py-2.5 px-3">Time</th>
                                                 <th className="py-2.5 px-3">Instrument</th>
                                                 <th className="py-2.5 px-3">Side</th>
+                                                <th className="py-2.5 px-3">Order Type</th>
                                                 <th className="py-2.5 px-3 text-right">Qty / Price</th>
-                                                <th className="py-2.5 px-3 text-right">Net P&amp;L</th>
                                                 <th className="py-2.5 px-3 text-right">Note</th>
                                             </tr>
                                         </thead>
@@ -240,6 +241,13 @@ export const JournalDayDetailDrawer: FC<JournalDayDetailDrawerProps> = ({
                                                                 variant="solid-border"
                                                             />
                                                         </td>
+                                                        <td className="py-2.5 px-3 whitespace-nowrap">
+                                                            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-dash-panel-2 border border-dash-border text-dash-text">
+                                                                {formatOrderTypeLabel(
+                                                                    trade.orderType
+                                                                )}
+                                                            </span>
+                                                        </td>
                                                         <td className="py-2.5 px-3 text-right font-mono whitespace-nowrap">
                                                             <span className="text-dash-text">
                                                                 {trade.quantity}
@@ -248,22 +256,6 @@ export const JournalDayDetailDrawer: FC<JournalDayDetailDrawerProps> = ({
                                                                 {" "}
                                                                 @ ₹{trade.price.toFixed(2)}
                                                             </span>
-                                                        </td>
-                                                        <td
-                                                            className={`py-2.5 px-3 text-right font-mono font-semibold whitespace-nowrap ${
-                                                                trade.netPnL > 0
-                                                                    ? "text-emerald-400"
-                                                                    : trade.netPnL < 0
-                                                                    ? "text-rose-400"
-                                                                    : "text-dash-text-muted"
-                                                            }`}
-                                                        >
-                                                            {trade.netPnL === 0
-                                                                ? "—"
-                                                                : formatCurrencyINR(
-                                                                      trade.netPnL,
-                                                                      true
-                                                                  )}
                                                         </td>
                                                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
                                                             <button

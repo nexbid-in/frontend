@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { SideBadge } from "@/components/ui";
-import { formatCalendarDate, formatCurrencyINR } from "@/utils";
+import { formatCalendarDate } from "@/utils";
 import type { JournalNote } from "../../types/journal";
 import { MOOD_META_MAP } from "./journalConstants";
 
@@ -160,32 +160,18 @@ export const JournalNoteCard: FC<JournalNoteCardProps> = ({
 
                     {note.trades.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
-                            {note.trades.map((trade) => {
-                                const pnlPositive = trade.netPnL >= 0;
-                                return (
-                                    <span
-                                        key={trade.id}
-                                        className="inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded bg-dash-panel border border-dash-border text-dash-text"
-                                    >
-                                        <span className="font-semibold">{trade.symbol}</span>
-                                        <SideBadge side={trade.side} variant="subtle" />
-                                        <span className="text-dash-text-muted font-mono">
-                                            {trade.quantity}
-                                        </span>
-                                        {trade.netPnL !== 0 && (
-                                            <span
-                                                className={`font-mono font-semibold ${
-                                                    pnlPositive
-                                                        ? "text-emerald-400"
-                                                        : "text-rose-400"
-                                                }`}
-                                            >
-                                                {formatCurrencyINR(trade.netPnL, true)}
-                                            </span>
-                                        )}
+                            {note.trades.map((trade) => (
+                                <span
+                                    key={trade.id}
+                                    className="inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded bg-dash-panel border border-dash-border text-dash-text"
+                                >
+                                    <span className="font-semibold">{trade.symbol}</span>
+                                    <SideBadge side={trade.side} variant="subtle" />
+                                    <span className="text-dash-text-muted font-mono">
+                                        {trade.quantity} @ ₹{trade.price.toFixed(2)}
                                     </span>
-                                );
-                            })}
+                                </span>
+                            ))}
                         </div>
                     )}
                 </div>

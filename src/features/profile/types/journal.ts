@@ -17,18 +17,18 @@ export interface JournalTag {
     createdAt?: string;
 }
 
+export type JournalOrderType = "MARKET" | "LIMIT" | "SL" | "SL_M";
+
 export interface DayTradeSummary {
     id: string;
     orderId: string;
     symbol: string;
     side: "BUY" | "SELL";
+    orderType: JournalOrderType;
     productType: "CNC" | "MIS";
     quantity: number;
     price: number;
     tradeValue: number;
-    realizedPnL: number;
-    totalCharges: number;
-    netPnL: number;
     executedAt: string;
 }
 

@@ -129,3 +129,7 @@ export function getMonthBounds(year: number, monthIndex: number): { from: string
         to: `${year}-${monthStr}-${String(lastDay).padStart(2, "0")}`,
     };
 }
+
+export function formatOrderTypeLabel(orderType: string): string {
+    return orderType === "SL_M" ? "SL-M" : orderType;
+}
