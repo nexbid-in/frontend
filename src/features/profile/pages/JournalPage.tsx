@@ -81,15 +81,10 @@ export function JournalPage() {
 
     return (
         <div className="flex flex-col space-y-5 pb-10 animate-in fade-in duration-150">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-dash-border">
-                <div>
-                    <h1 className="text-xl md:text-2xl font-bold text-dash-text tracking-tight">
-                        Trading Journal
-                    </h1>
-                    <p className="text-xs text-dash-text-muted mt-0.5">
-                        Review daily execution P&amp;L, document setups, and tag mindset patterns
-                    </p>
-                </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h1 className="text-xl md:text-2xl font-bold text-dash-text tracking-tight">
+                    Journal
+                </h1>
 
                 <div className="flex items-center gap-2.5 self-start sm:self-auto">
                     <button

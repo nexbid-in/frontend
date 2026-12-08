@@ -1,6 +1,6 @@
 import { useMemo, type FC } from "react";
-import { Spinner, SummaryStatCard } from "@/components/ui";
-import { formatCompactINRMetric, formatCurrencyINR } from "@/utils";
+import { Spinner } from "@/components/ui";
+import { formatCompactINRMetric } from "@/utils";
 import type { JournalCalendarDay, JournalCalendarResponse } from "../../types/journal";
 import { MONTH_NAMES, getTodayIstDateStr } from "./journalConstants";
 
@@ -102,54 +102,8 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
         onChangeMonth(target.getFullYear(), target.getMonth());
     };
 
-    const summary = calendarData?.summary;
-    const netPnL = summary?.netPnL ?? 0;
-    const grossPnL = summary?.grossPnL ?? 0;
-    const totalTrades = summary?.totalTrades ?? 0;
-    const greenDays = summary?.greenDays ?? 0;
-    const redDays = summary?.redDays ?? 0;
-    const totalNotes = summary?.totalNotes ?? 0;
-
     return (
-        <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                <SummaryStatCard
-                    variant="dash-tile"
-                    label="Month Net P&L"
-                    value={formatCurrencyINR(netPnL, true)}
-                    valueClassName={netPnL >= 0 ? "text-emerald-400" : "text-rose-400"}
-                />
-                <SummaryStatCard
-                    variant="dash-tile"
-                    label="Month Gross P&L"
-                    value={formatCurrencyINR(grossPnL, true)}
-                    valueClassName={grossPnL >= 0 ? "text-emerald-400" : "text-rose-400"}
-                />
-                <SummaryStatCard
-                    variant="dash-tile"
-                    label="Executions"
-                    value={totalTrades.toLocaleString("en-IN")}
-                />
-                <SummaryStatCard
-                    variant="dash-tile"
-                    label="Green / Red Days"
-                    value={
-                        <span className="inline-flex items-baseline gap-1.5">
-                            <span className="text-emerald-400">{greenDays}</span>
-                            <span className="text-xs text-dash-text-muted">/</span>
-                            <span className="text-rose-400">{redDays}</span>
-                        </span>
-                    }
-                />
-                <SummaryStatCard
-                    variant="dash-tile"
-                    label="Journal Notes"
-                    value={totalNotes.toLocaleString("en-IN")}
-                    className="col-span-2 sm:col-span-1"
-                />
-            </div>
-
-            <div className="rounded-lg border border-dash-border bg-dash-panel-2/40 p-4 space-y-4">
+        <div className="rounded-lg border border-dash-border bg-dash-panel-2/40 p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                         <button
@@ -300,6 +254,5 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
                     })}
                 </div>
             </div>
-        </div>
     );
 };

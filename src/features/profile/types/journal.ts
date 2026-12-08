@@ -51,15 +51,6 @@ export interface JournalNote {
     updatedAt: string;
 }
 
-export interface JournalCalendarSummary {
-    netPnL: number;
-    grossPnL: number;
-    totalTrades: number;
-    greenDays: number;
-    redDays: number;
-    totalNotes: number;
-}
-
 export interface JournalCalendarDay {
     date: string;
     grossPnL: number;
@@ -71,7 +62,6 @@ export interface JournalCalendarDay {
 export interface JournalCalendarResponse {
     from: string;
     to: string;
-    summary: JournalCalendarSummary;
     days: JournalCalendarDay[];
 }
 
