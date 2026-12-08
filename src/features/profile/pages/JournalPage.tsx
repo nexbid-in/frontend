@@ -1,29 +1,177 @@
-export function JournalPage() {
-    return (
-        <div className="flex flex-col flex-1 h-full">
-            <h1 className="text-2xl font-semibold text-dash-text">Journal</h1>
+import { useMemo, useState } from "react";
+import { ConfirmModal } from "@/components/ui";
+import {
+    useDeleteJournalNoteMutation,
+    useJournalCalendarQuery,
+    useJournalTagsQuery,
+} from "../hooks/useJournal";
+import type { JournalNote } from "../types/journal";
+import {
+    JournalCalendarView,
+    JournalDayDetailDrawer,
+    JournalNoteModal,
+    JournalTagsModal,
+    getMonthBounds,
+    getTodayIstDateStr,
+} from "../components/journal";
 
-            <div className="flex-1 flex flex-col items-center justify-center text-center max-w-md mx-auto py-12">
-                <div className="w-16 h-16 rounded-full bg-dash-panel-2 flex items-center justify-center text-primary-green mb-4">
-                    <svg
-                        className="w-8 h-8"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        strokeWidth="1.5"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
-                        />
-                    </svg>
+interface NoteEditorState {
+    isOpen: boolean;
+    note?: JournalNote | null;
+    initialDate?: string;
+    initialTradeIds?: string[];
+}
+
+export function JournalPage() {
+    const [initialYear, initialMonth] = useMemo(() => {
+        const [y, m] = getTodayIstDateStr().split("-").map(Number);
+        return [y, m - 1] as const;
+    }, []);
+
+    const [monthState, setMonthState] = useState<{ year: number; monthIndex: number }>({
+        year: initialYear,
+        monthIndex: initialMonth,
+    });
+    const [selectedDrawerDate, setSelectedDrawerDate] = useState<string | null>(null);
+    const [noteEditor, setNoteEditor] = useState<NoteEditorState>({ isOpen: false });
+    const [isTagsModalOpen, setIsTagsModalOpen] = useState(false);
+    const [deletingNote, setDeletingNote] = useState<JournalNote | null>(null);
+
+    const calendarBounds = useMemo(
+        () => getMonthBounds(monthState.year, monthState.monthIndex),
+        [monthState.year, monthState.monthIndex]
+    );
+
+    const { data: calendarData, isFetching: isCalendarFetching } =
+        useJournalCalendarQuery(calendarBounds);
+    // Prefetch tags once so starter tags seed automatically and stay ready for Note Editor
+    useJournalTagsQuery();
+
+    const deleteNoteMutation = useDeleteJournalNoteMutation();
+
+    const openCreateNote = (date?: string, initialTradeIds?: string[]) => {
+        setNoteEditor({
+            isOpen: true,
+            note: null,
+            initialDate: date ?? getTodayIstDateStr(),
+            initialTradeIds,
+        });
+    };
+
+    const openEditNote = (note: JournalNote) => {
+        setNoteEditor({
+            isOpen: true,
+            note,
+        });
+    };
+
+    const handleConfirmDeleteNote = async () => {
+        if (!deletingNote || deleteNoteMutation.isPending) return;
+        try {
+            await deleteNoteMutation.mutateAsync(deletingNote.id);
+            setDeletingNote(null);
+        } catch {
+            // Toast feedback handled by mutation hook
+        }
+    };
+
+    const editorKey = `${noteEditor.note?.id ?? "new"}-${noteEditor.initialDate ?? ""}-${(
+        noteEditor.initialTradeIds ?? []
+    ).join(",")}`;
+
+    return (
+        <div className="flex flex-col space-y-5 pb-10 animate-in fade-in duration-150">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-dash-border">
+                <div>
+                    <h1 className="text-xl md:text-2xl font-bold text-dash-text tracking-tight">
+                        Trading Journal
+                    </h1>
+                    <p className="text-xs text-dash-text-muted mt-0.5">
+                        Review daily execution P&amp;L, document setups, and tag mindset patterns
+                    </p>
                 </div>
-                <h2 className="text-xl font-semibold text-dash-text mb-2">Trading Journal & Notes</h2>
-                <p className="text-sm text-dash-text-muted">
-                    Log your daily trading thesis, review past mistakes, and refine your edge over time.
-                </p>
+
+                <div className="flex items-center gap-2.5 self-start sm:self-auto">
+                    <button
+                        type="button"
+                        onClick={() => setIsTagsModalOpen(true)}
+                        className="px-3.5 py-2 rounded-md border border-dash-border bg-dash-panel-2 hover:border-dash-border-hover text-xs font-medium text-dash-text transition-colors cursor-pointer"
+                    >
+                        Manage Tags
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => openCreateNote(selectedDrawerDate ?? undefined)}
+                        className="px-3.5 py-2 rounded-md bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors cursor-pointer shadow-sm"
+                    >
+                        + New Note
+                    </button>
+                </div>
             </div>
+
+            <JournalCalendarView
+                year={monthState.year}
+                monthIndex={monthState.monthIndex}
+                selectedDate={selectedDrawerDate}
+                calendarData={calendarData}
+                isLoading={isCalendarFetching}
+                onChangeMonth={(year, monthIndex) => setMonthState({ year, monthIndex })}
+                onSelectDate={setSelectedDrawerDate}
+                onResetToCurrentMonth={() =>
+                    setMonthState({ year: initialYear, monthIndex: initialMonth })
+                }
+            />
+
+            <JournalDayDetailDrawer
+                date={selectedDrawerDate}
+                onClose={() => setSelectedDrawerDate(null)}
+                onCreateNote={(date, tradeIds) => openCreateNote(date, tradeIds)}
+                onEditNote={openEditNote}
+                onDeleteNote={setDeletingNote}
+            />
+
+            {noteEditor.isOpen && (
+                <JournalNoteModal
+                    key={editorKey}
+                    isOpen={noteEditor.isOpen}
+                    note={noteEditor.note}
+                    initialDate={noteEditor.initialDate}
+                    initialTradeIds={noteEditor.initialTradeIds}
+                    onOpenTagsManager={() => setIsTagsModalOpen(true)}
+                    onClose={() => setNoteEditor({ isOpen: false })}
+                />
+            )}
+
+            {isTagsModalOpen && (
+                <JournalTagsModal
+                    isOpen={isTagsModalOpen}
+                    onClose={() => setIsTagsModalOpen(false)}
+                />
+            )}
+
+            <ConfirmModal
+                isOpen={deletingNote !== null}
+                title="Delete Journal Note"
+                message={
+                    deletingNote ? (
+                        <p>
+                            Are you sure you want to delete{" "}
+                            <strong className="text-dash-text">{deletingNote.title}</strong>? This
+                            action cannot be undone.
+                        </p>
+                    ) : (
+                        ""
+                    )
+                }
+                confirmText={deleteNoteMutation.isPending ? "Deleting..." : "Yes, Delete Note"}
+                confirmButtonVariant="danger"
+                onConfirm={() => void handleConfirmDeleteNote()}
+                onCancel={() => {
+                    if (!deleteNoteMutation.isPending) {
+                        setDeletingNote(null);
+                    }
+                }}
+            />
         </div>
     );
 }

@@ -102,4 +102,12 @@ export const API_ROUTES = {
     DASHBOARD: {
         OVERVIEW: '/dashboard/overview',
     },
+    JOURNAL: {
+        CALENDAR: '/journal/calendar',
+        DAY: (date: string) => `/journal/day/${date}`,
+        NOTES: '/journal/notes',
+        NOTE_BY_ID: (id: string) => `/journal/notes/${id}`,
+        TAGS: '/journal/tags',
+        TAG_BY_ID: (id: string) => `/journal/tags/${id}`,
+    },
 } as const;
