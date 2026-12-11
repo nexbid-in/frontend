@@ -24,7 +24,7 @@ interface CalendarGridCell {
     data?: JournalCalendarDay;
 }
 
-const WEEKDAY_HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+const WEEKDAY_HEADERS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 function getPnLCellClasses(netPnL: number, maxAbsPnL: number): string {
     if (netPnL === 0) {
@@ -71,8 +71,8 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
 
     const gridCells = useMemo<CalendarGridCell[]>(() => {
         const firstDay = new Date(year, monthIndex, 1);
-        // Convert Sunday=0..Saturday=6 into Monday-first offset (0..6)
-        const startOffset = (firstDay.getDay() + 6) % 7;
+        // Sunday=0..Saturday=6 aligns directly with Sun-Sat column headers
+        const startOffset = firstDay.getDay();
         const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
         const totalSlots = Math.ceil((startOffset + daysInMonth) / 7) * 7;
 

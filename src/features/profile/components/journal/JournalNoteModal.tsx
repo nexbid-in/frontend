@@ -163,21 +163,8 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="space-y-1.5">
-                            <label className="text-[11px] font-medium text-dash-text-muted block">
-                                Trade Date
-                            </label>
-                            <input
-                                type="date"
-                                value={tradeDate}
-                                max={todayIst}
-                                onChange={(e) => handleDateChange(e.target.value)}
-                                className="w-full h-9 rounded bg-dash-panel-2 border border-dash-border focus:border-primary-green px-3 text-xs text-dash-text font-mono focus:outline-none"
-                            />
-                        </div>
-
-                        <div className="sm:col-span-2 space-y-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                        <div className="sm:col-span-6 space-y-1.5">
                             <label className="text-[11px] font-medium text-dash-text-muted block">
                                 Entry Title
                             </label>
@@ -187,45 +174,33 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                                 maxLength={120}
                                 onChange={(e) => setTitle(e.target.value)}
                                 placeholder="e.g., Clean ORB breakout on RELIANCE"
-                                className="w-full h-9 rounded bg-dash-panel-2 border border-dash-border focus:border-primary-green px-3 text-xs text-dash-text placeholder-dash-text-muted/60 focus:outline-none"
+                                className="w-full h-9 rounded-md bg-dash-panel-2 border border-dash-border hover:border-dash-border-hover focus:border-primary-green px-3 text-xs text-dash-text placeholder-dash-text-muted/60 focus:outline-none transition-colors"
                             />
                         </div>
-                    </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
+                        <div className="sm:col-span-3 space-y-1.5">
                             <label className="text-[11px] font-medium text-dash-text-muted block">
-                                Mindset / Mood
+                                Trade Date
                             </label>
-                            <div className="flex flex-wrap gap-1.5">
-                                {JOURNAL_MOODS.map((item) => {
-                                    const active = mood === item.value;
-                                    return (
-                                        <button
-                                            key={item.value}
-                                            type="button"
-                                            onClick={() => setMood(active ? null : item.value)}
-                                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
-                                                active
-                                                    ? item.badgeClass
-                                                    : "bg-dash-panel-2 border-dash-border text-dash-text-muted hover:text-dash-text"
-                                            }`}
-                                        >
-                                            <span
-                                                className={`w-1.5 h-1.5 rounded-full ${item.dotClass}`}
-                                            />
-                                            {item.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                            <input
+                                type="date"
+                                value={tradeDate}
+                                max={todayIst}
+                                onChange={(e) => handleDateChange(e.target.value)}
+                                className="w-full h-9 rounded-md bg-dash-panel-2 border border-dash-border hover:border-dash-border-hover focus:border-primary-green px-2.5 text-xs text-dash-text font-mono focus:outline-none transition-colors"
+                            />
                         </div>
 
-                        <div className="space-y-1.5">
-                            <label className="text-[11px] font-medium text-dash-text-muted block">
-                                Discipline Rating ({rating ?? 0}/5)
-                            </label>
-                            <div className="flex items-center gap-1.5 h-9 px-3 rounded bg-dash-panel-2 border border-dash-border w-fit">
+                        <div className="sm:col-span-3 space-y-1.5">
+                            <div className="flex items-center justify-between">
+                                <label className="text-[11px] font-medium text-dash-text-muted">
+                                    Rating
+                                </label>
+                                <span className="text-[10px] font-mono text-dash-text-muted">
+                                    {rating ?? 0}/5
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between h-9 px-2.5 rounded-md bg-dash-panel-2 border border-dash-border">
                                 {[1, 2, 3, 4, 5].map((star) => {
                                     const filled = (rating ?? 0) >= star;
                                     return (
@@ -237,7 +212,7 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                                             aria-label={`Rate ${star} stars`}
                                         >
                                             <svg
-                                                className={`w-4 h-4 ${
+                                                className={`w-3.5 h-3.5 ${
                                                     filled
                                                         ? "fill-amber-400 text-amber-400"
                                                         : "text-dash-text-muted/40 hover:text-amber-300"
@@ -259,6 +234,39 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                         </div>
                     </div>
 
+                    <div className="rounded-lg border border-dash-border bg-dash-panel-2/30 p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                            <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
+                                Mindset / Mood
+                            </label>
+                            <span className="text-[10px] text-dash-text-muted">
+                                {mood ? "Selected" : "Optional"}
+                            </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {JOURNAL_MOODS.map((item) => {
+                                const active = mood === item.value;
+                                return (
+                                    <button
+                                        key={item.value}
+                                        type="button"
+                                        onClick={() => setMood(active ? null : item.value)}
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
+                                            active
+                                                ? item.badgeClass
+                                                : "bg-dash-panel border-dash-border text-dash-text-muted hover:text-dash-text hover:border-dash-border-hover"
+                                        }`}
+                                    >
+                                        <span
+                                            className={`w-1.5 h-1.5 rounded-full ${item.dotClass}`}
+                                        />
+                                        {item.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
                     <div className="space-y-1.5">
                         <label className="text-[11px] font-medium text-dash-text-muted block">
                             Trade Thesis &amp; Post-Trade Reflection
@@ -268,15 +276,22 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
                             placeholder="What worked? What mistakes occurred? Did you follow position sizing and stop-loss rules?"
-                            className="w-full rounded bg-dash-panel-2 border border-dash-border focus:border-primary-green p-3 text-xs text-dash-text placeholder-dash-text-muted/60 focus:outline-none resize-y min-h-[100px]"
+                            className="w-full rounded-md bg-dash-panel-2 border border-dash-border hover:border-dash-border-hover focus:border-primary-green p-3 text-xs text-dash-text placeholder-dash-text-muted/60 focus:outline-none resize-y min-h-[104px] transition-colors leading-relaxed"
                         />
                     </div>
 
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-medium text-dash-text-muted">
-                                Tags (Strategies &amp; Mistakes)
-                            </label>
+                    <div className="rounded-lg border border-dash-border bg-dash-panel-2/30 p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
+                                    Tags
+                                </label>
+                                {selectedTagIds.length > 0 && (
+                                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-primary-green/15 text-primary-green">
+                                        {selectedTagIds.length} selected
+                                    </span>
+                                )}
+                            </div>
                             <button
                                 type="button"
                                 onClick={onOpenTagsManager}
@@ -302,7 +317,7 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium border transition-all cursor-pointer ${
                                                 selected
                                                     ? "ring-1 ring-white/20"
-                                                    : "bg-dash-panel-2 border-dash-border text-dash-text-muted hover:text-dash-text opacity-75 hover:opacity-100"
+                                                    : "bg-dash-panel border-dash-border text-dash-text-muted hover:text-dash-text opacity-80 hover:opacity-100"
                                             }`}
                                             style={
                                                 selected
@@ -326,11 +341,16 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                         )}
                     </div>
 
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-medium text-dash-text-muted">
-                                Link Executed Trades on {tradeDate}
-                            </label>
+                    <div className="rounded-lg border border-dash-border bg-dash-panel-2/30 p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
+                                    Executed Trades
+                                </label>
+                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-dash-panel border border-dash-border text-dash-text-muted">
+                                    {tradeDate}
+                                </span>
+                            </div>
                             {selectedTradeIds.length > 0 && (
                                 <span className="text-[10px] font-semibold text-primary-green">
                                     {selectedTradeIds.length} linked
@@ -339,16 +359,16 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                         </div>
 
                         {isDayLoading ? (
-                            <div className="p-3 rounded border border-dash-border bg-dash-panel-2/40 flex items-center gap-2 text-dash-text-muted">
+                            <div className="py-2 flex items-center gap-2 text-dash-text-muted">
                                 <Spinner size="sm" className="text-primary-green" />
                                 <span>Loading trades for {tradeDate}...</span>
                             </div>
                         ) : availableTrades.length === 0 ? (
-                            <div className="p-3 rounded border border-dash-border bg-dash-panel-2/30 text-[11px] text-dash-text-muted">
+                            <p className="text-[11px] text-dash-text-muted">
                                 No trades recorded on {tradeDate}. You can still save a general session note.
-                            </div>
+                            </p>
                         ) : (
-                            <div className="max-h-40 overflow-y-auto custom-scrollbar rounded-lg border border-dash-border divide-y divide-dash-border bg-dash-panel-2/30">
+                            <div className="max-h-40 overflow-y-auto custom-scrollbar rounded-md border border-dash-border divide-y divide-dash-border bg-dash-panel">
                                 {availableTrades.map((trade) => {
                                     const checked = selectedTradeIds.includes(trade.id);
                                     const timeInfo = formatSplitDateTime(trade.executedAt, {
@@ -382,7 +402,7 @@ export const JournalNoteModal: FC<JournalNoteModalProps> = ({
                                                     {trade.quantity} @ ₹{trade.price.toFixed(2)}
                                                 </span>
                                             </div>
-                                            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-dash-panel border border-dash-border text-dash-text-muted shrink-0">
+                                            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-dash-panel-2 border border-dash-border text-dash-text-muted shrink-0">
                                                 {formatOrderTypeLabel(trade.orderType)}
                                             </span>
                                         </label>
