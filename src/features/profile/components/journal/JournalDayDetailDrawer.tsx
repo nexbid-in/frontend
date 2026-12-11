@@ -10,6 +10,7 @@ interface JournalDayDetailDrawerProps {
     date: string | null;
     onClose: () => void;
     onCreateNote: (date: string, initialTradeIds?: string[]) => void;
+    onViewNote: (note: JournalNote) => void;
     onEditNote: (note: JournalNote) => void;
     onDeleteNote: (note: JournalNote) => void;
 }
@@ -21,6 +22,7 @@ export const JournalDayDetailDrawer: FC<JournalDayDetailDrawerProps> = ({
     date,
     onClose,
     onCreateNote,
+    onViewNote,
     onEditNote,
     onDeleteNote,
 }) => {
@@ -39,6 +41,9 @@ export const JournalDayDetailDrawer: FC<JournalDayDetailDrawerProps> = ({
     const trades = data?.trades ?? [];
     const notes = data?.notes ?? [];
     const netPnL = summary?.netPnL ?? 0;
+    const hasOpenOnly = Boolean(
+        summary && summary.closedTradesCount === 0 && summary.tradesCount > 0
+    );
 
     return (
         <DrawerShell
@@ -57,12 +62,14 @@ export const JournalDayDetailDrawer: FC<JournalDayDetailDrawerProps> = ({
                         {summary && (
                             <span
                                 className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border ${
-                                    netPnL >= 0
+                                    hasOpenOnly
+                                        ? "bg-dash-panel-2 text-dash-text-muted border-dash-border font-sans"
+                                        : netPnL >= 0
                                         ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                                         : "bg-rose-500/15 text-rose-400 border-rose-500/30"
                                 }`}
                             >
-                                {formatCurrencyINR(netPnL, true)}
+                                {hasOpenOnly ? "Open" : formatCurrencyINR(netPnL, true)}
                             </span>
                         )}
                     </div>
@@ -177,12 +184,12 @@ export const JournalDayDetailDrawer: FC<JournalDayDetailDrawerProps> = ({
                                     </button>
                                 </div>
                             ) : (
-                                <div className="space-y-3">
+                                <div className="space-y-2.5">
                                     {notes.map((note) => (
                                         <JournalNoteCard
                                             key={note.id}
                                             note={note}
-                                            showDate={false}
+                                            onView={onViewNote}
                                             onEdit={onEditNote}
                                             onDelete={onDeleteNote}
                                         />

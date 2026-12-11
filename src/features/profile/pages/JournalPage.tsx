@@ -9,6 +9,7 @@ import type { JournalNote } from "../types/journal";
 import {
     JournalCalendarView,
     JournalDayDetailDrawer,
+    JournalNoteDetailModal,
     JournalNoteModal,
     JournalTagsModal,
     getMonthBounds,
@@ -33,6 +34,7 @@ export function JournalPage() {
         monthIndex: initialMonth,
     });
     const [selectedDrawerDate, setSelectedDrawerDate] = useState<string | null>(null);
+    const [viewingNote, setViewingNote] = useState<JournalNote | null>(null);
     const [noteEditor, setNoteEditor] = useState<NoteEditorState>({ isOpen: false });
     const [isTagsModalOpen, setIsTagsModalOpen] = useState(false);
     const [deletingNote, setDeletingNote] = useState<JournalNote | null>(null);
@@ -121,8 +123,16 @@ export function JournalPage() {
                 date={selectedDrawerDate}
                 onClose={() => setSelectedDrawerDate(null)}
                 onCreateNote={(date, tradeIds) => openCreateNote(date, tradeIds)}
+                onViewNote={setViewingNote}
                 onEditNote={openEditNote}
                 onDeleteNote={setDeletingNote}
+            />
+
+            <JournalNoteDetailModal
+                note={viewingNote}
+                onClose={() => setViewingNote(null)}
+                onEdit={openEditNote}
+                onDelete={setDeletingNote}
             />
 
             {noteEditor.isOpen && (
@@ -148,17 +158,16 @@ export function JournalPage() {
                 isOpen={deletingNote !== null}
                 title="Delete Journal Note"
                 message={
-                    deletingNote ? (
-                        <p>
-                            Are you sure you want to delete{" "}
-                            <strong className="text-dash-text">{deletingNote.title}</strong>? This
-                            action cannot be undone.
+                    <div className="space-y-1">
+                        <p className="font-semibold text-dash-text">
+                            Do you really want to delete this note?
                         </p>
-                    ) : (
-                        ""
-                    )
+                        <p className="text-xs text-dash-text-muted">
+                            This action cannot be undone.
+                        </p>
+                    </div>
                 }
-                confirmText={deleteNoteMutation.isPending ? "Deleting..." : "Yes, Delete Note"}
+                confirmText={deleteNoteMutation.isPending ? "Deleting..." : "Delete"}
                 confirmButtonVariant="danger"
                 onConfirm={() => void handleConfirmDeleteNote()}
                 onCancel={() => {

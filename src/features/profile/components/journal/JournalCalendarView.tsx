@@ -172,16 +172,20 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
 
                     {gridCells.map((cell) => {
                         const tradesCount = cell.data?.tradesCount ?? 0;
+                        const closedTradesCount = cell.data?.closedTradesCount ?? 0;
                         const notesCount = cell.data?.notesCount ?? 0;
                         const dayNetPnL = cell.data?.netPnL ?? 0;
+                        const hasOpenOnly = tradesCount > 0 && closedTradesCount === 0;
                         const hasActivity = tradesCount > 0 || notesCount > 0;
                         const isToday = cell.dateStr === todayIst;
                         const isSelected = cell.dateStr === selectedDate;
 
                         const cellSurfaceClass = !cell.isCurrentMonth
                             ? "bg-dash-panel/25 border-dash-border/40 opacity-45"
-                            : tradesCount > 0
+                            : closedTradesCount > 0
                             ? getPnLCellClasses(dayNetPnL, maxAbsPnL)
+                            : hasOpenOnly
+                            ? "bg-dash-panel-2/70 border-dash-border hover:border-dash-border-hover"
                             : "bg-dash-panel border-dash-border/80 hover:border-dash-border-hover";
 
                         return (
@@ -227,15 +231,23 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
                                         {tradesCount > 0 && (
                                             <div
                                                 className={`text-xs font-mono font-bold truncate ${
-                                                    dayNetPnL > 0
+                                                    hasOpenOnly
+                                                        ? "text-dash-text-muted font-sans font-medium"
+                                                        : dayNetPnL > 0
                                                         ? "text-emerald-400"
                                                         : dayNetPnL < 0
                                                         ? "text-rose-400"
                                                         : "text-dash-text"
                                                 }`}
                                             >
-                                                {dayNetPnL >= 0 ? "+" : ""}
-                                                ₹{formatCompactINRMetric(dayNetPnL)}
+                                                {hasOpenOnly ? (
+                                                    "Open"
+                                                ) : (
+                                                    <>
+                                                        {dayNetPnL >= 0 ? "+" : ""}₹
+                                                        {formatCompactINRMetric(dayNetPnL)}
+                                                    </>
+                                                )}
                                             </div>
                                         )}
                                         <div className="text-[10px] text-dash-text-muted">

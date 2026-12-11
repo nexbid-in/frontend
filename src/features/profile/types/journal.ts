@@ -56,6 +56,7 @@ export interface JournalCalendarDay {
     grossPnL: number;
     netPnL: number;
     tradesCount: number;
+    closedTradesCount: number;
     notesCount: number;
 }
 
@@ -70,6 +71,7 @@ export interface JournalDayDetailSummary {
     netPnL: number;
     totalCharges: number;
     tradesCount: number;
+    closedTradesCount: number;
     notesCount: number;
 }
 
