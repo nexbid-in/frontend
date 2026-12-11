@@ -80,7 +80,7 @@ export function JournalPage() {
     ).join(",")}`;
 
     return (
-        <div className="flex flex-col space-y-5 pb-10 animate-in fade-in duration-150">
+        <div className="flex flex-col h-[calc(100vh-10.5rem)] min-h-[460px] space-y-3 animate-in fade-in duration-150">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h1 className="text-xl md:text-2xl font-bold text-dash-text tracking-tight">
                     Journal

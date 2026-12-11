@@ -103,7 +103,7 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
     };
 
     return (
-        <div className="rounded-lg border border-dash-border bg-dash-panel-2/40 p-4 space-y-4">
+        <div className="rounded-lg border border-dash-border bg-dash-panel-2/40 p-4 flex-1 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                         <button
@@ -160,15 +160,19 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
                     </div>
                 </div>
 
-                <div className="grid grid-cols-7 gap-1.5">
-                    {WEEKDAY_HEADERS.map((label) => (
-                        <div
-                            key={label}
-                            className="text-center text-[10px] font-semibold uppercase tracking-wider text-dash-text-muted py-1"
-                        >
-                            {label}
-                        </div>
-                    ))}
+                <div className="flex-1 flex flex-col gap-1.5">
+                    <div className="grid grid-cols-7 gap-1.5 shrink-0">
+                        {WEEKDAY_HEADERS.map((label) => (
+                            <div
+                                key={label}
+                                className="text-center text-[10px] font-semibold uppercase tracking-wider text-dash-text-muted py-1"
+                            >
+                                {label}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1.5 flex-1 auto-rows-fr">
 
                     {gridCells.map((cell) => {
                         const tradesCount = cell.data?.tradesCount ?? 0;
@@ -194,7 +198,7 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
                                 type="button"
                                 disabled={cell.isFuture}
                                 onClick={() => onSelectDate(cell.dateStr)}
-                                className={`min-h-[78px] sm:min-h-[88px] rounded-md border p-2 flex flex-col justify-between text-left transition-all ${cellSurfaceClass} ${
+                                className={`min-h-[58px] rounded-md border p-2 flex flex-col justify-between text-left transition-all ${cellSurfaceClass} ${
                                     isSelected ? "ring-2 ring-primary-green border-primary-green" : ""
                                 } ${
                                     cell.isFuture
@@ -264,6 +268,7 @@ export const JournalCalendarView: FC<JournalCalendarViewProps> = ({
                             </button>
                         );
                     })}
+                    </div>
                 </div>
             </div>
     );
