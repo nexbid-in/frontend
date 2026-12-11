@@ -9,7 +9,6 @@ import type { JournalNote } from "../types/journal";
 import {
     JournalCalendarView,
     JournalDayDetailDrawer,
-    JournalNoteDetailModal,
     JournalNoteModal,
     JournalTagsModal,
     getMonthBounds,
@@ -34,7 +33,6 @@ export function JournalPage() {
         monthIndex: initialMonth,
     });
     const [selectedDrawerDate, setSelectedDrawerDate] = useState<string | null>(null);
-    const [viewingNote, setViewingNote] = useState<JournalNote | null>(null);
     const [noteEditor, setNoteEditor] = useState<NoteEditorState>({ isOpen: false });
     const [isTagsModalOpen, setIsTagsModalOpen] = useState(false);
     const [deletingNote, setDeletingNote] = useState<JournalNote | null>(null);
@@ -123,16 +121,8 @@ export function JournalPage() {
                 date={selectedDrawerDate}
                 onClose={() => setSelectedDrawerDate(null)}
                 onCreateNote={(date, tradeIds) => openCreateNote(date, tradeIds)}
-                onViewNote={setViewingNote}
                 onEditNote={openEditNote}
                 onDeleteNote={setDeletingNote}
-            />
-
-            <JournalNoteDetailModal
-                note={viewingNote}
-                onClose={() => setViewingNote(null)}
-                onEdit={openEditNote}
-                onDelete={setDeletingNote}
             />
 
             {noteEditor.isOpen && (
