@@ -86,20 +86,46 @@ export function JournalPage() {
                     Journal
                 </h1>
 
-                <div className="flex items-center gap-2.5 self-start sm:self-auto">
-                    <button
-                        type="button"
-                        onClick={() => setIsTagsModalOpen(true)}
-                        className="px-3.5 py-2 rounded-md border border-dash-border bg-dash-panel-2 hover:border-dash-border-hover text-xs font-medium text-dash-text transition-colors cursor-pointer"
-                    >
-                        Manage Tags
-                    </button>
+                <div className="flex items-center gap-5 self-start sm:self-auto">
                     <button
                         type="button"
                         onClick={() => openCreateNote(selectedDrawerDate ?? undefined)}
-                        className="px-3.5 py-2 rounded-md bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors cursor-pointer shadow-sm"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-green hover:text-emerald-400 transition-colors cursor-pointer"
                     >
-                        + New Note
+                        <svg
+                            className="w-4 h-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <path d="M14 2v6h6" />
+                            <path d="M12 18v-6" />
+                            <path d="M9 15h6" />
+                        </svg>
+                        <span>Add Note</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setIsTagsModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-dash-text-muted hover:text-dash-text transition-colors cursor-pointer"
+                    >
+                        <svg
+                            className="w-4 h-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
+                            <path d="M6 6h.008v.008H6V6Z" />
+                        </svg>
+                        <span>Manage Tags</span>
                     </button>
                 </div>
             </div>
