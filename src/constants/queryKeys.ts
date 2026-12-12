@@ -96,4 +96,14 @@ export const QUERY_KEYS = {
         all: ["dashboard"],
         overview: () => ["dashboard", "overview"],
     },
+    journal: {
+        all: ["journal"],
+        calendar: (params?: { from?: string; to?: string }) => [
+            "journal",
+            "calendar",
+            params ?? {},
+        ],
+        day: (date: string) => ["journal", "day", date],
+        tags: () => ["journal", "tags"],
+    },
 };
