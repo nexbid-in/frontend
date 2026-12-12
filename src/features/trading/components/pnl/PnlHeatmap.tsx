@@ -82,38 +82,29 @@ export const PnlHeatmap: FC<PnlHeatmapProps> = ({
             const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
 
             const weeks: Array<Array<DayCellData | null>> = [];
-            let currentWeek: Array<DayCellData | null> = [null, null, null, null, null];
-            let hasDaysInCurrentWeek = false;
+            let currentWeek: Array<DayCellData | null> = [null, null, null, null, null, null, null];
 
             for (let day = 1; day <= daysInMonth; day++) {
                 const dateObj = new Date(year, monthIndex, day);
                 const dayOfWeek = dateObj.getDay();
+                const monthStr = (monthIndex + 1).toString().padStart(2, "0");
+                const dayStr = day.toString().padStart(2, "0");
+                const dateKey = `${year}-${monthStr}-${dayStr}`;
 
-                if (dayOfWeek >= 1 && dayOfWeek <= 5) {
-                    const rowIndex = dayOfWeek - 1;
-                    const monthStr = (monthIndex + 1).toString().padStart(2, "0");
-                    const dayStr = day.toString().padStart(2, "0");
-                    const dateKey = `${year}-${monthStr}-${dayStr}`;
+                const data = dayMap.get(dateKey);
+                currentWeek[dayOfWeek] = {
+                    dateStr: dateKey,
+                    dayNum: day,
+                    dayOfWeek,
+                    grossPnL: data?.grossPnL ?? 0,
+                    netPnL: data?.netPnL ?? 0,
+                    tradesCount: data?.tradesCount ?? 0,
+                    hasTrades: Boolean(data && data.tradesCount > 0),
+                };
 
-                    const data = dayMap.get(dateKey);
-                    currentWeek[rowIndex] = {
-                        dateStr: dateKey,
-                        dayNum: day,
-                        dayOfWeek,
-                        grossPnL: data?.grossPnL ?? 0,
-                        netPnL: data?.netPnL ?? 0,
-                        tradesCount: data?.tradesCount ?? 0,
-                        hasTrades: Boolean(data && data.tradesCount > 0),
-                    };
-                    hasDaysInCurrentWeek = true;
-
-                    if (dayOfWeek === 5 || day === daysInMonth) {
-                        weeks.push([...currentWeek]);
-                        currentWeek = [null, null, null, null, null];
-                        hasDaysInCurrentWeek = false;
-                    }
-                } else if (day === daysInMonth && hasDaysInCurrentWeek) {
+                if (dayOfWeek === 6 || day === daysInMonth) {
                     weeks.push([...currentWeek]);
+                    currentWeek = [null, null, null, null, null, null, null];
                 }
             }
 
@@ -183,12 +174,14 @@ export const PnlHeatmap: FC<PnlHeatmapProps> = ({
                 <div className="flex items-start justify-between w-full">
                     <div className="flex flex-col items-center pr-2 shrink-0">
                         <div className="h-4 mb-2" />
-                        <div className="grid grid-rows-5 gap-1 text-[10px] text-dash-text-muted font-medium select-none">
+                        <div className="grid grid-rows-7 gap-1 text-[10px] text-dash-text-muted font-medium select-none">
+                            <span className="w-3 h-2.5 sm:h-3 flex items-center justify-center opacity-0 pointer-events-none">S</span>
                             <span className="w-3 h-2.5 sm:h-3 flex items-center justify-center">M</span>
                             <span className="w-3 h-2.5 sm:h-3 flex items-center justify-center opacity-0 pointer-events-none">T</span>
                             <span className="w-3 h-2.5 sm:h-3 flex items-center justify-center">W</span>
                             <span className="w-3 h-2.5 sm:h-3 flex items-center justify-center opacity-0 pointer-events-none">T</span>
                             <span className="w-3 h-2.5 sm:h-3 flex items-center justify-center">F</span>
+                            <span className="w-3 h-2.5 sm:h-3 flex items-center justify-center opacity-0 pointer-events-none">S</span>
                         </div>
                     </div>
 
@@ -201,7 +194,7 @@ export const PnlHeatmap: FC<PnlHeatmapProps> = ({
 
                                 <div className="flex gap-0.5 sm:gap-1">
                                     {block.weeks.map((week, wIdx) => (
-                                        <div key={wIdx} className="grid grid-rows-5 gap-1">
+                                        <div key={wIdx} className="grid grid-rows-7 gap-1">
                                             {week.map((day, rIdx) => {
                                                 if (!day) {
                                                     return (
