@@ -106,4 +106,9 @@ export const QUERY_KEYS = {
         day: (date: string) => ["journal", "day", date],
         tags: () => ["journal", "tags"],
     },
+    notifications: {
+        all: ["notifications"],
+        list: (unreadOnly: boolean) => ["notifications", "list", { unreadOnly }],
+        unreadCount: () => ["notifications", "unread-count"],
+    },
 };

@@ -7,6 +7,7 @@ import { Toast, ConfirmModal } from "@/components/ui";
 import { NavbarNiftyTicker } from "./NavbarNiftyTicker";
 import { NavbarMarginAvailable } from "./NavbarMarginAvailable";
 import { UserMenuDropdown } from "./UserMenuDropdown";
+import { NotificationBell } from "@/features/notifications";
 import {
     StockSearchModal,
     useWatchlistQuery,
@@ -134,6 +135,8 @@ export function AppLayout() {
                     >
                         Add Funds
                     </Link>
+
+                    <NotificationBell />
 
                     <UserMenuDropdown
                         user={user}
