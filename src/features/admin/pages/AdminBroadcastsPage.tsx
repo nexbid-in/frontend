@@ -183,11 +183,11 @@ export function AdminBroadcastsPage() {
                 itemCount={broadcasts.length}
                 itemLabel="announcements"
                 onPageChange={setPage}
-                viewportClassName="min-h-[320px] max-h-[520px] custom-scrollbar"
+                viewportClassName="h-[calc(100vh-370px)] min-h-[260px] custom-scrollbar"
             >
                 <table className="w-full text-left border-collapse">
-                    <thead>
-                        <tr className="border-b border-border-muted bg-panel-2/40 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                    <thead className="sticky top-0 z-10 bg-panel-2">
+                        <tr className="border-b border-border-muted text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
                             <th className="py-3 px-6">Severity</th>
                             <th className="py-3 px-4">Announcement</th>
                             <th className="py-3 px-4">Audience</th>
@@ -204,7 +204,7 @@ export function AdminBroadcastsPage() {
                                     key={item.id}
                                     className="hover:bg-panel-2/40 transition-colors"
                                 >
-                                    <td className="py-4 px-6 align-top whitespace-nowrap">
+                                    <td className="py-3 px-6 align-top whitespace-nowrap">
                                         <span
                                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                                                 SEVERITY_BADGE_CLASSES[item.severity] ??
@@ -214,20 +214,20 @@ export function AdminBroadcastsPage() {
                                             {item.severity}
                                         </span>
                                     </td>
-                                    <td className="py-4 px-4 align-top max-w-xl">
+                                    <td className="py-3 px-4 align-top max-w-xl">
                                         <p className="text-sm font-semibold text-text-primary">
                                             {item.title}
                                         </p>
-                                        <p className="text-xs text-text-secondary mt-1 leading-relaxed break-words">
+                                        <p className="text-xs text-text-secondary mt-0.5 leading-relaxed break-words">
                                             {item.message}
                                         </p>
                                     </td>
-                                    <td className="py-4 px-4 align-top whitespace-nowrap">
+                                    <td className="py-3 px-4 align-top whitespace-nowrap">
                                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-panel-2 text-text-secondary border border-border-muted">
                                             All Users
                                         </span>
                                     </td>
-                                    <td className="py-4 px-6 align-top text-right whitespace-nowrap">
+                                    <td className="py-3 px-6 align-top text-right whitespace-nowrap">
                                         <p className="text-xs font-medium text-text-primary">
                                             {date}
                                         </p>
