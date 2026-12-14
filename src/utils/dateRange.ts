@@ -54,6 +54,22 @@ export function formatDateTimeINR(
     );
 }
 
+export function formatRelativeTime(isoDate: string): string {
+    const d = toValidDate(isoDate);
+    if (!d) return "";
+
+    const diffSeconds = Math.floor((Date.now() - d.getTime()) / 1000);
+    if (diffSeconds < 45) return "Just now";
+    if (diffSeconds < 3600) return `${Math.floor(diffSeconds / 60)}m ago`;
+    if (diffSeconds < 86400) return `${Math.floor(diffSeconds / 3600)}h ago`;
+    if (diffSeconds < 604800) return `${Math.floor(diffSeconds / 86400)}d ago`;
+
+    return d.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+    });
+}
+
 export function formatShortDate(
     dateInput: string | Date | null | undefined,
     fallback: string = "—"

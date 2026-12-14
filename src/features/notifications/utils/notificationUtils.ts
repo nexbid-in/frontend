@@ -1,4 +1,5 @@
 import { APP_ROUTES } from "@/constants/routes";
+import { formatRelativeTime } from "@/utils";
 import type { NotificationItem, NotificationSeverity } from "../types";
 
 const ORDER_TOAST_SUPPRESSION_TTL_MS = 10_000;
@@ -50,22 +51,7 @@ export function mapSeverityToToastType(
     }
 }
 
-export function formatRelativeTime(isoDate: string): string {
-    const date = new Date(isoDate);
-    const timestamp = date.getTime();
-    if (Number.isNaN(timestamp)) return "";
-
-    const diffSeconds = Math.floor((Date.now() - timestamp) / 1000);
-    if (diffSeconds < 45) return "Just now";
-    if (diffSeconds < 3600) return `${Math.floor(diffSeconds / 60)}m ago`;
-    if (diffSeconds < 86400) return `${Math.floor(diffSeconds / 3600)}h ago`;
-    if (diffSeconds < 604800) return `${Math.floor(diffSeconds / 86400)}d ago`;
-
-    return date.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-    });
-}
+export { formatRelativeTime };
 
 export function getNotificationCategoryLabel(notification: NotificationItem): string {
     switch (notification.type) {
@@ -87,6 +73,10 @@ export function getNotificationCategoryLabel(notification: NotificationItem): st
             return "Wallet";
         case "ACCOUNT_STATUS_CHANGED":
             return "Account";
+        case "TICKET_CREATED":
+        case "TICKET_REPLIED":
+        case "TICKET_STATUS_CHANGED":
+            return "Support";
         default:
             return notification.isGlobal ? "Announcement" : "Update";
     }
@@ -105,6 +95,7 @@ export function resolveNotificationTarget(
     const orderId = typeof meta.orderId === "string" ? meta.orderId : undefined;
     const paymentOrderId =
         typeof meta.paymentOrderId === "string" ? meta.paymentOrderId : undefined;
+    const ticketId = typeof meta.ticketId === "string" ? meta.ticketId : undefined;
 
     switch (notification.type) {
         case "INSTRUMENT_LISTED":
@@ -124,8 +115,21 @@ export function resolveNotificationTarget(
             return { path: APP_ROUTES.USER.FUNDS };
         case "ACCOUNT_STATUS_CHANGED":
             return { path: APP_ROUTES.USER.PROFILE };
+        case "TICKET_CREATED":
+        case "TICKET_REPLIED":
+        case "TICKET_STATUS_CHANGED":
+            return {
+                path: ticketId
+                    ? `${APP_ROUTES.USER.PROFILE_TICKETS}?ticketId=${encodeURIComponent(ticketId)}`
+                    : APP_ROUTES.USER.PROFILE_TICKETS,
+            };
         case "SYSTEM_ANNOUNCEMENT":
         default:
+            if (ticketId) {
+                return {
+                    path: `${APP_ROUTES.USER.PROFILE_TICKETS}?ticketId=${encodeURIComponent(ticketId)}`,
+                };
+            }
             if (orderId) return { path: APP_ROUTES.USER.ORDERS };
             if (paymentOrderId) return { path: APP_ROUTES.USER.FUNDS };
             if (symbol) return { path: APP_ROUTES.USER.WATCHLIST, symbol };

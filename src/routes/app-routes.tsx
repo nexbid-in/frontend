@@ -32,6 +32,7 @@ import {
     AdminLayout,
     AdminOrdersPage,
     AdminStocksPage,
+    AdminSupportPage,
     AdminUsersPage,
 } from "@/features/admin";
 
@@ -140,6 +141,10 @@ const router = createBrowserRouter([
                     {
                         path: APP_ROUTES.ADMIN.BROADCASTS,
                         element: withSuspense(<AdminBroadcastsPage />),
+                    },
+                    {
+                        path: APP_ROUTES.ADMIN.SUPPORT,
+                        element: withSuspense(<AdminSupportPage />),
                     },
                 ],
             },

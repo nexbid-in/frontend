@@ -6,6 +6,10 @@ import type {
     AdminWalletsQueryDTO,
 } from "@/features/admin";
 import type { PnlStatementQueryParams, TradebookQueryParams } from "@/features/trading";
+import type {
+    AdminTicketsQueryParams,
+    UserTicketsQueryParams,
+} from "@/features/tickets";
 
 export const QUERY_KEYS = {
     wallet: {
@@ -60,6 +64,25 @@ export const QUERY_KEYS = {
             "broadcasts",
             params,
         ],
+        ticketsAll: () => ["admin", "tickets"] as const,
+        ticketMetrics: () => ["admin", "tickets", "metrics"] as const,
+        ticketQueues: () => ["admin", "tickets", "queue"] as const,
+        ticketQueue: (params: AdminTicketsQueryParams) => [
+            "admin",
+            "tickets",
+            "queue",
+            params,
+        ],
+        ticketDetail: (ticketId: string) => ["admin", "tickets", "detail", ticketId],
+    },
+    tickets: {
+        all: ["tickets"] as const,
+        lists: () => ["tickets", "list"] as const,
+        list: (params: UserTicketsQueryParams) => ["tickets", "list", params],
+        details: () => ["tickets", "detail"] as const,
+        detail: (ticketId: string) => ["tickets", "detail", ticketId],
+        contextOrders: () => ["tickets", "context", "orders"] as const,
+        contextTopups: () => ["tickets", "context", "topups"] as const,
     },
     profile: {
         details: () => ["profile"],
