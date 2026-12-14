@@ -30,6 +30,7 @@ export const APP_ROUTES = {
         STOCKS: '/admin/stocks',
         ORDERS: '/admin/orders',
         SUPPORT: '/admin/support',
+        BROADCASTS: '/admin/broadcasts',
     }
 } as const;
 
@@ -75,6 +76,13 @@ export const API_ROUTES = {
         FUNDS_RECONCILE_PAYMENT: (paymentOrderId: string) => `/admin/funds/payments/${paymentOrderId}/reconcile`,
         FUNDS_WALLETS: '/admin/funds/wallets',
         FUNDS_WALLET_STATUS: (userId: string) => `/admin/funds/wallets/${userId}/status`,
+        NOTIFICATIONS_BROADCAST: '/admin/notifications/broadcast',
+    },
+    NOTIFICATIONS: {
+        ROOT: '/notifications',
+        UNREAD_COUNT: '/notifications/unread-count',
+        MARK_READ: (id: string) => `/notifications/${id}/read`,
+        MARK_ALL_READ: '/notifications/read-all',
     },
     STOCKS: {
         SEARCH: '/stocks/search',

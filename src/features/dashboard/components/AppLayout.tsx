@@ -7,6 +7,7 @@ import { Toast, ConfirmModal } from "@/components/ui";
 import { NavbarNiftyTicker } from "./NavbarNiftyTicker";
 import { NavbarMarginAvailable } from "./NavbarMarginAvailable";
 import { UserMenuDropdown } from "./UserMenuDropdown";
+import { NotificationBell } from "@/features/notifications";
 import {
     StockSearchModal,
     useWatchlistQuery,
@@ -128,12 +129,7 @@ export function AppLayout() {
                 <div className="flex items-center gap-5 text-sm shrink-0">
                     <NavbarMarginAvailable />
 
-                    <Link
-                        to={APP_ROUTES.USER.FUNDS}
-                        className="text-dash-text-muted hover:text-dash-text text-xs font-medium border border-dash-border hover:border-dash-text-muted hover:bg-dash-panel-2 px-3 py-1 rounded-md transition-all duration-150 cursor-pointer"
-                    >
-                        Add Funds
-                    </Link>
+                    <NotificationBell />
 
                     <UserMenuDropdown
                         user={user}

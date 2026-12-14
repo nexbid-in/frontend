@@ -55,6 +55,11 @@ export const QUERY_KEYS = {
             "wallets",
             params,
         ],
+        broadcasts: (params: { page: number; limit: number; severity?: string; search?: string }) => [
+            "admin",
+            "broadcasts",
+            params,
+        ],
     },
     profile: {
         details: () => ["profile"],
@@ -105,5 +110,10 @@ export const QUERY_KEYS = {
         ],
         day: (date: string) => ["journal", "day", date],
         tags: () => ["journal", "tags"],
+    },
+    notifications: {
+        all: ["notifications"],
+        list: (unreadOnly: boolean) => ["notifications", "list", { unreadOnly }],
+        unreadCount: () => ["notifications", "unread-count"],
     },
 };

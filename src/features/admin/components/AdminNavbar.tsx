@@ -25,6 +25,8 @@ export function AdminNavbar({ title, onToggleMobileSidebar }: AdminNavbarProps) 
                 return "Orders";
             case APP_ROUTES.ADMIN.SUPPORT:
                 return "Support";
+            case APP_ROUTES.ADMIN.BROADCASTS:
+                return "Broadcasts";
             default:
                 return "Admin Console";
         }

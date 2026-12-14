@@ -170,6 +170,29 @@ export function AdminSidebar({ isMobileOpen = false, onCloseMobile }: AdminSideb
                         Operations
                     </p>
                     <NavLink
+                        to={APP_ROUTES.ADMIN.BROADCASTS}
+                        onClick={onCloseMobile}
+                        className={getLinkClass}
+                    >
+                        {({ isActive }) => (
+                            <>
+                                <svg
+                                    className={`w-4 h-4 ${isActive ? "text-primary-green" : "text-current"}`}
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path d="M3 11l18-5v12L3 14v-3z" />
+                                    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                                </svg>
+                                Broadcasts
+                            </>
+                        )}
+                    </NavLink>
+                    <NavLink
                         to={APP_ROUTES.ADMIN.SUPPORT}
                         onClick={onCloseMobile}
                         className={getLinkClass}

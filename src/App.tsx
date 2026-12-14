@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { AppRoutes } from "./routes/app-routes";
 import { useAppDispatch } from "./store/hooks";
 import { authService, setAuthFailed, setCredentials } from "@/features/auth";
+import { NotificationProvider } from "@/features/notifications";
 
 function App() {
     const dispatch = useAppDispatch();
@@ -26,7 +27,11 @@ function App() {
         checkSession();
     }, [dispatch]);
     
-    return <AppRoutes />;
+    return (
+        <NotificationProvider>
+            <AppRoutes />
+        </NotificationProvider>
+    );
 }
 
 export default App;

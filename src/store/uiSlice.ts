@@ -5,7 +5,7 @@ export type Theme = 'dark' | 'light';
 export interface ToastNotification {
     title: string;
     message: string;
-    type?: 'success' | 'info' | 'error';
+    type?: 'success' | 'info' | 'warning' | 'error';
     duration?: number;
 }
 

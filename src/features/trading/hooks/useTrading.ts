@@ -3,6 +3,7 @@ import { tradingService } from "../services/tradingService";
 import { QUERY_KEYS } from "@/constants/queryKeys";
 import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
+import { markOrderToastShown } from "@/features/notifications";
 import type {
     PlaceOrderRequestDTO,
     OrderStatus,
@@ -86,6 +87,9 @@ export function usePlaceOrderMutation() {
             queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.all });
 
             const isAmo = Boolean(data.isAmo);
+            if (!isAmo && data.status === "EXECUTED") {
+                markOrderToastShown(data.id);
+            }
             const statusText = isAmo
                 ? "placed as After Market Order (AMO) — queued for market open at 09:15 AM IST"
                 : data.status === "EXECUTED"

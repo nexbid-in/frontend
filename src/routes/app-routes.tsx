@@ -26,6 +26,7 @@ import { OrdersPage, PnLStatementPage, PortfolioPage, TradeBookPage } from "@/fe
 import { FundsPage } from "@/features/funds";
 import { JournalPage, MyTicketsPage, PersonalDetailsPage, ProfileLayout } from "@/features/profile";
 import {
+    AdminBroadcastsPage,
     AdminDashboardPage,
     AdminFundsPage,
     AdminLayout,
@@ -135,6 +136,10 @@ const router = createBrowserRouter([
                     {
                         path: APP_ROUTES.ADMIN.FUNDS,
                         element: withSuspense(<AdminFundsPage />),
+                    },
+                    {
+                        path: APP_ROUTES.ADMIN.BROADCASTS,
+                        element: withSuspense(<AdminBroadcastsPage />),
                     },
                 ],
             },

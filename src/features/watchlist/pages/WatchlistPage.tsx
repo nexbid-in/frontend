@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
     useWatchlistQuery,
     useAddToWatchlistMutation,
@@ -17,6 +18,8 @@ export function WatchlistPage() {
     const removeMutation = useRemoveFromWatchlistMutation();
 
     const userId = useAppSelector((state) => state.auth.user?.id);
+    const location = useLocation();
+    const stateSymbol = (location.state as { symbol?: string } | null)?.symbol;
     const lastStockStorageKey = userId ? `nexbid_last_stock_${userId}` : "nexbid_last_stock_guest";
 
     const [prevUserId, setPrevUserId] = useState(userId);
@@ -33,6 +36,14 @@ export function WatchlistPage() {
         setPrevUserId(userId);
         const savedStock = typeof window !== "undefined" ? localStorage.getItem(lastStockStorageKey) : null;
         setSelectedStockId(savedStock);
+    }
+
+    const [prevStateSymbol, setPrevStateSymbol] = useState(stateSymbol);
+    if (prevStateSymbol !== stateSymbol) {
+        setPrevStateSymbol(stateSymbol);
+        if (stateSymbol) {
+            setSelectedStockId(stateSymbol);
+        }
     }
 
     const [activeViewMode, setActiveViewMode] = useState<"chart" | "overview">("chart");
