@@ -2,7 +2,9 @@ import { apiClient } from "@/config/apiClient";
 import { API_ROUTES } from "@/constants/routes";
 import type { ApiSuccessResponse } from "@/types";
 import type {
+    AdminBroadcastsResponseDTO,
     BroadcastNotificationRequestDTO,
+    GetBroadcastsParams,
     GetNotificationsParams,
     MarkAllReadResponseDTO,
     NotificationItem,
@@ -52,6 +54,26 @@ export const notificationService = {
         const response = await apiClient.post<ApiSuccessResponse<NotificationItem>>(
             API_ROUTES.ADMIN.NOTIFICATIONS_BROADCAST,
             payload
+        );
+        return response.data.data;
+    },
+
+    getBroadcastHistory: async ({
+        page = 1,
+        limit = 10,
+        severity,
+        search,
+    }: GetBroadcastsParams = {}): Promise<AdminBroadcastsResponseDTO> => {
+        const params: Record<string, string | number> = { page, limit };
+        if (severity && severity !== "ALL") {
+            params.severity = severity;
+        }
+        if (search && search.trim()) {
+            params.search = search.trim();
+        }
+        const response = await apiClient.get<ApiSuccessResponse<AdminBroadcastsResponseDTO>>(
+            API_ROUTES.ADMIN.NOTIFICATIONS_BROADCAST,
+            { params }
         );
         return response.data.data;
     },

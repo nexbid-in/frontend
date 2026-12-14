@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
 import { notificationService, type NotificationSeverity } from "@/features/notifications";
 import { useAppDispatch } from "@/store/hooks";
@@ -89,6 +90,7 @@ export function BroadcastAnnouncementModal({
 }: BroadcastAnnouncementModalProps) {
     const titleId = useId();
     const dispatch = useAppDispatch();
+    const queryClient = useQueryClient();
 
     const [title, setTitle] = useState("");
     const [message, setMessage] = useState("");
@@ -141,6 +143,7 @@ export function BroadcastAnnouncementModal({
                 message: trimmedMessage,
                 severity,
             });
+            await queryClient.invalidateQueries({ queryKey: ["admin", "broadcasts"] });
             dispatch(
                 showToast({
                     type: "success",
@@ -373,7 +376,7 @@ export function BroadcastAnnouncementModal({
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-4 py-2 rounded-lg bg-primary-green hover:bg-primary-green-hover text-slate-950 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 disabled:opacity-60"
+                            className="px-4 py-2 rounded-lg bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 disabled:opacity-60"
                         >
                             {isSubmitting && <Spinner size="sm" />}
                             <span>{isSubmitting ? "Broadcasting..." : "Send Broadcast"}</span>

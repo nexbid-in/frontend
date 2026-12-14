@@ -55,6 +55,11 @@ export const QUERY_KEYS = {
             "wallets",
             params,
         ],
+        broadcasts: (params: { page: number; limit: number; severity?: string; search?: string }) => [
+            "admin",
+            "broadcasts",
+            params,
+        ],
     },
     profile: {
         details: () => ["profile"],

@@ -62,6 +62,18 @@ export interface GetNotificationsParams {
     unreadOnly?: boolean;
 }
 
+export interface GetBroadcastsParams {
+    page?: number;
+    limit?: number;
+    severity?: NotificationSeverity | "ALL";
+    search?: string;
+}
+
+export interface AdminBroadcastsResponseDTO {
+    broadcasts: NotificationItem[];
+    pagination: NotificationPagination;
+}
+
 export type NotificationWsServerMessage =
     | { type: "CONNECTED"; data: { timestamp: number } }
     | { type: "PONG"; data: { timestamp: number } }

@@ -30,6 +30,7 @@ export const APP_ROUTES = {
         STOCKS: '/admin/stocks',
         ORDERS: '/admin/orders',
         SUPPORT: '/admin/support',
+        BROADCASTS: '/admin/broadcasts',
     }
 } as const;
 
