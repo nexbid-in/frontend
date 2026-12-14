@@ -67,6 +67,62 @@ export function formatRelativeTime(isoDate: string): string {
     });
 }
 
+export type NotificationDateGroup = "Today" | "Yesterday" | "Earlier";
+
+export function groupNotificationsByDate(
+    items: NotificationItem[]
+): Array<{ label: NotificationDateGroup; items: NotificationItem[] }> {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfYesterday = startOfToday - 86_400_000;
+
+    const groups: Record<NotificationDateGroup, NotificationItem[]> = {
+        Today: [],
+        Yesterday: [],
+        Earlier: [],
+    };
+
+    for (const item of items) {
+        const ts = new Date(item.createdAt).getTime();
+        if (Number.isNaN(ts) || ts < startOfYesterday) {
+            groups.Earlier.push(item);
+        } else if (ts >= startOfToday) {
+            groups.Today.push(item);
+        } else {
+            groups.Yesterday.push(item);
+        }
+    }
+
+    return (["Today", "Yesterday", "Earlier"] as const)
+        .filter((label) => groups[label].length > 0)
+        .map((label) => ({ label, items: groups[label] }));
+}
+
+export function getNotificationCategoryLabel(notification: NotificationItem): string {
+    switch (notification.type) {
+        case "SYSTEM_ANNOUNCEMENT":
+            return "Announcement";
+        case "INSTRUMENT_LISTED":
+        case "INSTRUMENT_STATUS_CHANGED":
+            return "Market";
+        case "ORDER_EXECUTED":
+        case "ORDER_REJECTED":
+        case "ORDER_CANCELLED":
+        case "AMO_DISPATCHED":
+        case "AUTO_SQUARE_OFF":
+        case "EOD_ORDER_EXPIRED":
+            return "Orders";
+        case "PAYMENT_SUCCESS":
+        case "PAYMENT_FAILED":
+        case "WALLET_STATUS_CHANGED":
+            return "Wallet";
+        case "ACCOUNT_STATUS_CHANGED":
+            return "Account";
+        default:
+            return notification.isGlobal ? "Announcement" : "Update";
+    }
+}
+
 export interface NotificationTarget {
     path: string;
     symbol?: string;

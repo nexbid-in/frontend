@@ -6,78 +6,141 @@ import { useAppSelector } from "@/store/hooks";
 import { useNotifications } from "../hooks/useNotifications";
 import {
     formatRelativeTime,
+    getNotificationCategoryLabel,
     resolveNotificationTarget,
 } from "../utils/notificationUtils";
 import type { NotificationItem, NotificationSeverity } from "../types";
 
-const SEVERITY_STYLES: Record<
-    NotificationSeverity,
-    { container: string; icon: ReactNode }
-> = {
-    SUCCESS: {
-        container: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-        icon: (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2.2"
-                    d="M5 13l4 4L19 7"
-                />
-            </svg>
-        ),
-    },
-    WARNING: {
-        container: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-        icon: (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
-                />
-            </svg>
-        ),
-    },
-    CRITICAL: {
-        container: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-        icon: (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 7.5h.01"
-                />
-            </svg>
-        ),
-    },
-    INFO: {
-        container: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-        icon: (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-            </svg>
-        ),
-    },
+const SEVERITY_CONTAINER_STYLES: Record<NotificationSeverity, string> = {
+    SUCCESS: "bg-emerald-500/15 text-emerald-400",
+    WARNING: "bg-amber-500/15 text-amber-400",
+    CRITICAL: "bg-rose-500/15 text-rose-400",
+    INFO: "bg-blue-500/15 text-blue-400",
 };
+
+function renderSeverityFallbackIcon(severity: NotificationSeverity): ReactNode {
+    switch (severity) {
+        case "SUCCESS":
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                        fillRule="evenodd"
+                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"
+                        clipRule="evenodd"
+                    />
+                </svg>
+            );
+        case "WARNING":
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                        fillRule="evenodd"
+                        d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+                        clipRule="evenodd"
+                    />
+                </svg>
+            );
+        case "CRITICAL":
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                        fillRule="evenodd"
+                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z"
+                        clipRule="evenodd"
+                    />
+                </svg>
+            );
+        case "INFO":
+        default:
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                        fillRule="evenodd"
+                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z"
+                        clipRule="evenodd"
+                    />
+                </svg>
+            );
+    }
+}
+
+function getNotificationIcon(item: NotificationItem): ReactNode {
+    switch (item.type) {
+        case "SYSTEM_ANNOUNCEMENT":
+            if (item.severity === "CRITICAL" || item.severity === "WARNING") {
+                return renderSeverityFallbackIcon(item.severity);
+            }
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M13.923 3.123a.75.75 0 01.773-.043l.5.25a.75.75 0 01.414.67v12a.75.75 0 01-.414.67l-.5.25a.75.75 0 01-.995-.336l-1.91-3.344H6.5a2.5 2.5 0 01-2.5-2.5v-1.5a2.5 2.5 0 012.5-2.5h5.291l1.91-3.344a.75.75 0 01.222-.273zM5.5 14.5v2a.75.75 0 001.5 0v-2H5.5z" />
+                </svg>
+            );
+        case "PAYMENT_SUCCESS":
+        case "PAYMENT_FAILED":
+        case "WALLET_STATUS_CHANGED":
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M2.5 5A2.5 2.5 0 015 2.5h10A2.5 2.5 0 0117.5 5v1.054a2.25 2.25 0 00-1.5-.554H4a2.25 2.25 0 00-1.5.554V5z" />
+                    <path
+                        fillRule="evenodd"
+                        d="M2.5 8.75A2.25 2.25 0 014.75 6.5h10.5A2.25 2.25 0 0117.5 8.75v5.5a2.25 2.25 0 01-2.25 2.25H4.75A2.25 2.25 0 012.5 14.25v-5.5zm10.25 2.5a1 1 0 100 2h1.5a1 1 0 100-2h-1.5z"
+                        clipRule="evenodd"
+                    />
+                </svg>
+            );
+        case "ORDER_EXECUTED":
+        case "ORDER_REJECTED":
+        case "ORDER_CANCELLED":
+        case "AMO_DISPATCHED":
+        case "AUTO_SQUARE_OFF":
+        case "EOD_ORDER_EXPIRED":
+            if (item.severity === "CRITICAL" || item.severity === "WARNING") {
+                return renderSeverityFallbackIcon(item.severity);
+            }
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                        fillRule="evenodd"
+                        d="M12.577 4.878a.75.75 0 01.919-.53l4.78 1.281a.75.75 0 01.531.919l-1.281 4.78a.75.75 0 01-1.449-.387l.81-3.022a19.407 19.407 0 00-5.594 5.203.75.75 0 01-1.139.093L7 10.06l-4.72 4.72a.75.75 0 01-1.06-1.061l5.25-5.25a.75.75 0 011.06 0l3.074 3.073a20.923 20.923 0 015.545-4.931l-3.042-.815a.75.75 0 01-.53-.919z"
+                        clipRule="evenodd"
+                    />
+                </svg>
+            );
+        case "INSTRUMENT_LISTED":
+        case "INSTRUMENT_STATUS_CHANGED":
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M15.5 2A1.5 1.5 0 0014 3.5v13a1.5 1.5 0 001.5 1.5h1a1.5 1.5 0 001.5-1.5v-13A1.5 1.5 0 0016.5 2h-1zM9.5 6A1.5 1.5 0 008 7.5v9A1.5 1.5 0 009.5 18h1a1.5 1.5 0 001.5-1.5v-9A1.5 1.5 0 0010.5 6h-1zM3.5 10A1.5 1.5 0 002 11.5v5A1.5 1.5 0 003.5 18h1A1.5 1.5 0 006 16.5v-5A1.5 1.5 0 004.5 10h-1z" />
+                </svg>
+            );
+        case "ACCOUNT_STATUS_CHANGED":
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                        fillRule="evenodd"
+                        d="M9.661 2.237a.531.531 0 01.678 0 11.947 11.947 0 007.078 2.749.5.5 0 01.479.425c.069.52.104 1.05.104 1.59 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 01-.332 0C5.26 16.564 2 12.163 2 7c0-.538.035-1.069.104-1.589a.5.5 0 01.48-.425 11.947 11.947 0 007.077-2.75zm.339 4.513a.75.75 0 01.75.75v2.75a.75.75 0 01-1.5 0V7.5a.75.75 0 01.75-.75zm0 6.5a1 1 0 100-2 1 1 0 000 2z"
+                        clipRule="evenodd"
+                    />
+                </svg>
+            );
+        default:
+            return renderSeverityFallbackIcon(item.severity);
+    }
+}
 
 function NotificationListSkeleton() {
     return (
-        <div className="divide-y divide-dash-border/60">
+        <div className="divide-y divide-dash-border/40">
             {[0, 1, 2, 3].map((idx) => (
                 <div key={idx} className="px-4 py-3.5 flex items-start gap-3 animate-pulse">
-                    <div className="w-8 h-8 rounded-lg bg-dash-panel-2 shrink-0" />
+                    <div className="w-8 h-8 rounded-full bg-dash-panel-2 shrink-0" />
                     <div className="flex-1 space-y-2">
-                        <div className="h-3.5 w-2/3 rounded bg-dash-panel-2" />
+                        <div className="flex items-center justify-between gap-4">
+                            <div className="h-3.5 w-1/2 rounded bg-dash-panel-2" />
+                            <div className="h-2.5 w-10 rounded bg-dash-panel-2" />
+                        </div>
                         <div className="h-3 w-full rounded bg-dash-panel-2" />
-                        <div className="h-2.5 w-1/4 rounded bg-dash-panel-2" />
+                        <div className="h-3 w-2/3 rounded bg-dash-panel-2" />
                     </div>
                 </div>
             ))}
@@ -87,6 +150,7 @@ function NotificationListSkeleton() {
 
 export function NotificationBell() {
     const [isOpen, setIsOpen] = useState(false);
+    const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
     const popoverRef = useRef<HTMLDivElement>(null);
     const navigate = useNavigate();
     const userId = useAppSelector((state) => state.auth.user?.id);
@@ -109,7 +173,7 @@ export function NotificationBell() {
     useClickOutside(popoverRef, isOpen, closePopover);
     useEscapeKey(isOpen, closePopover);
 
-    const handleItemClick = async (item: NotificationItem) => {
+    const handleItemClick = (item: NotificationItem) => {
         if (!item.isRead) {
             void markAsRead(item.id);
         }
@@ -128,7 +192,19 @@ export function NotificationBell() {
                 target.path,
                 target.symbol ? { state: { symbol: target.symbol } } : undefined
             );
+            return;
         }
+
+        // Toggle full message expansion for non-navigable announcements
+        setExpandedIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(item.id)) {
+                next.delete(item.id);
+            } else {
+                next.add(item.id);
+            }
+            return next;
+        });
     };
 
     const badgeText = unreadCount > 99 ? "99+" : String(unreadCount);
@@ -146,7 +222,7 @@ export function NotificationBell() {
                         : "Notifications"
                 }
                 title="Notifications"
-                className={`relative p-1.5 rounded-md transition-colors cursor-pointer flex items-center justify-center ${
+                className={`relative p-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
                     isOpen
                         ? "bg-dash-panel-2 text-dash-text"
                         : "text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2"
@@ -166,7 +242,7 @@ export function NotificationBell() {
                 </svg>
 
                 {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none flex items-center justify-center shadow-sm ring-2 ring-dash-panel">
+                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary-green text-white text-[10px] font-bold leading-none flex items-center justify-center shadow-sm ring-2 ring-dash-panel">
                         {badgeText}
                     </span>
                 )}
@@ -176,63 +252,106 @@ export function NotificationBell() {
                 <div
                     role="dialog"
                     aria-label="Notification Center"
-                    className="absolute right-0 top-full mt-2 w-[380px] max-w-[calc(100vw-2rem)] bg-dash-panel border border-dash-border rounded-xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[520px] animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute right-0 top-full mt-2.5 w-[420px] max-w-[calc(100vw-1.5rem)] bg-dash-panel border border-dash-border rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.45)] z-50 overflow-hidden flex flex-col max-h-[540px] animate-in fade-in zoom-in-95 duration-100"
                 >
-                    <div className="px-4 py-3 border-b border-dash-border flex items-center justify-between gap-2 shrink-0">
-                        <div className="flex items-center gap-2">
-                            <h3 className="text-sm font-semibold text-dash-text">
-                                Notifications
-                            </h3>
-                            {unreadCount > 0 && (
-                                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-primary-green/15 text-primary-green">
-                                    {unreadCount} new
-                                </span>
-                            )}
+                    {/* Header */}
+                    <div className="px-4 py-3 border-b border-dash-border/80 flex items-center justify-between gap-3 shrink-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-xl bg-primary-green/12 text-primary-green flex items-center justify-center shrink-0">
+                                <svg
+                                    className="w-4 h-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                                </svg>
+                            </div>
+                            <div className="min-w-0">
+                                <h3 className="text-sm font-semibold text-dash-text tracking-tight leading-tight">
+                                    Notifications
+                                </h3>
+                                <p className="text-[11px] text-dash-text-muted mt-0.5 leading-tight">
+                                    {unreadCount === 0
+                                        ? "No unread notifications"
+                                        : unreadCount === 1
+                                        ? "1 unread notification"
+                                        : `${unreadCount} unread notifications`}
+                                </p>
+                            </div>
                         </div>
 
                         <button
                             type="button"
                             onClick={() => void markAllAsRead()}
                             disabled={unreadCount === 0 || isMarkingAllRead}
-                            className="text-xs font-medium text-primary-green hover:text-primary-green-hover disabled:text-dash-text-muted/50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-primary-green hover:bg-primary-green/10 disabled:text-dash-text-muted/40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
                         >
-                            {isMarkingAllRead ? "Marking..." : "Mark all as read"}
+                            <svg
+                                className="w-3.5 h-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <path d="M18 6L7 17l-5-5" />
+                                <path d="m22 10-7.5 7.5L13 16" />
+                            </svg>
+                            <span>{isMarkingAllRead ? "Marking..." : "Mark all read"}</span>
                         </button>
                     </div>
 
-                    <div className="px-4 py-2 border-b border-dash-border/70 bg-dash-panel-2/40 shrink-0">
-                        <div className="inline-flex rounded-lg bg-dash-panel-2 p-0.5 border border-dash-border/60">
-                            <button
-                                type="button"
-                                onClick={() => setUnreadOnly(false)}
-                                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                                    !unreadOnly
-                                        ? "bg-dash-panel text-dash-text shadow-sm"
-                                        : "text-dash-text-muted hover:text-dash-text"
-                                }`}
-                            >
-                                All
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setUnreadOnly(true)}
-                                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                                    unreadOnly
-                                        ? "bg-dash-panel text-dash-text shadow-sm"
-                                        : "text-dash-text-muted hover:text-dash-text"
-                                }`}
-                            >
-                                Unread
-                            </button>
-                        </div>
+                    {/* Filter Tabs */}
+                    <div className="px-4 border-b border-dash-border/70 flex items-center gap-4 bg-dash-panel-2/25 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setUnreadOnly(false)}
+                            className={`relative py-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                                !unreadOnly
+                                    ? "text-dash-text"
+                                    : "text-dash-text-muted hover:text-dash-text"
+                            }`}
+                        >
+                            All
+                            {!unreadOnly && (
+                                <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary-green" />
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setUnreadOnly(true)}
+                            className={`relative py-2.5 text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                                unreadOnly
+                                    ? "text-dash-text"
+                                    : "text-dash-text-muted hover:text-dash-text"
+                            }`}
+                        >
+                            <span>Unread</span>
+                            {unreadCount > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold leading-none bg-primary-green/15 text-primary-green">
+                                    {badgeText}
+                                </span>
+                            )}
+                            {unreadOnly && (
+                                <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary-green" />
+                            )}
+                        </button>
                     </div>
 
+                    {/* List Body */}
                     <div className="flex-1 overflow-y-auto custom-scrollbar">
                         {isLoading && notifications.length === 0 ? (
                             <NotificationListSkeleton />
                         ) : notifications.length === 0 ? (
-                            <div className="py-12 px-6 text-center flex flex-col items-center justify-center">
-                                <div className="w-10 h-10 rounded-full bg-dash-panel-2 border border-dash-border flex items-center justify-center text-dash-text-muted mb-3">
+                            <div className="py-14 px-6 text-center flex flex-col items-center justify-center">
+                                <div className="w-11 h-11 rounded-full bg-dash-panel-2 border border-dash-border flex items-center justify-center text-dash-text-muted mb-3">
                                     <svg
                                         className="w-5 h-5"
                                         fill="none"
@@ -248,80 +367,154 @@ export function NotificationBell() {
                                     </svg>
                                 </div>
                                 <p className="text-sm font-medium text-dash-text">
-                                    {unreadOnly ? "You're all caught up!" : "No notifications yet"}
+                                    {unreadOnly ? "You're all caught up" : "No notifications yet"}
                                 </p>
-                                <p className="text-xs text-dash-text-muted mt-1">
+                                <p className="text-xs text-dash-text-muted mt-1 max-w-[260px] leading-relaxed">
                                     {unreadOnly
-                                        ? "No unread notifications at the moment."
-                                        : "Order updates, wallet alerts, and announcements will appear here."}
+                                        ? "You have no unread alerts right now."
+                                        : "Order fills, wallet updates, and market notices will appear here."}
                                 </p>
                             </div>
                         ) : (
-                            <div className="divide-y divide-dash-border/60">
+                            <div className="divide-y divide-dash-border/40">
                                 {notifications.map((item) => {
-                                    const style = SEVERITY_STYLES[item.severity] ?? SEVERITY_STYLES.INFO;
-                                    const hasTarget = Boolean(resolveNotificationTarget(item));
+                                    const containerStyle =
+                                        SEVERITY_CONTAINER_STYLES[item.severity] ??
+                                        SEVERITY_CONTAINER_STYLES.INFO;
+                                    const target = resolveNotificationTarget(item);
+                                    const hasTarget = Boolean(target);
+                                    const isExpanded = expandedIds.has(item.id);
+                                    const categoryLabel =
+                                        getNotificationCategoryLabel(item);
+                                    const symbolBadge =
+                                        typeof item.metadata?.symbol === "string"
+                                            ? item.metadata.symbol
+                                            : null;
 
                                     return (
-                                        <button
+                                        <div
                                             key={item.id}
-                                            type="button"
-                                            onClick={() => void handleItemClick(item)}
-                                            className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => handleItemClick(item)}
+                                            onKeyDown={(e) => {
+                                                if (
+                                                    e.key === "Enter" ||
+                                                    e.key === " "
+                                                ) {
+                                                    e.preventDefault();
+                                                    handleItemClick(item);
+                                                }
+                                            }}
+                                            className={`group w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer focus:outline-none focus-visible:bg-dash-panel-2 ${
                                                 item.isRead
                                                     ? "hover:bg-dash-panel-2/60"
-                                                    : "bg-primary-green/[0.04] hover:bg-primary-green/[0.08]"
+                                                    : "bg-primary-green/[0.045] hover:bg-primary-green/[0.08]"
                                             }`}
                                         >
                                             <div
-                                                className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${style.container}`}
+                                                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${containerStyle}`}
                                             >
-                                                {style.icon}
+                                                {getNotificationIcon(item)}
                                             </div>
 
                                             <div className="flex-1 min-w-0">
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                                {/* Top row: Title + Time + Unread dot */}
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <p
+                                                        className={`text-[13px] truncate leading-snug ${
+                                                            item.isRead
+                                                                ? "font-medium text-dash-text/90"
+                                                                : "font-semibold text-dash-text"
+                                                        }`}
+                                                    >
+                                                        {item.title}
+                                                    </p>
+
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <span className="text-[11px] text-dash-text-muted/75 tabular-nums">
+                                                            {formatRelativeTime(
+                                                                item.createdAt
+                                                            )}
+                                                        </span>
+                                                        {!item.isRead && (
+                                                            <span
+                                                                className="w-2 h-2 rounded-full bg-primary-green shrink-0"
+                                                                aria-label="Unread"
+                                                            />
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Message */}
+                                                <p
+                                                    className={`text-xs text-dash-text-muted mt-1 leading-relaxed break-words ${
+                                                        isExpanded
+                                                            ? ""
+                                                            : "line-clamp-2"
+                                                    }`}
+                                                >
+                                                    {item.message}
+                                                </p>
+
+                                                {/* Bottom metadata & subtle hover actions */}
+                                                <div className="flex items-center justify-between gap-2 mt-2">
+                                                    <div className="flex items-center gap-1.5 min-w-0">
                                                         <span
-                                                            className={`text-xs font-semibold truncate ${
-                                                                item.isRead
-                                                                    ? "text-dash-text"
-                                                                    : "text-dash-text"
+                                                            className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md border ${
+                                                                item.type ===
+                                                                "SYSTEM_ANNOUNCEMENT"
+                                                                    ? "bg-dash-accent/12 text-dash-accent border-dash-accent/25"
+                                                                    : "bg-dash-panel-2 text-dash-text-muted border-dash-border/70"
                                                             }`}
                                                         >
-                                                            {item.title}
+                                                            {categoryLabel}
                                                         </span>
-                                                        {item.isGlobal && (
-                                                            <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-dash-accent/15 text-dash-accent border border-dash-accent/25 shrink-0">
-                                                                Announcement
+                                                        {symbolBadge && (
+                                                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-dash-panel-2 text-dash-text border border-dash-border/70">
+                                                                {symbolBadge}
                                                             </span>
                                                         )}
                                                     </div>
 
-                                                    {!item.isRead && (
-                                                        <span
-                                                            className="w-2 h-2 rounded-full bg-primary-green shrink-0 mt-1"
-                                                            aria-label="Unread"
-                                                        />
-                                                    )}
-                                                </div>
+                                                    <div className="flex items-center gap-2 shrink-0">
+                                                        {!item.isRead && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    void markAsRead(
+                                                                        item.id
+                                                                    );
+                                                                }}
+                                                                className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[11px] font-medium text-dash-text-muted hover:text-dash-text transition-opacity cursor-pointer"
+                                                            >
+                                                                Mark read
+                                                            </button>
+                                                        )}
 
-                                                <p className="text-xs text-dash-text-muted mt-0.5 leading-relaxed line-clamp-2 break-words">
-                                                    {item.message}
-                                                </p>
-
-                                                <div className="flex items-center justify-between mt-1.5">
-                                                    <span className="text-[11px] text-dash-text-muted/80">
-                                                        {formatRelativeTime(item.createdAt)}
-                                                    </span>
-                                                    {hasTarget && (
-                                                        <span className="text-[11px] font-medium text-primary-green/90">
-                                                            View &rarr;
-                                                        </span>
-                                                    )}
+                                                        {hasTarget && (
+                                                            <span className="opacity-70 group-hover:opacity-100 text-[11px] font-medium text-primary-green inline-flex items-center gap-0.5 transition-opacity">
+                                                                <span>Open</span>
+                                                                <svg
+                                                                    className="w-3 h-3 transition-transform group-hover:translate-x-0.5"
+                                                                    fill="none"
+                                                                    stroke="currentColor"
+                                                                    viewBox="0 0 24 24"
+                                                                    strokeWidth="2.2"
+                                                                >
+                                                                    <path
+                                                                        strokeLinecap="round"
+                                                                        strokeLinejoin="round"
+                                                                        d="M9 5l7 7-7 7"
+                                                                    />
+                                                                </svg>
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </button>
+                                        </div>
                                     );
                                 })}
                             </div>
@@ -329,12 +522,12 @@ export function NotificationBell() {
                     </div>
 
                     {hasMore && (
-                        <div className="px-4 py-2.5 border-t border-dash-border bg-dash-panel-2/30 shrink-0 text-center">
+                        <div className="px-4 py-2.5 border-t border-dash-border/80 bg-dash-panel-2/25 shrink-0 text-center">
                             <button
                                 type="button"
                                 onClick={() => void loadMore()}
                                 disabled={isLoadingMore}
-                                className="w-full py-1.5 text-xs font-medium text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 rounded-md transition-colors cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                                className="w-full py-1.5 text-xs font-medium text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
                             >
                                 {isLoadingMore ? (
                                     <>
@@ -342,7 +535,7 @@ export function NotificationBell() {
                                         <span>Loading older...</span>
                                     </>
                                 ) : (
-                                    <span>Load more</span>
+                                    <span>Load older notifications</span>
                                 )}
                             </button>
                         </div>
