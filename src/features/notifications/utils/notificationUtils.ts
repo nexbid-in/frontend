@@ -67,37 +67,6 @@ export function formatRelativeTime(isoDate: string): string {
     });
 }
 
-export type NotificationDateGroup = "Today" | "Yesterday" | "Earlier";
-
-export function groupNotificationsByDate(
-    items: NotificationItem[]
-): Array<{ label: NotificationDateGroup; items: NotificationItem[] }> {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const startOfYesterday = startOfToday - 86_400_000;
-
-    const groups: Record<NotificationDateGroup, NotificationItem[]> = {
-        Today: [],
-        Yesterday: [],
-        Earlier: [],
-    };
-
-    for (const item of items) {
-        const ts = new Date(item.createdAt).getTime();
-        if (Number.isNaN(ts) || ts < startOfYesterday) {
-            groups.Earlier.push(item);
-        } else if (ts >= startOfToday) {
-            groups.Today.push(item);
-        } else {
-            groups.Yesterday.push(item);
-        }
-    }
-
-    return (["Today", "Yesterday", "Earlier"] as const)
-        .filter((label) => groups[label].length > 0)
-        .map((label) => ({ label, items: groups[label] }));
-}
-
 export function getNotificationCategoryLabel(notification: NotificationItem): string {
     switch (notification.type) {
         case "SYSTEM_ANNOUNCEMENT":

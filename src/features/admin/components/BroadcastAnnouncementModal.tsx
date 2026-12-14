@@ -1,8 +1,12 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
-import { notificationService, type NotificationSeverity } from "@/features/notifications";
+import {
+    NotificationSeverityIcon,
+    notificationService,
+    type NotificationSeverity,
+} from "@/features/notifications";
 import { useAppDispatch } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
 
@@ -16,67 +20,30 @@ const SEVERITY_OPTIONS: Array<{
     label: string;
     activeClass: string;
     previewContainerClass: string;
-    icon: ReactNode;
 }> = [
     {
         value: "INFO",
         label: "Info",
         activeClass: "border-blue-500/50 bg-blue-500/15 text-blue-400",
         previewContainerClass: "bg-blue-500/15 text-blue-400",
-        icon: (
-            <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                    fillRule="evenodd"
-                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z"
-                    clipRule="evenodd"
-                />
-            </svg>
-        ),
     },
     {
         value: "SUCCESS",
         label: "Success",
         activeClass: "border-emerald-500/50 bg-emerald-500/15 text-emerald-400",
         previewContainerClass: "bg-emerald-500/15 text-emerald-400",
-        icon: (
-            <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                    fillRule="evenodd"
-                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"
-                    clipRule="evenodd"
-                />
-            </svg>
-        ),
     },
     {
         value: "WARNING",
         label: "Warning",
         activeClass: "border-amber-500/50 bg-amber-500/15 text-amber-400",
         previewContainerClass: "bg-amber-500/15 text-amber-400",
-        icon: (
-            <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                    fillRule="evenodd"
-                    d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
-                    clipRule="evenodd"
-                />
-            </svg>
-        ),
     },
     {
         value: "CRITICAL",
         label: "Critical",
         activeClass: "border-rose-500/50 bg-rose-500/15 text-rose-400",
         previewContainerClass: "bg-rose-500/15 text-rose-400",
-        icon: (
-            <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                    fillRule="evenodd"
-                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z"
-                    clipRule="evenodd"
-                />
-            </svg>
-        ),
     },
 ];
 
@@ -247,7 +214,7 @@ export function BroadcastAnnouncementModal({
                                                     : "border-border-muted bg-panel-2 text-text-secondary hover:text-text-primary hover:border-text-secondary/40"
                                             }`}
                                         >
-                                            {option.icon}
+                                            <NotificationSeverityIcon severity={option.value} />
                                             <span>{option.label}</span>
                                         </button>
                                     );
@@ -335,7 +302,7 @@ export function BroadcastAnnouncementModal({
                                 <div
                                     className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${selectedSeverity.previewContainerClass}`}
                                 >
-                                    {selectedSeverity.icon}
+                                    <NotificationSeverityIcon severity={selectedSeverity.value} />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center justify-between gap-2">
