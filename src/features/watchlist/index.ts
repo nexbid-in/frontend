@@ -18,4 +18,5 @@ export {
     type InstrumentStatusEvent,
 } from "./services/marketWebSocketService";
 export { formatINR } from "./utils/stockPriceHelper";
+export { stockService } from "./services/stockService";
 export type * from "./types";

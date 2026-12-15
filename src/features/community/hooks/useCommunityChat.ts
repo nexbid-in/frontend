@@ -170,7 +170,27 @@ export function useCommunityChat({
                         sortChannels(
                             prev.map((ch) =>
                                 ch.id === channelId
-                                    ? { ...ch, ...data.channel, unreadCount: 0 }
+                                    ? {
+                                          ...ch,
+                                          ...data.channel,
+                                          lastMessagePreview:
+                                              data.channel.lastMessagePreview ??
+                                              (latestMessage
+                                                  ? {
+                                                        id: latestMessage.id,
+                                                        body: latestMessage.body,
+                                                        senderName: formatUserDisplayName(
+                                                            latestMessage.sender
+                                                        ),
+                                                        createdAt: latestMessage.createdAt,
+                                                    }
+                                                  : ch.lastMessagePreview),
+                                          lastMessageAt:
+                                              data.channel.lastMessageAt ??
+                                              latestMessage?.createdAt ??
+                                              ch.lastMessageAt,
+                                          unreadCount: 0,
+                                      }
                                     : ch
                             )
                         )

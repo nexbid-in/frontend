@@ -133,8 +133,6 @@ export function CommunityPage() {
                 onRequestSignOut={() => setShowSignOutModal(true)}
             />
 
-            <DisclaimerBanner disclaimer={disclaimer} />
-
             <div className="flex flex-1 min-h-0 overflow-hidden">
                 <ChannelSidebar
                     channels={channels}
@@ -149,8 +147,10 @@ export function CommunityPage() {
                 />
 
                 <main className="flex-1 flex flex-col min-w-0 bg-dash-bg">
+                    <DisclaimerBanner disclaimer={disclaimer} />
+
                     {activeChannel && (
-                        <div className="px-4 py-2 bg-dash-panel/70 border-b border-dash-border flex items-center justify-between gap-3 shrink-0 sm:hidden">
+                        <div className="px-4 py-2 bg-dash-panel/70 border-b border-dash-border flex items-center justify-between gap-3 shrink-0 md:hidden">
                             <div className="min-w-0">
                                 <p className="text-xs font-semibold text-dash-text truncate">
                                     #{activeChannel.name}
@@ -167,12 +167,6 @@ export function CommunityPage() {
                         </div>
                     )}
 
-                    {activeChannel?.description && (
-                        <div className="hidden sm:flex px-4 py-1.5 bg-dash-panel/40 border-b border-dash-border/70 items-center justify-between text-[11px] text-dash-text-muted shrink-0">
-                            <span className="truncate">{activeChannel.description}</span>
-                        </div>
-                    )}
-
                     <PinnedMessagesBar
                         pinnedMessages={pinnedMessages}
                         isAdmin={isAdmin}
@@ -181,6 +175,7 @@ export function CommunityPage() {
                     />
 
                     <MessageThread
+                        channel={activeChannel}
                         messages={messages}
                         currentUserId={user?.id}
                         isCurrentUserAdmin={isAdmin}

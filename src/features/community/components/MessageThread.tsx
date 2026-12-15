@@ -12,14 +12,17 @@ import type {
     EditCommunityMessageInput,
     ScrollSignal,
 } from "../hooks/useCommunityChat";
-import type { CommunityMessageDTO } from "../types";
+import type { CommunityChannelDTO, CommunityMessageDTO } from "../types";
 import {
     formatCommunityDateDivider,
     getLocalDateKey,
 } from "../utils/messageFormatting";
 import { MessageItem } from "./MessageItem";
 
+const GROUP_WINDOW_MS = 5 * 60 * 1000;
+
 interface MessageThreadProps {
+    channel: CommunityChannelDTO | null;
     messages: CommunityMessageDTO[];
     currentUserId?: string;
     isCurrentUserAdmin: boolean;
@@ -43,7 +46,30 @@ interface MessageThreadProps {
     onJumpToMessage: (messageId: string) => void;
 }
 
+function shouldGroupWithPrevious(
+    curr: CommunityMessageDTO,
+    prev: CommunityMessageDTO | undefined
+): boolean {
+    if (!prev) return false;
+    if (curr.isDeleted || prev.isDeleted) return false;
+    if (curr.parentMessage || curr.type === "TRADE_IDEA" || prev.type === "TRADE_IDEA") {
+        return false;
+    }
+    const currSender = curr.sender?.id ?? curr.senderId;
+    const prevSender = prev.sender?.id ?? prev.senderId;
+    if (!currSender || currSender !== prevSender) return false;
+
+    const currDate = getLocalDateKey(curr.createdAt);
+    const prevDate = getLocalDateKey(prev.createdAt);
+    if (currDate !== prevDate) return false;
+
+    const diff =
+        new Date(curr.createdAt).getTime() - new Date(prev.createdAt).getTime();
+    return diff >= 0 && diff <= GROUP_WINDOW_MS;
+}
+
 export const MessageThread: FC<MessageThreadProps> = ({
+    channel,
     messages,
     currentUserId,
     isCurrentUserAdmin,
@@ -79,7 +105,6 @@ export const MessageThread: FC<MessageThreadProps> = ({
         setShowJumpToBottom(false);
     }, []);
 
-    // Preserve scroll position after prepending older messages
     useLayoutEffect(() => {
         const el = scrollContainerRef.current;
         if (el && prevScrollHeightRef.current !== null) {
@@ -160,112 +185,135 @@ export const MessageThread: FC<MessageThreadProps> = ({
             <div
                 ref={scrollContainerRef}
                 onScroll={handleScroll}
-                className="flex-1 overflow-y-auto custom-scrollbar px-2 sm:px-4 py-4 space-y-1"
+                className="flex-1 overflow-y-auto custom-scrollbar px-3 sm:px-6 py-4"
             >
-                {hasMore && (
-                    <div className="flex justify-center pb-3">
-                        <button
-                            type="button"
-                            onClick={() => void handleTriggerLoadOlder()}
-                            disabled={isLoadingOlder}
-                            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-dash-panel-2 border border-dash-border text-xs font-medium text-dash-text-muted hover:text-dash-text transition-colors disabled:opacity-50 cursor-pointer"
-                        >
-                            {isLoadingOlder ? (
-                                <>
-                                    <Spinner size="sm" />
-                                    <span>Loading older messages...</span>
-                                </>
-                            ) : (
-                                <span>Load older messages</span>
-                            )}
-                        </button>
-                    </div>
-                )}
-
-                {messages.length === 0 ? (
-                    <div className="h-full min-h-[240px] flex flex-col items-center justify-center text-center px-6">
-                        <div className="w-12 h-12 rounded-2xl bg-dash-panel-2 border border-dash-border flex items-center justify-center text-dash-text-muted mb-3">
-                            <svg
-                                className="w-6 h-6"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                                strokeWidth="1.6"
+                <div className="max-w-5xl mx-auto w-full flex flex-col min-h-full">
+                    {hasMore ? (
+                        <div className="flex justify-center pb-4">
+                            <button
+                                type="button"
+                                onClick={() => void handleTriggerLoadOlder()}
+                                disabled={isLoadingOlder}
+                                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-dash-panel border border-dash-border text-xs font-medium text-dash-text-muted hover:text-dash-text transition-colors disabled:opacity-50 cursor-pointer"
                             >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"
-                                />
-                            </svg>
-                        </div>
-                        <p className="text-sm font-semibold text-dash-text">
-                            No messages in this channel yet
-                        </p>
-                        <p className="text-xs text-dash-text-muted mt-1 max-w-sm">
-                            Start the conversation or share a $SYMBOL trade idea below.
-                        </p>
-                    </div>
-                ) : (
-                    messages.map((msg, index) => {
-                        const dateKey = getLocalDateKey(msg.createdAt);
-                        const prevKey =
-                            index > 0 ? getLocalDateKey(messages[index - 1].createdAt) : "";
-                        const showDivider = Boolean(dateKey) && dateKey !== prevKey;
-
-                        return (
-                            <Fragment key={msg.id}>
-                                {showDivider && (
-                                    <div className="flex items-center gap-3 py-2 px-2">
-                                        <div className="flex-1 h-px bg-dash-border/70" />
-                                        <span className="px-2.5 py-0.5 rounded-full bg-dash-panel-2 border border-dash-border text-[10px] font-semibold text-dash-text-muted">
-                                            {formatCommunityDateDivider(msg.createdAt)}
-                                        </span>
-                                        <div className="flex-1 h-px bg-dash-border/70" />
-                                    </div>
+                                {isLoadingOlder ? (
+                                    <>
+                                        <Spinner size="sm" />
+                                        <span>Loading older messages...</span>
+                                    </>
+                                ) : (
+                                    <span>Load older messages</span>
                                 )}
+                            </button>
+                        </div>
+                    ) : (
+                        channel && (
+                            <div className="mb-6 p-4 rounded-2xl bg-dash-panel/70 border border-dash-border/80 flex items-start gap-3.5">
+                                <div className="w-10 h-10 rounded-xl bg-primary-green/12 border border-primary-green/25 text-primary-green flex items-center justify-center text-lg font-bold shrink-0">
+                                    {channel.type === "ANNOUNCEMENT" ? "📢" : "#"}
+                                </div>
+                                <div className="min-w-0">
+                                    <h2 className="text-sm font-semibold text-dash-text">
+                                        Welcome to #{channel.name}
+                                    </h2>
+                                    <p className="text-xs text-dash-text-muted mt-0.5 leading-relaxed">
+                                        {channel.description ||
+                                            "Start sharing market insights, tag stocks with $SYMBOL, or mention peers with @."}
+                                    </p>
+                                </div>
+                            </div>
+                        )
+                    )}
 
-                                <MessageItem
-                                    message={msg}
-                                    currentUserId={currentUserId}
-                                    isCurrentUserAdmin={isCurrentUserAdmin}
-                                    isHighlighted={highlightedMessageId === msg.id}
-                                    onReply={onReply}
-                                    onEdit={onEdit}
-                                    onDelete={onDelete}
-                                    onToggleReaction={onToggleReaction}
-                                    onTogglePin={onTogglePin}
-                                    onReport={onReport}
-                                    onSymbolClick={onSymbolClick}
-                                    onImageClick={onImageClick}
-                                    onJumpToMessage={onJumpToMessage}
-                                />
-                            </Fragment>
-                        );
-                    })
-                )}
+                    {messages.length === 0 ? (
+                        <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10">
+                            <div className="w-12 h-12 rounded-2xl bg-dash-panel border border-dash-border flex items-center justify-center text-dash-text-muted mb-3">
+                                <svg
+                                    className="w-6 h-6"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="1.6"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"
+                                    />
+                                </svg>
+                            </div>
+                            <p className="text-sm font-semibold text-dash-text">
+                                No messages in #{channel?.name ?? "this channel"} yet
+                            </p>
+                            <p className="text-xs text-dash-text-muted mt-1 max-w-sm">
+                                Kick off the discussion or switch to Trade Idea mode to post a
+                                setup.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="mt-auto">
+                            {messages.map((msg, index) => {
+                                const prev = index > 0 ? messages[index - 1] : undefined;
+                                const dateKey = getLocalDateKey(msg.createdAt);
+                                const prevKey = prev ? getLocalDateKey(prev.createdAt) : "";
+                                const showDivider = Boolean(dateKey) && dateKey !== prevKey;
+                                const isGrouped =
+                                    !showDivider && shouldGroupWithPrevious(msg, prev);
+
+                                return (
+                                    <Fragment key={msg.id}>
+                                        {showDivider && (
+                                            <div className="flex items-center gap-3 py-3 px-2">
+                                                <div className="flex-1 h-px bg-dash-border/70" />
+                                                <span className="px-3 py-0.5 rounded-full bg-dash-panel border border-dash-border text-[10px] font-semibold text-dash-text-muted">
+                                                    {formatCommunityDateDivider(msg.createdAt)}
+                                                </span>
+                                                <div className="flex-1 h-px bg-dash-border/70" />
+                                            </div>
+                                        )}
+
+                                        <MessageItem
+                                            message={msg}
+                                            currentUserId={currentUserId}
+                                            isCurrentUserAdmin={isCurrentUserAdmin}
+                                            isGrouped={isGrouped}
+                                            isHighlighted={highlightedMessageId === msg.id}
+                                            onReply={onReply}
+                                            onEdit={onEdit}
+                                            onDelete={onDelete}
+                                            onToggleReaction={onToggleReaction}
+                                            onTogglePin={onTogglePin}
+                                            onReport={onReport}
+                                            onSymbolClick={onSymbolClick}
+                                            onImageClick={onImageClick}
+                                            onJumpToMessage={onJumpToMessage}
+                                        />
+                                    </Fragment>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </div>
 
-            {/* Typing Indicator */}
             {typingText && (
-                <div className="px-5 py-1 text-[11px] text-dash-text-muted flex items-center gap-2 shrink-0">
+                <div className="px-6 py-1.5 text-[11px] text-dash-text-muted flex items-center gap-2 shrink-0 border-t border-dash-border/40 bg-dash-bg/80">
                     <span className="inline-flex gap-0.5">
-                        <span className="w-1 h-1 rounded-full bg-primary-green animate-bounce" />
-                        <span className="w-1 h-1 rounded-full bg-primary-green animate-bounce [animation-delay:120ms]" />
-                        <span className="w-1 h-1 rounded-full bg-primary-green animate-bounce [animation-delay:240ms]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary-green animate-bounce" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary-green animate-bounce [animation-delay:120ms]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary-green animate-bounce [animation-delay:240ms]" />
                     </span>
                     <span>{typingText}</span>
                 </div>
             )}
 
-            {/* Jump to bottom floating pill */}
             {showJumpToBottom && (
                 <button
                     type="button"
                     onClick={() => scrollToBottom("smooth")}
-                    className="absolute bottom-4 right-5 px-3 py-1.5 rounded-full bg-dash-panel border border-dash-border shadow-lg text-xs font-medium text-dash-text hover:border-primary-green/50 flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="absolute bottom-4 right-6 px-3.5 py-1.5 rounded-full bg-dash-panel border border-dash-border shadow-xl text-xs font-medium text-dash-text hover:border-primary-green/60 flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                    <span>Latest messages</span>
+                    <span>Jump to latest</span>
                     <svg
                         className="w-3.5 h-3.5 text-primary-green"
                         fill="none"
