@@ -81,25 +81,20 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
             backdropClassName="bg-black/65 backdrop-blur-xs"
             panelClassName="max-w-5xl bg-panel border-l border-border-muted h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
         >
-            <header className="px-5 py-4 border-b border-border-muted flex items-center justify-between gap-4 shrink-0 bg-panel-2/40">
+            <header className="px-5 py-3.5 border-b border-border-muted flex items-center justify-between gap-4 shrink-0 bg-panel-2/40">
                 <div className="min-w-0 flex-1">
                     {ticket ? (
-                        <div className="space-y-1.5">
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-panel border border-border-muted text-text-primary">
-                                    {ticket.ticketNumber}
-                                </span>
-                                <TicketStatusBadge status={ticket.status} variant="admin" />
-                                <TicketPriorityBadge priority={ticket.priority} variant="admin" />
-                                <TicketCategoryChip category={ticket.category} variant="admin" />
-                                <TicketReopenBadge reopenCount={ticket.reopenCount} variant="admin" />
-                            </div>
-                            <h2
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <span
                                 id={titleId}
-                                className="text-sm sm:text-base font-bold text-text-primary truncate"
+                                className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-panel border border-border-muted text-text-primary"
                             >
-                                {ticket.subject}
-                            </h2>
+                                {ticket.ticketNumber}
+                            </span>
+                            <TicketStatusBadge status={ticket.status} variant="admin" />
+                            <TicketPriorityBadge priority={ticket.priority} variant="admin" />
+                            <TicketCategoryChip category={ticket.category} variant="admin" />
+                            <TicketReopenBadge reopenCount={ticket.reopenCount} variant="admin" />
                         </div>
                     ) : (
                         <h2
@@ -181,16 +176,25 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
 
                     {/* Right Context Inspector */}
                     <aside className="lg:col-span-4 overflow-y-auto custom-scrollbar p-5 space-y-5 bg-panel-2/20 text-xs">
-                        {/* Status & Priority Controls */}
-                        <section className="rounded-xl border border-border-muted bg-panel-2/50 p-4 space-y-3.5">
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
-                                    Ticket Controls
-                                </h3>
-                                {updateStatusMutation.isPending && <Spinner size="sm" />}
+                        {/* Subject & Ticket Controls */}
+                        <section className="space-y-3.5">
+                            <div>
+                                <span className="block text-[11px] font-semibold uppercase tracking-wider text-text-secondary mb-1">
+                                    Subject
+                                </span>
+                                <p className="text-sm font-semibold text-text-primary leading-snug break-words">
+                                    {ticket.subject}
+                                </p>
                             </div>
 
-                            <div className="space-y-3">
+                            <div className="pt-3.5 border-t border-border-muted/60 space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                                        Ticket Controls
+                                    </h3>
+                                    {updateStatusMutation.isPending && <Spinner size="sm" />}
+                                </div>
+
                                 <div>
                                     <label className="block text-[11px] text-text-secondary mb-1">
                                         Status
@@ -225,7 +229,7 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
 
                                 <div className="flex items-center justify-between gap-2 pt-0.5">
                                     <span className="text-[11px] text-text-secondary">
-                                        Priority (Derived from category)
+                                        Priority (Derived)
                                     </span>
                                     <TicketPriorityBadge
                                         priority={ticket.priority}
@@ -252,23 +256,23 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                                 )}
                             </div>
 
-                            <div className="pt-2 border-t border-border-muted/60 space-y-1 text-[11px] text-text-secondary">
+                            <div className="pt-2.5 border-t border-border-muted/60 space-y-1 text-[11px] text-text-secondary">
                                 <div className="flex justify-between gap-2">
                                     <span>Created:</span>
-                                    <span className="text-text-primary">
+                                    <span className="text-text-primary tabular-nums">
                                         {formatDateTimeINR(ticket.createdAt)}
                                     </span>
                                 </div>
                                 <div className="flex justify-between gap-2">
                                     <span>Last Activity:</span>
-                                    <span className="text-text-primary">
+                                    <span className="text-text-primary tabular-nums">
                                         {formatDateTimeINR(ticket.lastMessageAt)}
                                     </span>
                                 </div>
                                 {ticket.resolvedAt && (
                                     <div className="flex justify-between gap-2">
                                         <span>Resolved:</span>
-                                        <span className="text-green">
+                                        <span className="text-green tabular-nums">
                                             {formatDateTimeINR(ticket.resolvedAt)}
                                         </span>
                                     </div>
@@ -276,7 +280,7 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                                 {ticket.closedAt && (
                                     <div className="flex justify-between gap-2">
                                         <span>Closed:</span>
-                                        <span className="text-text-primary">
+                                        <span className="text-text-primary tabular-nums">
                                             {formatDateTimeINR(ticket.closedAt)}
                                         </span>
                                     </div>
@@ -284,8 +288,8 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                             </div>
                         </section>
 
-                        {/* User Snapshot Card */}
-                        <section className="rounded-xl border border-border-muted bg-panel-2/50 p-4 space-y-3">
+                        {/* User Snapshot */}
+                        <section className="pt-4 border-t border-border-muted/70 space-y-3">
                             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
                                 User Snapshot
                             </h3>
@@ -322,7 +326,7 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-border-muted/60">
+                            <div className="grid grid-cols-2 gap-2.5 pt-2">
                                 <div>
                                     <span className="block text-[11px] text-text-secondary mb-1">
                                         Account Status
@@ -355,14 +359,17 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                             </div>
                         </section>
 
-                        {/* Linked Order / Payment Card */}
+                        {/* Linked Order / Payment */}
                         {(ticket.relatedOrder || ticket.relatedPaymentOrder) && (
-                            <TicketLinkedContextCard
-                                relatedOrder={ticket.relatedOrder}
-                                relatedPaymentOrder={ticket.relatedPaymentOrder}
-                                variant="admin"
-                                compact
-                            />
+                            <div className="pt-4 border-t border-border-muted/70">
+                                <TicketLinkedContextCard
+                                    relatedOrder={ticket.relatedOrder}
+                                    relatedPaymentOrder={ticket.relatedPaymentOrder}
+                                    variant="admin"
+                                    compact
+                                    embedded
+                                />
+                            </div>
                         )}
                     </aside>
                 </div>

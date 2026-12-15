@@ -105,33 +105,31 @@ export function MyTicketsPage() {
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2.5 self-start sm:self-auto">
+                <div className="flex items-center gap-4 self-start sm:self-auto">
+                    <button
+                        type="button"
+                        onClick={() => setIsCreateModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-green hover:text-emerald-400 transition-colors cursor-pointer"
+                    >
+                        <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M12 5v14M5 12h14" />
+                        </svg>
+                        <span>Raise Ticket</span>
+                    </button>
                     <RefreshButton
                         variant="dash"
                         isRefreshing={isFetching}
                         onClick={() => void refetch()}
                         title="Refresh tickets"
                     />
-                    <button
-                        type="button"
-                        onClick={() => setIsCreateModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
-                    >
-                        <svg
-                            className="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2.4"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M12 5v14M5 12h14"
-                            />
-                        </svg>
-                        <span>Raise Ticket</span>
-                    </button>
                 </div>
             </header>
 

@@ -76,7 +76,7 @@ export function AdminSupportPage() {
         categoryFilter !== "ALL" ||
         priorityFilter !== "ALL" ||
         needsReplyOnly ||
-        Boolean(debouncedSearch);
+        Boolean(searchQuery || debouncedSearch);
 
     const handleResetFilters = () => {
         setStatusFilter("ALL");
@@ -176,27 +176,52 @@ export function AdminSupportPage() {
                 }
                 filters={
                     <div className="space-y-3 pt-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                            {STATUS_TABS.map((tab) => {
-                                const isActive = statusFilter === tab.value;
-                                return (
-                                    <button
-                                        key={tab.value}
-                                        type="button"
-                                        onClick={() => {
-                                            setStatusFilter(tab.value);
-                                            setPage(1);
-                                        }}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                                            isActive
-                                                ? "bg-primary-green/15 text-primary-green border-primary-green/40"
-                                                : "bg-panel-2 text-text-secondary border-border-muted hover:text-text-primary"
-                                        }`}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                                {STATUS_TABS.map((tab) => {
+                                    const isActive = statusFilter === tab.value;
+                                    return (
+                                        <button
+                                            key={tab.value}
+                                            type="button"
+                                            onClick={() => {
+                                                setStatusFilter(tab.value);
+                                                setPage(1);
+                                            }}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                                                isActive
+                                                    ? "bg-primary-green/15 text-primary-green border-primary-green/40"
+                                                    : "bg-panel-2 text-text-secondary border-border-muted hover:text-text-primary"
+                                            }`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    onClick={handleResetFilters}
+                                    className="text-xs text-text-secondary hover:text-primary-green transition-colors flex items-center gap-1 self-start sm:self-auto cursor-pointer shrink-0"
+                                >
+                                    <svg
+                                        className="w-3.5 h-3.5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
                                     >
-                                        {tab.label}
-                                    </button>
-                                );
-                            })}
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth="2"
+                                            d="M6 18L18 6M6 6l12 12"
+                                        />
+                                    </svg>
+                                    <span>Clear Filters</span>
+                                </button>
+                            )}
                         </div>
 
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -246,16 +271,6 @@ export function AdminSupportPage() {
                                         </option>
                                     ))}
                                 </select>
-
-                                {hasActiveFilters && (
-                                    <button
-                                        type="button"
-                                        onClick={handleResetFilters}
-                                        className="text-xs text-text-secondary hover:text-primary-green transition-colors cursor-pointer px-2 py-1"
-                                    >
-                                        Clear
-                                    </button>
-                                )}
                             </div>
                         </div>
                     </div>
