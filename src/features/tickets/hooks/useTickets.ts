@@ -22,6 +22,12 @@ import type {
 
 function extractTicketErrorMessage(error: unknown, fallback: string): string {
     const apiError = error as ApiClientError | undefined;
+    if (apiError?.code === "TICKET_REOPEN_LIMIT_REACHED") {
+        return (
+            apiError.message ||
+            "This ticket has reached the maximum reopen limit (3/3). Please close it and create a new ticket."
+        );
+    }
     if (apiError?.code === "TICKET_ALREADY_CLOSED") {
         return apiError.message || "This ticket is already closed and cannot be modified.";
     }

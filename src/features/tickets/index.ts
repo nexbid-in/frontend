@@ -6,6 +6,7 @@ export {
     TicketStatusBadge,
     TicketPriorityBadge,
     TicketCategoryChip,
+    TicketReopenBadge,
 } from "./components/TicketBadges";
 export { TicketAttachmentUploader } from "./components/TicketAttachmentUploader";
 export type { PendingTicketAttachment } from "./components/TicketAttachmentUploader";

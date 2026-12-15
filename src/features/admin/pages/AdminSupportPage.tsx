@@ -7,6 +7,7 @@ import {
     TICKET_STATUSES,
     TicketCategoryChip,
     TicketPriorityBadge,
+    TicketReopenBadge,
     TicketStatusBadge,
     useAdminTicketMetricsQuery,
     useAdminTicketsQueueQuery,
@@ -310,6 +311,14 @@ export function AdminSupportPage() {
                                                 />
                                             )}
                                         </div>
+                                        {ticket.reopenCount > 0 && (
+                                            <div className="mt-1">
+                                                <TicketReopenBadge
+                                                    reopenCount={ticket.reopenCount}
+                                                    variant="admin"
+                                                />
+                                            </div>
+                                        )}
                                     </td>
 
                                     <td className="py-3.5 px-4 align-top max-w-xs">

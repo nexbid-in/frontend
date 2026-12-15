@@ -14,6 +14,7 @@ import {
     TicketLinkedContextCard,
     TicketMessageThread,
     TicketPriorityBadge,
+    TicketReopenBadge,
     TicketReplyComposer,
     TicketStatusBadge,
     useAdminTicketDetailQuery,
@@ -91,6 +92,7 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                                 <TicketStatusBadge status={ticket.status} variant="admin" />
                                 <TicketPriorityBadge priority={ticket.priority} variant="admin" />
                                 <TicketCategoryChip category={ticket.category} variant="admin" />
+                                <TicketReopenBadge reopenCount={ticket.reopenCount} variant="admin" />
                             </div>
                             <h2
                                 id={titleId}
@@ -230,6 +232,18 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                                         variant="admin"
                                     />
                                 </div>
+
+                                {ticket.reopenCount > 0 && (
+                                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                                        <span className="text-[11px] text-text-secondary">
+                                            Reopen History
+                                        </span>
+                                        <TicketReopenBadge
+                                            reopenCount={ticket.reopenCount}
+                                            variant="admin"
+                                        />
+                                    </div>
+                                )}
 
                                 {isClosed && (
                                     <p className="text-[11px] text-text-secondary bg-panel border border-border-muted rounded-lg px-2.5 py-2">

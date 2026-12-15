@@ -5,6 +5,7 @@ import {
     TicketLinkedContextCard,
     TicketMessageThread,
     TicketPriorityBadge,
+    TicketReopenBadge,
     TicketReplyComposer,
     TicketStatusBadge,
     useCloseTicketMutation,
@@ -88,6 +89,7 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
 
     const canClose = ticket.status !== "CLOSED";
     const isResolved = ticket.status === "RESOLVED";
+    const isReopenLimitReached = isResolved && ticket.reopenCount >= 3;
     const isWaitingOnUser = ticket.status === "WAITING_ON_USER";
 
     return (
@@ -147,6 +149,7 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                         <TicketStatusBadge status={ticket.status} variant="dash" />
                         <TicketPriorityBadge priority={ticket.priority} variant="dash" />
                         <TicketCategoryChip category={ticket.category} variant="dash" />
+                        <TicketReopenBadge reopenCount={ticket.reopenCount} variant="dash" />
                     </div>
 
                     <h2 className="text-lg font-semibold text-dash-text tracking-tight">
@@ -177,7 +180,7 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
             </div>
 
             <div className="space-y-2 shrink-0">
-                {isResolved && (
+                {isResolved && !isReopenLimitReached && (
                     <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex items-start gap-2.5 text-xs text-dash-text">
                         <svg
                             className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500"
@@ -194,11 +197,35 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                         </svg>
                         <p className="leading-relaxed">
                             This ticket is marked as{" "}
-                            <span className="font-semibold text-emerald-500">Resolved</span>.
-                            Send a reply below if your issue isn&apos;t fixed (this will
-                            automatically reopen the ticket), or click{" "}
-                            <span className="font-semibold">Confirm &amp; Close</span> to
-                            confirm resolution.
+                            <span className="font-semibold text-emerald-500">Resolved</span>{" "}
+                            and will automatically close after{" "}
+                            <span className="font-semibold">3 days of inactivity</span>. Send a
+                            reply below if your issue isn&apos;t fixed (this will reopen the
+                            ticket), or confirm &amp; close it.
+                        </p>
+                    </div>
+                )}
+
+                {isReopenLimitReached && (
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 flex items-start gap-2.5 text-xs text-dash-text">
+                        <svg
+                            className="w-4 h-4 shrink-0 mt-0.5 text-amber-400"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            strokeWidth="2"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+                            />
+                        </svg>
+                        <p className="leading-relaxed">
+                            This ticket has reached the maximum reopen limit{" "}
+                            <span className="font-semibold text-amber-400">(3/3)</span>. Please
+                            close this ticket and create a new follow-up ticket referencing{" "}
+                            <span className="font-mono font-semibold">{ticket.ticketNumber}</span>.
                         </p>
                     </div>
                 )}
@@ -210,19 +237,21 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                     </p>
                 )}
 
-                <TicketReplyComposer
-                    status={ticket.status}
-                    isSubmitting={replyMutation.isPending}
-                    variant="dash"
-                    closedBannerText="This ticket is closed. Raise a new ticket if you still need assistance."
-                    placeholder="Write a follow-up message to NexBid Support..."
-                    onSubmit={async ({ body, files }) => {
-                        await replyMutation.mutateAsync({
-                            payload: { body },
-                            files,
-                        });
-                    }}
-                />
+                {!isReopenLimitReached && (
+                    <TicketReplyComposer
+                        status={ticket.status}
+                        isSubmitting={replyMutation.isPending}
+                        variant="dash"
+                        closedBannerText="This ticket is closed. Raise a new ticket if you still need assistance."
+                        placeholder="Write a follow-up message to NexBid Support..."
+                        onSubmit={async ({ body, files }) => {
+                            await replyMutation.mutateAsync({
+                                payload: { body },
+                                files,
+                            });
+                        }}
+                    />
+                )}
             </div>
 
             <ConfirmModal

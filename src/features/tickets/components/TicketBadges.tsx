@@ -70,3 +70,29 @@ export const TicketCategoryChip: FC<{
         </span>
     );
 };
+
+export const TicketReopenBadge: FC<{
+    reopenCount: number;
+    variant?: TicketBadgeVariant;
+    className?: string;
+}> = ({ reopenCount, variant = "dash", className = "" }) => {
+    if (reopenCount <= 0) return null;
+
+    const isAtLimit = reopenCount >= 3;
+    const styleClass = isAtLimit
+        ? variant === "admin"
+            ? "bg-red/10 text-red border-red/25"
+            : "bg-rose-500/12 text-rose-400 border-rose-500/30"
+        : variant === "admin"
+        ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+        : "bg-amber-500/12 text-amber-400 border-amber-500/25";
+
+    return (
+        <span
+            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${styleClass} ${className}`}
+            title={`Reopened ${reopenCount} of 3 allowed times`}
+        >
+            Reopened {reopenCount}/3
+        </span>
+    );
+};
