@@ -10,38 +10,53 @@ export const TICKET_CATEGORIES: Array<{
     label: string;
     shortLabel: string;
     description: string;
+    derivedPriority: TicketPriority;
 }> = [
     {
         value: "PAYMENTS_AND_WALLET",
         label: "Payments & Wallet",
         shortLabel: "Payments",
         description: "Top-ups, Razorpay credits, margin balance, or statement issues",
+        derivedPriority: "HIGH",
     },
     {
         value: "ORDERS_AND_TRADING",
         label: "Orders & Trading",
         shortLabel: "Orders",
         description: "Order execution, rejections, AMO dispatch, or matching issues",
+        derivedPriority: "MEDIUM",
     },
     {
         value: "PORTFOLIO_AND_CHARGES",
         label: "Portfolio & Charges",
         shortLabel: "Portfolio",
         description: "Holdings, P&L calculations, brokerage, or auto square-off",
+        derivedPriority: "MEDIUM",
     },
     {
         value: "ACCOUNT_AND_SECURITY",
         label: "Account & Security",
         shortLabel: "Account",
         description: "Profile, password, login access, or account status inquiries",
+        derivedPriority: "HIGH",
     },
     {
         value: "BUG_OR_GENERAL",
         label: "Bug or General Query",
         shortLabel: "General",
         description: "UI bugs, feature feedback, or general platform questions",
+        derivedPriority: "LOW",
     },
 ];
+
+export const TICKET_CATEGORY_PRIORITY_MAP: Record<TicketCategory, TicketPriority> =
+    TICKET_CATEGORIES.reduce(
+        (acc, item) => {
+            acc[item.value] = item.derivedPriority;
+            return acc;
+        },
+        {} as Record<TicketCategory, TicketPriority>
+    );
 
 export const TICKET_CATEGORY_MAP: Record<
     TicketCategory,

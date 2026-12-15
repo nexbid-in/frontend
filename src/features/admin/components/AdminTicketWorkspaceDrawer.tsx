@@ -10,7 +10,6 @@ import {
 import { useCopyToClipboard } from "@/hooks";
 import {
     ADMIN_STATUS_CHANGE_OPTIONS,
-    TICKET_PRIORITIES,
     TicketCategoryChip,
     TicketLinkedContextCard,
     TicketMessageThread,
@@ -20,7 +19,6 @@ import {
     useAdminTicketDetailQuery,
     useReplyAdminTicketMutation,
     useUpdateAdminTicketStatusMutation,
-    type TicketPriority,
     type TicketStatus,
 } from "@/features/tickets";
 import { formatDateTimeINR, formatINR } from "@/utils";
@@ -69,17 +67,6 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
         }
         try {
             await updateStatusMutation.mutateAsync({ status: nextStatus });
-        } catch {
-            // Toast handled by hook
-        }
-    };
-
-    const handlePriorityChange = async (nextPriority: TicketPriority) => {
-        if (!ticket || isClosed || nextPriority === ticket.priority) {
-            return;
-        }
-        try {
-            await updateStatusMutation.mutateAsync({ priority: nextPriority });
         } catch {
             // Toast handled by hook
         }
@@ -234,31 +221,19 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                                     )}
                                 </div>
 
-                                <div>
-                                    <label className="block text-[11px] text-text-secondary mb-1">
-                                        Priority
-                                    </label>
-                                    <select
-                                        value={ticket.priority}
-                                        onChange={(e) =>
-                                            void handlePriorityChange(
-                                                e.target.value as TicketPriority
-                                            )
-                                        }
-                                        disabled={isClosed || updateStatusMutation.isPending}
-                                        className="w-full bg-panel border border-border-muted rounded-lg px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-primary-green cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        {TICKET_PRIORITIES.map((p) => (
-                                            <option key={p.value} value={p.value}>
-                                                {p.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                <div className="flex items-center justify-between gap-2 pt-0.5">
+                                    <span className="text-[11px] text-text-secondary">
+                                        Priority (Derived from category)
+                                    </span>
+                                    <TicketPriorityBadge
+                                        priority={ticket.priority}
+                                        variant="admin"
+                                    />
                                 </div>
 
                                 {isClosed && (
                                     <p className="text-[11px] text-text-secondary bg-panel border border-border-muted rounded-lg px-2.5 py-2">
-                                        Closed tickets are locked against further status or priority changes.
+                                        Closed tickets are locked against further status changes.
                                     </p>
                                 )}
                             </div>

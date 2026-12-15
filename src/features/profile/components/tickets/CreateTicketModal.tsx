@@ -2,15 +2,15 @@ import { useState, type FC, type FormEvent } from "react";
 import { ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
 import {
     TICKET_CATEGORIES,
-    TICKET_PRIORITIES,
+    TICKET_CATEGORY_PRIORITY_MAP,
     TicketAttachmentUploader,
+    TicketPriorityBadge,
     useCreateTicketMutation,
     useTicketContextOrdersQuery,
     useTicketContextTopupsQuery,
     type PendingTicketAttachment,
     type SupportTicketSummaryDTO,
     type TicketCategory,
-    type TicketPriority,
 } from "@/features/tickets";
 import { formatDateTimeINR, formatINR } from "@/utils";
 
@@ -31,7 +31,6 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
     onCreated,
 }) => {
     const [category, setCategory] = useState<TicketCategory>("PAYMENTS_AND_WALLET");
-    const [priority, setPriority] = useState<TicketPriority>("MEDIUM");
     const [subject, setSubject] = useState("");
     const [description, setDescription] = useState("");
     const [relatedOrderId, setRelatedOrderId] = useState("");
@@ -50,7 +49,6 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
 
     const resetForm = () => {
         setCategory("PAYMENTS_AND_WALLET");
-        setPriority("MEDIUM");
         setSubject("");
         setDescription("");
         setRelatedOrderId("");
@@ -108,7 +106,6 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
             const created = await createMutation.mutateAsync({
                 payload: {
                     category,
-                    priority,
                     subject: trimmedSubject,
                     description: trimmedDescription,
                     relatedOrderId:
@@ -131,6 +128,7 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
     };
 
     const selectedCategoryMeta = TICKET_CATEGORIES.find((c) => c.value === category);
+    const derivedPriority = TICKET_CATEGORY_PRIORITY_MAP[category];
 
     return (
         <ModalShell
@@ -162,60 +160,35 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
                 onSubmit={handleSubmit}
                 className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-5"
             >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted mb-1.5">
+                <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
                             Category
                         </label>
-                        <select
-                            value={category}
-                            onChange={(e) =>
-                                handleCategoryChange(e.target.value as TicketCategory)
-                            }
-                            disabled={createMutation.isPending}
-                            className="w-full bg-dash-panel-2 border border-dash-border rounded-lg px-3 py-2 text-xs sm:text-sm text-dash-text focus:outline-none focus:border-primary-green cursor-pointer"
-                        >
-                            {TICKET_CATEGORIES.map((item) => (
-                                <option key={item.value} value={item.value}>
-                                    {item.label}
-                                </option>
-                            ))}
-                        </select>
-                        {selectedCategoryMeta && (
-                            <p className="text-[11px] text-dash-text-muted mt-1 leading-snug">
-                                {selectedCategoryMeta.description}
-                            </p>
-                        )}
-                    </div>
-
-                    <div>
-                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted mb-1.5">
-                            Priority
-                        </label>
-                        <div className="grid grid-cols-3 gap-2">
-                            {TICKET_PRIORITIES.map((item) => {
-                                const isSelected = priority === item.value;
-                                return (
-                                    <button
-                                        key={item.value}
-                                        type="button"
-                                        onClick={() => setPriority(item.value)}
-                                        disabled={createMutation.isPending}
-                                        className={`py-2 px-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
-                                            isSelected
-                                                ? "bg-primary-green/15 border-primary-green/50 text-primary-green"
-                                                : "bg-dash-panel-2 border-dash-border text-dash-text-muted hover:text-dash-text"
-                                        }`}
-                                    >
-                                        <span
-                                            className={`w-1.5 h-1.5 rounded-full ${item.dotClass}`}
-                                        />
-                                        <span>{item.label}</span>
-                                    </button>
-                                );
-                            })}
+                        <div className="inline-flex items-center gap-1.5 text-[11px] text-dash-text-muted">
+                            <span>Auto priority:</span>
+                            <TicketPriorityBadge priority={derivedPriority} variant="dash" />
                         </div>
                     </div>
+                    <select
+                        value={category}
+                        onChange={(e) =>
+                            handleCategoryChange(e.target.value as TicketCategory)
+                        }
+                        disabled={createMutation.isPending}
+                        className="w-full bg-dash-panel-2 border border-dash-border rounded-lg px-3 py-2 text-xs sm:text-sm text-dash-text focus:outline-none focus:border-primary-green cursor-pointer"
+                    >
+                        {TICKET_CATEGORIES.map((item) => (
+                            <option key={item.value} value={item.value}>
+                                {item.label}
+                            </option>
+                        ))}
+                    </select>
+                    {selectedCategoryMeta && (
+                        <p className="text-[11px] text-dash-text-muted mt-1.5 leading-snug">
+                            {selectedCategoryMeta.description}
+                        </p>
+                    )}
                 </div>
 
                 {category === "ORDERS_AND_TRADING" && (

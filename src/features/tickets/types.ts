@@ -94,7 +94,6 @@ export interface UserTicketDetailResponseDTO extends SupportTicketSummaryDTO {
 
 export interface CreateTicketRequestDTO {
     category: TicketCategory;
-    priority?: TicketPriority;
     subject: string;
     description: string;
     relatedOrderId?: string;
@@ -176,6 +175,5 @@ export interface AdminReplyMessageRequestDTO {
 }
 
 export interface AdminUpdateTicketStatusRequestDTO {
-    status?: TicketStatus;
-    priority?: TicketPriority;
+    status: TicketStatus;
 }
