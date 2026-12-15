@@ -8,7 +8,6 @@ import {
     TicketReplyComposer,
     TicketStatusBadge,
     useCloseTicketMutation,
-    useReopenTicketMutation,
     useReplyUserTicketMutation,
     useUserTicketDetailQuery,
 } from "@/features/tickets";
@@ -36,22 +35,12 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
 
     const replyMutation = useReplyUserTicketMutation(ticketId);
     const closeMutation = useCloseTicketMutation();
-    const reopenMutation = useReopenTicketMutation();
 
     const handleConfirmClose = async () => {
         if (!ticket || closeMutation.isPending) return;
         try {
             await closeMutation.mutateAsync(ticket.id);
             setIsCloseModalOpen(false);
-        } catch {
-            // Toast handled by hook
-        }
-    };
-
-    const handleReopen = async () => {
-        if (!ticket || reopenMutation.isPending) return;
-        try {
-            await reopenMutation.mutateAsync(ticket.id);
         } catch {
             // Toast handled by hook
         }
@@ -98,9 +87,8 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
     }
 
     const canClose = ticket.status !== "CLOSED";
-    const canReopen = ticket.status === "RESOLVED";
-    const willReopenOnReply =
-        ticket.status === "WAITING_ON_USER" || ticket.status === "RESOLVED";
+    const isResolved = ticket.status === "RESOLVED";
+    const isWaitingOnUser = ticket.status === "WAITING_ON_USER";
 
     return (
         <div className="flex flex-col flex-1 min-h-0 space-y-4 animate-in fade-in duration-150">
@@ -134,24 +122,18 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                             onClick={() => void refetch()}
                             title="Refresh conversation"
                         />
-                        {canReopen && (
-                            <button
-                                type="button"
-                                onClick={() => void handleReopen()}
-                                disabled={reopenMutation.isPending}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary-green/40 bg-primary-green/10 text-primary-green hover:bg-primary-green/15 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                            >
-                                {reopenMutation.isPending ? "Reopening..." : "Reopen Ticket"}
-                            </button>
-                        )}
                         {canClose && (
                             <button
                                 type="button"
                                 onClick={() => setIsCloseModalOpen(true)}
                                 disabled={closeMutation.isPending}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dash-border bg-dash-panel-2 hover:border-rose-500/40 hover:text-rose-400 text-xs font-medium text-dash-text-muted transition-colors cursor-pointer disabled:opacity-50"
+                                className={
+                                    isResolved
+                                        ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary-green/40 bg-primary-green/12 hover:bg-primary-green/20 text-xs font-semibold text-primary-green transition-colors cursor-pointer disabled:opacity-50"
+                                        : "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dash-border bg-dash-panel-2 hover:border-rose-500/40 hover:text-rose-400 text-xs font-medium text-dash-text-muted transition-colors cursor-pointer disabled:opacity-50"
+                                }
                             >
-                                Close Ticket
+                                {isResolved ? "Confirm & Close" : "Close Ticket"}
                             </button>
                         )}
                     </div>
@@ -195,7 +177,33 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
             </div>
 
             <div className="space-y-2 shrink-0">
-                {willReopenOnReply && (
+                {isResolved && (
+                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex items-start gap-2.5 text-xs text-dash-text">
+                        <svg
+                            className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            strokeWidth="2"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                            />
+                        </svg>
+                        <p className="leading-relaxed">
+                            This ticket is marked as{" "}
+                            <span className="font-semibold text-emerald-500">Resolved</span>.
+                            Send a reply below if your issue isn&apos;t fixed (this will
+                            automatically reopen the ticket), or click{" "}
+                            <span className="font-semibold">Confirm &amp; Close</span> to
+                            confirm resolution.
+                        </p>
+                    </div>
+                )}
+
+                {isWaitingOnUser && (
                     <p className="text-[11px] text-amber-400/90 px-1">
                         Sending a reply will automatically move this ticket back to{" "}
                         <span className="font-semibold">In Progress</span>.
@@ -219,11 +227,17 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
 
             <ConfirmModal
                 isOpen={isCloseModalOpen}
-                title="Close Support Ticket"
+                title={isResolved ? "Confirm & Close Ticket" : "Close Support Ticket"}
                 message={`Are you sure you want to close ${ticket.ticketNumber}? Closed tickets cannot receive new replies.`}
-                confirmText={closeMutation.isPending ? "Closing..." : "Close Ticket"}
+                confirmText={
+                    closeMutation.isPending
+                        ? "Closing..."
+                        : isResolved
+                        ? "Confirm & Close"
+                        : "Close Ticket"
+                }
                 cancelText="Keep Open"
-                confirmButtonVariant="danger"
+                confirmButtonVariant={isResolved ? "success" : "danger"}
                 onConfirm={() => void handleConfirmClose()}
                 onCancel={() => setIsCloseModalOpen(false)}
             />

@@ -16,6 +16,7 @@ import type {
     CreateTicketMessageRequestDTO,
     CreateTicketRequestDTO,
     TicketCategory,
+    UserTicketDetailResponseDTO,
     UserTicketsQueryParams,
 } from "../types";
 
@@ -127,9 +128,34 @@ export function useReplyUserTicketMutation(ticketId: string) {
                 attachmentUrls: attachmentUrls && attachmentUrls.length > 0 ? attachmentUrls : undefined,
             });
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tickets.lists() });
-            queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tickets.detail(ticketId) });
+        onSuccess: async (createdMessage) => {
+            queryClient.setQueryData<UserTicketDetailResponseDTO>(
+                QUERY_KEYS.tickets.detail(ticketId),
+                (prev) => {
+                    if (!prev) return prev;
+                    const shouldReopen =
+                        prev.status === "RESOLVED" || prev.status === "WAITING_ON_USER";
+                    const hasMessage = prev.messages.some(
+                        (m) => m.id === createdMessage.id
+                    );
+                    return {
+                        ...prev,
+                        status: shouldReopen ? "IN_PROGRESS" : prev.status,
+                        resolvedAt: shouldReopen ? null : prev.resolvedAt,
+                        lastMessageAt: createdMessage.createdAt,
+                        lastMessageBy: createdMessage.senderRole,
+                        messages: hasMessage
+                            ? prev.messages
+                            : [...prev.messages, createdMessage],
+                    };
+                }
+            );
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tickets.lists() }),
+                queryClient.invalidateQueries({
+                    queryKey: QUERY_KEYS.tickets.detail(ticketId),
+                }),
+            ]);
         },
         onError: (error) => {
             dispatch(
@@ -165,35 +191,6 @@ export function useCloseTicketMutation() {
                 showToast({
                     title: "Failed to Close Ticket",
                     message: extractTicketErrorMessage(error, "Could not close this ticket."),
-                    type: "error",
-                })
-            );
-        },
-    });
-}
-
-export function useReopenTicketMutation() {
-    const queryClient = useQueryClient();
-    const dispatch = useAppDispatch();
-
-    return useMutation({
-        mutationFn: (ticketId: string) => ticketService.reopenUserTicket(ticketId),
-        onSuccess: (updated) => {
-            queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tickets.lists() });
-            queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tickets.detail(updated.id) });
-            dispatch(
-                showToast({
-                    title: "Ticket Reopened",
-                    message: `Ticket ${updated.ticketNumber} is now in progress again.`,
-                    type: "success",
-                })
-            );
-        },
-        onError: (error) => {
-            dispatch(
-                showToast({
-                    title: "Failed to Reopen Ticket",
-                    message: extractTicketErrorMessage(error, "Could not reopen this ticket."),
                     type: "error",
                 })
             );

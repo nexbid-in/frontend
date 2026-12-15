@@ -137,13 +137,6 @@ export const ticketService = {
         return response.data.data;
     },
 
-    reopenUserTicket: async (id: string): Promise<SupportTicketSummaryDTO> => {
-        const response = await apiClient.patch<ApiSuccessResponse<SupportTicketSummaryDTO>>(
-            API_ROUTES.TICKETS.REOPEN(id)
-        );
-        return response.data.data;
-    },
-
     getContextOrders: async (): Promise<OrderResponseDTO[]> => {
         const response = await apiClient.get<ApiSuccessResponse<OrderResponseDTO[]>>(
             API_ROUTES.ORDERS.ROOT,

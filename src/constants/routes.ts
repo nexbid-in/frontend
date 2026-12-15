@@ -90,7 +90,6 @@ export const API_ROUTES = {
         BY_ID: (id: string) => `/tickets/${id}`,
         MESSAGES: (id: string) => `/tickets/${id}/messages`,
         CLOSE: (id: string) => `/tickets/${id}/close`,
-        REOPEN: (id: string) => `/tickets/${id}/reopen`,
     },
     NOTIFICATIONS: {
         ROOT: '/notifications',
