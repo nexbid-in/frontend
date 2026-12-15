@@ -224,26 +224,29 @@ export const TicketLinkedContextCard: FC<TicketLinkedContextCardProps> = ({
                             </button>
                         </div>
 
-                        {relatedPaymentOrder.paymentId && (
-                            <div className="flex items-center justify-between gap-2">
-                                <span className={labelClass}>Payment ID</span>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        void copy(
-                                            relatedPaymentOrder.paymentId!,
-                                            `gw-pay-${relatedPaymentOrder.paymentId}`
-                                        )
-                                    }
-                                    className={`font-mono truncate max-w-[165px] hover:text-primary-green transition-colors cursor-pointer ${valueClass}`}
-                                    title={`Copy ${relatedPaymentOrder.paymentId}`}
-                                >
-                                    {copiedKey === `gw-pay-${relatedPaymentOrder.paymentId}`
-                                        ? "Copied!"
-                                        : relatedPaymentOrder.paymentId}
-                                </button>
-                            </div>
-                        )}
+                        {relatedPaymentOrder.paymentId && (() => {
+                            const gatewayPaymentId = relatedPaymentOrder.paymentId;
+                            return (
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className={labelClass}>Payment ID</span>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            void copy(
+                                                gatewayPaymentId,
+                                                `gw-pay-${gatewayPaymentId}`
+                                            )
+                                        }
+                                        className={`font-mono truncate max-w-[165px] hover:text-primary-green transition-colors cursor-pointer ${valueClass}`}
+                                        title={`Copy ${gatewayPaymentId}`}
+                                    >
+                                        {copiedKey === `gw-pay-${gatewayPaymentId}`
+                                            ? "Copied!"
+                                            : gatewayPaymentId}
+                                    </button>
+                                </div>
+                            );
+                        })()}
                     </div>
 
                     {relatedPaymentOrder.auditRemark && (

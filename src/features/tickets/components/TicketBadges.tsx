@@ -6,7 +6,7 @@ import {
 } from "../constants/ticketMeta";
 import type { TicketCategory, TicketPriority, TicketStatus } from "../types";
 
-export type TicketBadgeVariant = "dash" | "admin";
+type TicketBadgeVariant = "dash" | "admin";
 
 export const TicketStatusBadge: FC<{
     status: TicketStatus;

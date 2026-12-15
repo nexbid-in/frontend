@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FC } from "react";
+import { formatDateForInput } from "@/utils";
 import { ImageLightboxModal } from "./ImageLightboxModal";
 import type { TicketMessageResponseDTO } from "../types";
 
@@ -12,9 +13,7 @@ interface TicketMessageThreadProps {
 function getLocalDateKey(iso: string): string {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-        d.getDate()
-    ).padStart(2, "0")}`;
+    return formatDateForInput(d);
 }
 
 function formatDateSeparatorLabel(iso: string): string {

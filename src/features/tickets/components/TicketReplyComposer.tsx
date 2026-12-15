@@ -4,8 +4,11 @@ import { ADMIN_REPLY_NEXT_STATUS_OPTIONS } from "../constants/ticketMeta";
 import {
     TicketAttachmentPreviews,
     TicketAttachmentUploader,
-    type PendingTicketAttachment,
 } from "./TicketAttachmentUploader";
+import {
+    removeTicketAttachment,
+    type PendingTicketAttachment,
+} from "../utils/attachmentUtils";
 import type { TicketReplyNextStatus, TicketStatus } from "../types";
 
 interface TicketReplyComposerProps {
@@ -85,11 +88,7 @@ export const TicketReplyComposer: FC<TicketReplyComposerProps> = ({
 
     const handleRemoveAttachment = (id: string) => {
         setAttachmentError(null);
-        const target = attachments.find((a) => a.id === id);
-        if (target && target.previewUrl.startsWith("blob:")) {
-            URL.revokeObjectURL(target.previewUrl);
-        }
-        setAttachments(attachments.filter((a) => a.id !== id));
+        setAttachments((prev) => removeTicketAttachment(prev, id));
     };
 
     const submitReply = async () => {
@@ -188,6 +187,7 @@ export const TicketReplyComposer: FC<TicketReplyComposerProps> = ({
                     onChange={handleTextChange}
                     onKeyDown={handleKeyDown}
                     placeholder={placeholder}
+                    aria-label={placeholder}
                     maxLength={MAX_BODY_CHARS}
                     disabled={isSubmitting}
                     rows={1}

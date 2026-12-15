@@ -196,10 +196,14 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                                 </div>
 
                                 <div>
-                                    <label className="block text-[11px] text-text-secondary mb-1">
+                                    <label
+                                        htmlFor="admin-ticket-status"
+                                        className="block text-[11px] text-text-secondary mb-1"
+                                    >
                                         Status
                                     </label>
                                     <select
+                                        id="admin-ticket-status"
                                         value={ticket.status}
                                         onChange={(e) =>
                                             void handleStatusChange(

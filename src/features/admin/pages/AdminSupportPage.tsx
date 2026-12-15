@@ -311,8 +311,15 @@ export function AdminSupportPage() {
                             return (
                                 <tr
                                     key={ticket.id}
+                                    tabIndex={0}
                                     onClick={() => setSelectedTicketId(ticket.id)}
-                                    className="hover:bg-panel-2/50 transition-colors cursor-pointer group"
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault();
+                                            setSelectedTicketId(ticket.id);
+                                        }
+                                    }}
+                                    className="hover:bg-panel-2/50 focus:outline-none focus:bg-panel-2/50 transition-colors cursor-pointer group"
                                 >
                                     <td className="py-3.5 px-4 whitespace-nowrap align-top">
                                         <div className="flex items-center gap-1.5">

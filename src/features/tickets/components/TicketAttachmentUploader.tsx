@@ -5,12 +5,10 @@ import {
     VALID_TICKET_IMAGE_TYPES,
 } from "../constants/ticketMeta";
 import { ImageLightboxModal } from "./ImageLightboxModal";
-
-export interface PendingTicketAttachment {
-    id: string;
-    file: File;
-    previewUrl: string;
-}
+import {
+    removeTicketAttachment,
+    type PendingTicketAttachment,
+} from "../utils/attachmentUtils";
 
 interface TicketAttachmentPreviewsProps {
     attachments: PendingTicketAttachment[];
@@ -180,11 +178,7 @@ export const TicketAttachmentUploader: FC<TicketAttachmentUploaderProps> = ({
 
     const handleRemove = (id: string) => {
         reportError(null);
-        const target = attachments.find((a) => a.id === id);
-        if (target && target.previewUrl.startsWith("blob:")) {
-            URL.revokeObjectURL(target.previewUrl);
-        }
-        onChange(attachments.filter((a) => a.id !== id));
+        onChange(removeTicketAttachment(attachments, id));
     };
 
     const iconButtonClass = isAdmin

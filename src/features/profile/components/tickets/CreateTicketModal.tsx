@@ -5,6 +5,7 @@ import {
     TICKET_CATEGORY_PRIORITY_MAP,
     TicketAttachmentUploader,
     TicketPriorityBadge,
+    revokeTicketAttachmentPreviews,
     useCreateTicketMutation,
     useTicketContextOrdersQuery,
     useTicketContextTopupsQuery,
@@ -53,11 +54,7 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
         setDescription("");
         setRelatedOrderId("");
         setRelatedPaymentOrderId("");
-        attachments.forEach((a) => {
-            if (a.previewUrl.startsWith("blob:")) {
-                URL.revokeObjectURL(a.previewUrl);
-            }
-        });
+        revokeTicketAttachmentPreviews(attachments);
         setAttachments([]);
         setErrors({});
     };
@@ -162,7 +159,10 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
             >
                 <div>
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
+                        <label
+                            htmlFor="ticket-category"
+                            className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted"
+                        >
                             Category
                         </label>
                         <div className="inline-flex items-center gap-1.5 text-[11px] text-dash-text-muted">
@@ -171,6 +171,7 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
                         </div>
                     </div>
                     <select
+                        id="ticket-category"
                         value={category}
                         onChange={(e) =>
                             handleCategoryChange(e.target.value as TicketCategory)
@@ -194,12 +195,16 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
                 {category === "ORDERS_AND_TRADING" && (
                     <div className="rounded-xl border border-dash-border bg-dash-panel-2/40 p-3.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                            <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
+                            <label
+                                htmlFor="ticket-related-order"
+                                className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted"
+                            >
                                 Link an Order (Optional)
                             </label>
                             {isOrdersLoading && <Spinner size="sm" />}
                         </div>
                         <select
+                            id="ticket-related-order"
                             value={relatedOrderId}
                             onChange={(e) => setRelatedOrderId(e.target.value)}
                             disabled={createMutation.isPending || isOrdersLoading}
@@ -223,12 +228,16 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
                 {category === "PAYMENTS_AND_WALLET" && (
                     <div className="rounded-xl border border-dash-border bg-dash-panel-2/40 p-3.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                            <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
+                            <label
+                                htmlFor="ticket-related-payment"
+                                className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted"
+                            >
                                 Link a Top-up Payment (Optional)
                             </label>
                             {isTopupsLoading && <Spinner size="sm" />}
                         </div>
                         <select
+                            id="ticket-related-payment"
                             value={relatedPaymentOrderId}
                             onChange={(e) => setRelatedPaymentOrderId(e.target.value)}
                             disabled={createMutation.isPending || isTopupsLoading}
@@ -251,7 +260,10 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
 
                 <div>
                     <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
+                        <label
+                            htmlFor="ticket-subject"
+                            className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted"
+                        >
                             Subject
                         </label>
                         <span className="text-[11px] text-dash-text-muted">
@@ -259,6 +271,7 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
                         </span>
                     </div>
                     <input
+                        id="ticket-subject"
                         type="text"
                         value={subject}
                         onChange={(e) => {
@@ -277,7 +290,10 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
 
                 <div>
                     <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted">
+                        <label
+                            htmlFor="ticket-description"
+                            className="text-[11px] font-semibold uppercase tracking-wider text-dash-text-muted"
+                        >
                             Description
                         </label>
                         <span className="text-[11px] text-dash-text-muted">
@@ -285,6 +301,7 @@ export const CreateTicketModal: FC<CreateTicketModalProps> = ({
                         </span>
                     </div>
                     <textarea
+                        id="ticket-description"
                         value={description}
                         onChange={(e) => {
                             setDescription(e.target.value);

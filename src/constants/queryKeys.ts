@@ -64,7 +64,6 @@ export const QUERY_KEYS = {
             "broadcasts",
             params,
         ],
-        ticketsAll: () => ["admin", "tickets"] as const,
         ticketMetrics: () => ["admin", "tickets", "metrics"] as const,
         ticketQueues: () => ["admin", "tickets", "queue"] as const,
         ticketQueue: (params: AdminTicketsQueryParams) => [
@@ -76,10 +75,8 @@ export const QUERY_KEYS = {
         ticketDetail: (ticketId: string) => ["admin", "tickets", "detail", ticketId],
     },
     tickets: {
-        all: ["tickets"] as const,
         lists: () => ["tickets", "list"] as const,
         list: (params: UserTicketsQueryParams) => ["tickets", "list", params],
-        details: () => ["tickets", "detail"] as const,
         detail: (ticketId: string) => ["tickets", "detail", ticketId],
         contextOrders: () => ["tickets", "context", "orders"] as const,
         contextTopups: () => ["tickets", "context", "topups"] as const,

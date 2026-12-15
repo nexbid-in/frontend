@@ -1,6 +1,6 @@
 import { apiClient } from "@/config/apiClient";
 import { API_ROUTES } from "@/constants/routes";
-import { buildQueryParams } from "@/utils";
+import { buildQueryParams, uploadSignedImageToCloudinary } from "@/utils";
 import type { ApiSuccessResponse } from "@/types";
 import type { OrderResponseDTO } from "@/features/trading";
 import type { PaginatedTopupHistoryResponseDTO } from "@/features/funds";
@@ -26,29 +26,7 @@ async function uploadSingleToCloudinary(
     getSignature: () => Promise<TicketUploadSignatureDTO>
 ): Promise<string> {
     const signatureData = await getSignature();
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("api_key", signatureData.apiKey);
-    formData.append("timestamp", signatureData.timestamp.toString());
-    formData.append("signature", signatureData.signature);
-    formData.append("folder", signatureData.folder);
-
-    const response = await fetch(
-        `https://api.cloudinary.com/v1_1/${signatureData.cloudName}/image/upload`,
-        {
-            method: "POST",
-            body: formData,
-        }
-    );
-
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData?.error?.message || "Failed to upload attachment");
-    }
-
-    const data = await response.json();
-    return data.secure_url as string;
+    return uploadSignedImageToCloudinary(file, signatureData, "Failed to upload attachment");
 }
 
 export const ticketService = {

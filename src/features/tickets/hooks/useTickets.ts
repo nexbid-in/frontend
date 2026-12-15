@@ -52,7 +52,7 @@ export function useUserTicketsQuery(params: UserTicketsQueryParams) {
 export function useUserTicketDetailQuery(ticketId: string | null) {
     return useQuery({
         queryKey: QUERY_KEYS.tickets.detail(ticketId ?? ""),
-        queryFn: () => ticketService.getUserTicketDetail(ticketId!),
+        queryFn: () => ticketService.getUserTicketDetail(ticketId ?? ""),
         enabled: Boolean(ticketId),
         staleTime: 1000 * 5,
     });
@@ -224,7 +224,7 @@ export function useAdminTicketsQueueQuery(params: AdminTicketsQueryParams) {
 export function useAdminTicketDetailQuery(ticketId: string | null) {
     return useQuery({
         queryKey: QUERY_KEYS.admin.ticketDetail(ticketId ?? ""),
-        queryFn: () => ticketService.getAdminTicketDetail(ticketId!),
+        queryFn: () => ticketService.getAdminTicketDetail(ticketId ?? ""),
         enabled: Boolean(ticketId),
         staleTime: 1000 * 5,
     });
