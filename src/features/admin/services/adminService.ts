@@ -26,6 +26,18 @@ export type AdminUserListItemDTO = {
     isBlocked: boolean;
     createdAt: string | Date;
     lastActiveAt: string | Date | null;
+    communityModeration?: {
+        isBanned: boolean;
+        isMuted: boolean;
+        mutedUntil?: string | null;
+        bannedAt?: string | null;
+        reason?: string | null;
+    } | null;
+    isCommunityBanned?: boolean;
+    isCommunityMuted?: boolean;
+    communityMutedUntil?: string | null;
+    communityBannedAt?: string | null;
+    communityModerationReason?: string | null;
 };
 
 export interface PaginatedUsersResponseDTO {

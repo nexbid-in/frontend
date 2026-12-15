@@ -17,29 +17,33 @@ import {
     REPORT_REASON_LABEL_MAP,
     REPORT_STATUS_FILTERS,
     adminCommunityService,
-    communityService,
     type AdminCreateChannelRequestDTO,
     type AdminResolveReportRequestDTO,
     type AdminUpdateChannelRequestDTO,
     type AdminUserModerationRequestDTO,
     type CommunityChannelDTO,
-    type CommunityMessageDTO,
+    type CommunityModerationStateDTO,
     type CommunityReportDTO,
     type CommunityReportReason,
     type CommunityReportStatus,
 } from "@/features/community";
-import { adminService } from "../services/adminService";
+import { adminService, type AdminUserListItemDTO } from "../services/adminService";
 import { AdminDataTableCard } from "../components/AdminDataTableCard";
 import { ChannelFormModal } from "../components/community/ChannelFormModal";
-import { ModerateUserModal } from "../components/community/ModerateUserModal";
+import {
+    ModerateUserModal,
+    type ModerateTargetUser,
+} from "../components/community/ModerateUserModal";
 import { ResolveReportModal } from "../components/community/ResolveReportModal";
 
 type GovernanceTab = "reports" | "channels" | "moderation";
 type ChannelAccessFilter = "ALL" | "ACTIVE" | "ARCHIVED";
 type ReportStatusFilter = "ALL" | CommunityReportStatus;
 type ReportReasonFilter = "ALL" | CommunityReportReason;
+type MemberStatusFilter = "all" | "active" | "blocked";
 
 const REPORTS_PAGE_LIMIT = 20;
+const MEMBERS_PAGE_LIMIT = 12;
 
 const REPORT_STATUS_BADGES: Record<CommunityReportStatus, string> = {
     PENDING: "bg-amber-500/15 text-amber-400 border-amber-500/30",
@@ -54,6 +58,27 @@ function formatName(
     return `${user.firstName ?? ""} ${
         user.lastName && user.lastName !== "undefined" ? user.lastName : ""
     }`.trim() || "User";
+}
+
+function resolveMemberModeration(
+    user: AdminUserListItemDTO,
+    override?: CommunityModerationStateDTO
+): CommunityModerationStateDTO {
+    if (override) return override;
+    if (user.communityModeration) return user.communityModeration;
+
+    const mutedUntil = user.communityMutedUntil ?? null;
+    const isMuteFuture = Boolean(
+        mutedUntil && new Date(mutedUntil).getTime() > Date.now()
+    );
+
+    return {
+        isBanned: Boolean(user.isCommunityBanned || user.communityBannedAt),
+        isMuted: Boolean(user.isCommunityMuted || isMuteFuture),
+        mutedUntil,
+        bannedAt: user.communityBannedAt ?? null,
+        reason: user.communityModerationReason ?? null,
+    };
 }
 
 export function AdminCommunityPage() {
@@ -75,15 +100,15 @@ export function AdminCommunityPage() {
     const [channelToToggleArchive, setChannelToToggleArchive] =
         useState<CommunityChannelDTO | null>(null);
 
-    // Direct Moderation state
-    const [selectedChannelId, setSelectedChannelId] = useState<string>("");
-    const [messageToDelete, setMessageToDelete] = useState<CommunityMessageDTO | null>(
-        null
-    );
-    const [userToModerate, setUserToModerate] = useState<{
-        id: string;
-        name: string;
-    } | null>(null);
+    // Member Moderation state
+    const [usersPage, setUsersPage] = useState(1);
+    const [memberStatusFilter, setMemberStatusFilter] =
+        useState<MemberStatusFilter>("all");
+    const [userToModerate, setUserToModerate] =
+        useState<ModerateTargetUser | null>(null);
+    const [moderationOverrides, setModerationOverrides] = useState<
+        Record<string, CommunityModerationStateDTO>
+    >({});
     const [userSearchQuery, setUserSearchQuery] = useState("");
     const debouncedUserSearch = useDebouncedValue(userSearchQuery, 300, {
         flushEmptyString: true,
@@ -135,9 +160,6 @@ export function AdminCommunityPage() {
         return channels;
     }, [channels, activeChannels, channelFilter]);
 
-    const activeModerationChannelId =
-        selectedChannelId || activeChannels[0]?.id || channels[0]?.id || "";
-
     const {
         data: reportsData,
         isLoading: isReportsLoading,
@@ -162,28 +184,27 @@ export function AdminCommunityPage() {
     });
 
     const {
-        data: channelMessagesData,
-        isLoading: isChannelMessagesLoading,
-        isFetching: isChannelMessagesFetching,
-        refetch: refetchChannelMessages,
+        data: usersSearchData,
+        isLoading: isUsersLoading,
+        isFetching: isUsersFetching,
+        error: usersError,
+        refetch: refetchUsers,
     } = useQuery({
-        queryKey: QUERY_KEYS.admin.communityChannelMessages(activeModerationChannelId),
-        queryFn: () =>
-            communityService.getChannelMessages(activeModerationChannelId, {
-                limit: 40,
-            }),
-        enabled: activeTab === "moderation" && Boolean(activeModerationChannelId),
-    });
-
-    const { data: usersSearchData, isLoading: isUsersSearching } = useQuery({
         queryKey: QUERY_KEYS.admin.users({
-            page: 1,
-            limit: 8,
+            page: usersPage,
+            limit: MEMBERS_PAGE_LIMIT,
             search: debouncedUserSearch,
-            status: "all",
+            status: memberStatusFilter,
         }),
-        queryFn: () => adminService.getUsers(1, 8, debouncedUserSearch, "all"),
+        queryFn: () =>
+            adminService.getUsers(
+                usersPage,
+                MEMBERS_PAGE_LIMIT,
+                debouncedUserSearch,
+                memberStatusFilter
+            ),
         enabled: activeTab === "moderation",
+        placeholderData: keepPreviousData,
     });
 
     // Mutations
@@ -232,58 +253,10 @@ export function AdminCommunityPage() {
             queryClient.invalidateQueries({
                 queryKey: QUERY_KEYS.admin.communityReportsAll(),
             });
-            if (activeModerationChannelId) {
-                queryClient.invalidateQueries({
-                    queryKey: QUERY_KEYS.admin.communityChannelMessages(
-                        activeModerationChannelId
-                    ),
-                });
-            }
             setReportToResolve(null);
             notifySuccess("Report Resolved", "Moderation action has been recorded.");
         },
         onError: (err) => notifyError("Resolution Failed", err, "Could not resolve report."),
-    });
-
-    const pinMutation = useMutation({
-        mutationFn: ({
-            messageId,
-            isPinned,
-        }: {
-            messageId: string;
-            isPinned: boolean;
-        }) => adminCommunityService.pinMessage(messageId, isPinned),
-        onSuccess: (_, vars) => {
-            queryClient.invalidateQueries({
-                queryKey: QUERY_KEYS.admin.communityChannelMessages(
-                    activeModerationChannelId
-                ),
-            });
-            notifySuccess(
-                vars.isPinned ? "Message Pinned" : "Message Unpinned",
-                vars.isPinned
-                    ? "Message pinned to channel."
-                    : "Message removed from pins."
-            );
-        },
-        onError: (err) => notifyError("Pin Failed", err, "Could not update pin state."),
-    });
-
-    const deleteMessageMutation = useMutation({
-        mutationFn: (messageId: string) => adminCommunityService.deleteMessage(messageId),
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: QUERY_KEYS.admin.communityChannelMessages(
-                    activeModerationChannelId
-                ),
-            });
-            queryClient.invalidateQueries({
-                queryKey: QUERY_KEYS.admin.communityReportsAll(),
-            });
-            setMessageToDelete(null);
-            notifySuccess("Message Deleted", "The message has been removed.");
-        },
-        onError: (err) => notifyError("Delete Failed", err, "Could not delete message."),
     });
 
     const moderateUserMutation = useMutation({
@@ -294,7 +267,70 @@ export function AdminCommunityPage() {
             userId: string;
             payload: AdminUserModerationRequestDTO;
         }) => adminCommunityService.moderateUser(userId, payload),
-        onSuccess: () => {
+        onSuccess: (result, vars) => {
+            setModerationOverrides((prev) => {
+                if (result && typeof result === "object" && "isBanned" in result) {
+                    return { ...prev, [vars.userId]: result };
+                }
+                const current = prev[vars.userId] ?? {
+                    isBanned: false,
+                    isMuted: false,
+                };
+                if (vars.payload.action === "BAN") {
+                    return {
+                        ...prev,
+                        [vars.userId]: {
+                            isBanned: true,
+                            isMuted: false,
+                            mutedUntil: null,
+                            bannedAt: new Date().toISOString(),
+                            reason: vars.payload.reason ?? null,
+                        },
+                    };
+                }
+                if (vars.payload.action === "UNBAN") {
+                    return {
+                        ...prev,
+                        [vars.userId]: {
+                            ...current,
+                            isBanned: false,
+                            bannedAt: null,
+                            reason: null,
+                        },
+                    };
+                }
+                if (vars.payload.action === "MUTE") {
+                    const mins = Math.max(1, vars.payload.muteDurationMinutes ?? 60);
+                    return {
+                        ...prev,
+                        [vars.userId]: {
+                            ...current,
+                            isMuted: true,
+                            mutedUntil: new Date(
+                                Date.now() + mins * 60 * 1000
+                            ).toISOString(),
+                            reason: vars.payload.reason ?? null,
+                        },
+                    };
+                }
+                return {
+                    ...prev,
+                    [vars.userId]: {
+                        ...current,
+                        isMuted: false,
+                        mutedUntil: null,
+                        reason: null,
+                    },
+                };
+            });
+            queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.admin.users({
+                    page: usersPage,
+                    limit: MEMBERS_PAGE_LIMIT,
+                    search: debouncedUserSearch,
+                    status: memberStatusFilter,
+                }),
+            });
             setUserToModerate(null);
             notifySuccess(
                 "Moderation Applied",
@@ -308,7 +344,9 @@ export function AdminCommunityPage() {
     const reports = reportsData?.reports ?? [];
     const reportsTotal = reportsData?.pagination?.total ?? 0;
     const reportsTotalPages = Math.max(1, reportsData?.pagination?.totalPages ?? 1);
-    const channelMessages = channelMessagesData?.messages ?? [];
+    const memberUsers = usersSearchData?.users ?? [];
+    const membersTotal = usersSearchData?.pagination?.totalUsers ?? 0;
+    const membersTotalPages = Math.max(1, usersSearchData?.pagination?.totalPages ?? 1);
 
     return (
         <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
@@ -378,7 +416,7 @@ export function AdminCommunityPage() {
                     [
                         { id: "reports", label: "Reports Queue" },
                         { id: "channels", label: "Channels" },
-                        { id: "moderation", label: "Live Moderation" },
+                        { id: "moderation", label: "Member Moderation" },
                     ] as const
                 ).map((tab) => (
                     <button
@@ -745,210 +783,208 @@ export function AdminCommunityPage() {
                 </div>
             )}
 
-            {/* 3. Live Moderation (Pin / Delete / User Mute & Ban) */}
+            {/* 3. Member Moderation */}
             {activeTab === "moderation" && (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Channel Messages Inspector */}
-                    <div className="lg:col-span-2 bg-panel border border-border-muted rounded-xl overflow-hidden flex flex-col">
-                        <div className="px-5 py-3.5 border-b border-border-muted flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                                <h2 className="text-sm font-semibold text-text-primary">
-                                    Channel Feed Moderation
-                                </h2>
-                                <select
-                                    value={activeModerationChannelId}
-                                    onChange={(e) => setSelectedChannelId(e.target.value)}
-                                    aria-label="Select channel to moderate"
-                                    className="bg-panel-2 border border-border-muted rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-primary-green cursor-pointer"
-                                >
-                                    {channels.map((ch) => (
-                                        <option key={ch.id} value={ch.id}>
-                                            #{ch.name}
-                                            {ch.isArchived ? " (Archived)" : ""}
-                                        </option>
-                                    ))}
-                                </select>
+                <AdminDataTableCard
+                    title="Member Moderation"
+                    subtitle="Search community members and mute, unmute, ban, or unban their chat access."
+                    isLoading={isUsersLoading}
+                    isFetching={isUsersFetching}
+                    hasData={memberUsers.length > 0}
+                    errorMessage={
+                        usersError
+                            ? usersError instanceof Error
+                                ? usersError.message
+                                : "Failed to load community members."
+                            : null
+                    }
+                    onRetry={() => void refetchUsers()}
+                    loadingLabel="Loading community members..."
+                    emptyTitle="No members found"
+                    emptyDescription="No community members match the current search or status filter."
+                    headerActions={
+                        <RefreshButton
+                            variant="admin"
+                            isRefreshing={isUsersFetching}
+                            onClick={() => void refetchUsers()}
+                        />
+                    }
+                    filters={
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                                {(
+                                    [
+                                        { value: "all", label: "All Members" },
+                                        { value: "active", label: "Active" },
+                                        { value: "blocked", label: "Blocked" },
+                                    ] as const
+                                ).map((f) => (
+                                    <button
+                                        key={f.value}
+                                        type="button"
+                                        onClick={() => {
+                                            setMemberStatusFilter(f.value);
+                                            setUsersPage(1);
+                                        }}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                                            memberStatusFilter === f.value
+                                                ? "bg-primary-green/15 text-primary-green border-primary-green/40"
+                                                : "bg-panel-2 text-text-secondary border-border-muted hover:text-text-primary"
+                                        }`}
+                                    >
+                                        {f.label}
+                                    </button>
+                                ))}
                             </div>
 
-                            <RefreshButton
-                                variant="admin"
-                                isRefreshing={isChannelMessagesFetching}
-                                onClick={() => void refetchChannelMessages()}
-                            />
+                            <div className="w-full sm:w-72">
+                                <SearchInput
+                                    variant="admin"
+                                    inputSize="md"
+                                    value={userSearchQuery}
+                                    onChange={(val) => {
+                                        setUserSearchQuery(val);
+                                        setUsersPage(1);
+                                    }}
+                                    placeholder="Search by name or email..."
+                                />
+                            </div>
                         </div>
-
-                        <div className="p-4 space-y-2.5 max-h-[540px] overflow-y-auto custom-scrollbar">
-                            {isChannelMessagesLoading ? (
-                                <div className="py-12 flex justify-center">
-                                    <Spinner size="md" className="text-primary-green" />
-                                </div>
-                            ) : channelMessages.length === 0 ? (
-                                <p className="py-12 text-center text-xs text-text-secondary">
-                                    No messages in this channel.
-                                </p>
-                            ) : (
-                                [...channelMessages].reverse().map((msg) => {
-                                    const senderName = formatName(msg.sender);
-                                    return (
-                                        <div
-                                            key={msg.id}
-                                            className="p-3 rounded-xl bg-panel-2/60 border border-border-muted flex items-start justify-between gap-3 text-xs"
-                                        >
-                                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    }
+                    page={usersPage}
+                    totalPages={membersTotalPages}
+                    totalItems={membersTotal}
+                    pageSize={MEMBERS_PAGE_LIMIT}
+                    itemCount={memberUsers.length}
+                    itemLabel="members"
+                    onPageChange={setUsersPage}
+                    viewportClassName="h-[calc(100vh-410px)] min-h-[260px] custom-scrollbar"
+                >
+                    <table className="w-full text-left border-collapse">
+                        <thead className="sticky top-0 z-10 bg-panel-2 border-b border-border-muted">
+                            <tr className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                                <th className="py-3 px-4">Member</th>
+                                <th className="py-3 px-4">Account Status</th>
+                                <th className="py-3 px-4">Community Status</th>
+                                <th className="py-3 px-4">Last Active</th>
+                                <th className="py-3 px-4">Joined</th>
+                                <th className="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className="text-xs divide-y divide-border-muted/60">
+                            {memberUsers.map((u) => {
+                                const name = formatName(u);
+                                const commMod = resolveMemberModeration(
+                                    u,
+                                    moderationOverrides[u.id]
+                                );
+                                return (
+                                    <tr
+                                        key={u.id}
+                                        className="hover:bg-panel-2/45 transition-colors"
+                                    >
+                                        <td className="py-3 px-4">
+                                            <div className="flex items-center gap-3 min-w-0">
                                                 <UserAvatar
-                                                    src={msg.sender?.profileImage}
-                                                    firstName={msg.sender?.firstName}
-                                                    lastName={msg.sender?.lastName}
+                                                    src={u.profileImage}
+                                                    firstName={u.firstName}
+                                                    lastName={u.lastName}
                                                     size="sm"
                                                 />
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                        <span className="font-semibold text-text-primary">
-                                                            {senderName}
-                                                        </span>
-                                                        {msg.isPinned && (
-                                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-400">
-                                                                Pinned
-                                                            </span>
-                                                        )}
-                                                        <span className="text-[11px] text-text-secondary">
-                                                            {formatRelativeTime(msg.createdAt)}
-                                                        </span>
-                                                    </div>
-                                                    <p
-                                                        className={`mt-1 break-words ${
-                                                            msg.isDeleted
-                                                                ? "italic text-text-secondary"
-                                                                : "text-text-primary/90"
-                                                        }`}
-                                                    >
-                                                        {msg.isDeleted
-                                                            ? "[Message deleted]"
-                                                            : msg.body || "Attachment"}
+                                                <div className="min-w-0">
+                                                    <p className="font-semibold text-text-primary truncate">
+                                                        {name}
+                                                    </p>
+                                                    <p className="text-[11px] text-text-secondary truncate">
+                                                        {u.email}
                                                     </p>
                                                 </div>
                                             </div>
+                                        </td>
 
-                                            {!msg.isDeleted && (
-                                                <div className="flex items-center gap-1.5 shrink-0">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            pinMutation.mutate({
-                                                                messageId: msg.id,
-                                                                isPinned: !msg.isPinned,
-                                                            })
-                                                        }
-                                                        className="px-2 py-1 rounded bg-panel hover:bg-muted border border-border-muted text-[11px] font-medium text-text-primary cursor-pointer"
-                                                    >
-                                                        {msg.isPinned ? "Unpin" : "Pin"}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setMessageToDelete(msg)
-                                                        }
-                                                        className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-[11px] font-medium text-rose-400 cursor-pointer"
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                    {msg.sender?.id && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setUserToModerate({
-                                                                    id: msg.sender.id,
-                                                                    name: senderName,
-                                                                })
-                                                            }
-                                                            className="px-2 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-[11px] font-medium text-amber-400 cursor-pointer"
-                                                        >
-                                                            Mute/Ban
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })
-                            )}
-                        </div>
-                    </div>
-
-                    {/* User Moderation Lookup */}
-                    <div className="bg-panel border border-border-muted rounded-xl overflow-hidden flex flex-col">
-                        <div className="px-5 py-3.5 border-b border-border-muted">
-                            <h2 className="text-sm font-semibold text-text-primary">
-                                Member Moderation
-                            </h2>
-                            <p className="text-[11px] text-text-secondary mt-0.5">
-                                Mute, unmute, ban, or unban any community user.
-                            </p>
-                        </div>
-
-                        <div className="p-4 space-y-3">
-                            <SearchInput
-                                variant="admin"
-                                inputSize="md"
-                                value={userSearchQuery}
-                                onChange={setUserSearchQuery}
-                                placeholder="Search user name or email..."
-                            />
-
-                            <div className="space-y-2 max-h-[450px] overflow-y-auto custom-scrollbar">
-                                {isUsersSearching ? (
-                                    <div className="py-8 flex justify-center">
-                                        <Spinner size="sm" className="text-primary-green" />
-                                    </div>
-                                ) : (usersSearchData?.users ?? []).length === 0 ? (
-                                    <p className="py-6 text-center text-xs text-text-secondary">
-                                        No users match your search.
-                                    </p>
-                                ) : (
-                                    (usersSearchData?.users ?? []).map((u) => {
-                                        const name = formatName(u);
-                                        return (
-                                            <div
-                                                key={u.id}
-                                                className="p-2.5 rounded-lg bg-panel-2/60 border border-border-muted flex items-center justify-between gap-2 text-xs"
+                                        <td className="py-3 px-4">
+                                            <span
+                                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                                    u.isBlocked
+                                                        ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                                                        : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                                                }`}
                                             >
-                                                <div className="flex items-center gap-2 min-w-0">
-                                                    <UserAvatar
-                                                        src={u.profileImage}
-                                                        firstName={u.firstName}
-                                                        lastName={u.lastName}
-                                                        size="sm"
-                                                    />
-                                                    <div className="min-w-0">
-                                                        <p className="font-medium text-text-primary truncate">
-                                                            {name}
-                                                        </p>
-                                                        <p className="text-[11px] text-text-secondary truncate">
-                                                            {u.email}
-                                                        </p>
-                                                    </div>
-                                                </div>
+                                                {u.isBlocked ? "Blocked" : "Active"}
+                                            </span>
+                                        </td>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setUserToModerate({
-                                                            id: u.id,
-                                                            name,
-                                                        })
-                                                    }
-                                                    className="px-2.5 py-1 rounded-md bg-panel hover:bg-muted border border-border-muted text-[11px] font-semibold text-text-primary shrink-0 cursor-pointer"
+                                        <td className="py-3 px-4">
+                                            <span
+                                                title={
+                                                    commMod.reason
+                                                        ? `Reason: ${commMod.reason}`
+                                                        : undefined
+                                                }
+                                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                                    commMod.isBanned
+                                                        ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                                                        : commMod.isMuted
+                                                        ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                                                        : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                                                }`}
+                                            >
+                                                {commMod.isBanned
+                                                    ? "Banned"
+                                                    : commMod.isMuted
+                                                    ? "Muted"
+                                                    : "Active"}
+                                            </span>
+                                        </td>
+
+                                        <td className="py-3 px-4 text-text-secondary whitespace-nowrap">
+                                            {u.lastActiveAt
+                                                ? formatSplitDateTime(u.lastActiveAt).date
+                                                : "Never"}
+                                        </td>
+
+                                        <td className="py-3 px-4 text-text-secondary whitespace-nowrap">
+                                            {formatSplitDateTime(u.createdAt).date}
+                                        </td>
+
+                                        <td className="py-3 px-4 text-right">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setUserToModerate({
+                                                        id: u.id,
+                                                        name,
+                                                        email: u.email,
+                                                        profileImage: u.profileImage,
+                                                        firstName: u.firstName,
+                                                        lastName: u.lastName,
+                                                        moderation: commMod,
+                                                    })
+                                                }
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-green/12 hover:bg-primary-green/20 border border-primary-green/35 text-xs font-semibold text-primary-green transition-colors cursor-pointer"
+                                            >
+                                                <svg
+                                                    className="w-3.5 h-3.5"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                    strokeWidth="2"
                                                 >
-                                                    Moderate
-                                                </button>
-                                            </div>
-                                        );
-                                    })
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"
+                                                    />
+                                                </svg>
+                                                <span>Moderate</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </AdminDataTableCard>
             )}
 
             <ChannelFormModal
@@ -1021,21 +1057,6 @@ export function AdminCommunityPage() {
                     }
                 }}
                 onCancel={() => setChannelToToggleArchive(null)}
-            />
-
-            <ConfirmModal
-                isOpen={Boolean(messageToDelete)}
-                title="Delete Community Message"
-                message="Are you sure you want to delete this message from the channel?"
-                confirmText="Delete Message"
-                cancelText="Cancel"
-                confirmButtonVariant="danger"
-                onConfirm={() => {
-                    if (messageToDelete) {
-                        deleteMessageMutation.mutate(messageToDelete.id);
-                    }
-                }}
-                onCancel={() => setMessageToDelete(null)}
             />
         </main>
     );
