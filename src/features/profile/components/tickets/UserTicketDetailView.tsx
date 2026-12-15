@@ -12,7 +12,7 @@ import {
     useReplyUserTicketMutation,
     useUserTicketDetailQuery,
 } from "@/features/tickets";
-import { formatDateTimeINR } from "@/utils";
+import { formatDateTimeINR, formatRelativeTime } from "@/utils";
 
 interface UserTicketDetailViewProps {
     ticketId: string;
@@ -51,7 +51,9 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
         return (
             <div className="flex-1 flex flex-col items-center justify-center py-16 gap-3">
                 <Spinner size="lg" className="text-primary-green" />
-                <p className="text-xs text-dash-text-muted">Loading ticket conversation...</p>
+                <p className="text-xs text-dash-text-muted">
+                    Loading ticket conversation...
+                </p>
             </div>
         );
     }
@@ -91,33 +93,45 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
     const isResolved = ticket.status === "RESOLVED";
     const isReopenLimitReached = isResolved && ticket.reopenCount >= 3;
     const isWaitingOnUser = ticket.status === "WAITING_ON_USER";
+    const hasLinkedContext = Boolean(ticket.relatedOrder || ticket.relatedPaymentOrder);
 
     return (
-        <div className="flex flex-col flex-1 min-h-0 space-y-4 animate-in fade-in duration-150">
-            <div className="flex flex-col gap-3 pb-4 border-b border-dash-border">
+        <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:-mb-4 gap-3 animate-in fade-in duration-150">
+            {/* Compact Top Workspace Header */}
+            <header className="flex flex-col shrink-0">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-dash-text-muted hover:text-dash-text transition-colors cursor-pointer"
-                    >
-                        <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-dash-border bg-dash-panel-2 text-xs font-medium text-dash-text-muted hover:text-dash-text hover:border-dash-text-muted/50 transition-colors cursor-pointer"
                         >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-                            />
-                        </svg>
-                        <span>Back to My Tickets</span>
-                    </button>
+                            <svg
+                                className="w-3.5 h-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                strokeWidth="2"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+                                />
+                            </svg>
+                            <span>My Tickets</span>
+                        </button>
 
-                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-dash-border">/</span>
+
+                        <span className="text-xs font-mono font-semibold text-dash-text">
+                            {ticket.ticketNumber}
+                        </span>
+
+                        <TicketStatusBadge status={ticket.status} variant="dash" />
+                    </div>
+
+                    <div className="flex items-center gap-2">
                         <RefreshButton
                             variant="dash"
                             isRefreshing={isFetching}
@@ -140,118 +154,208 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                         )}
                     </div>
                 </div>
+            </header>
 
-                <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-dash-panel-2 border border-dash-border text-dash-text">
-                            {ticket.ticketNumber}
+            {/* 2-Column Workspace */}
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* Main Conversation Column */}
+                <section className="lg:col-span-8 flex flex-col min-h-[420px] lg:min-h-0 rounded-xl border border-dash-border bg-dash-card/50 overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-dash-border/80 bg-dash-panel-2/40 flex items-center justify-between gap-3 shrink-0">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <h1
+                                className="text-xs sm:text-sm font-semibold text-dash-text truncate"
+                                title={ticket.subject}
+                            >
+                                {ticket.subject}
+                            </h1>
+                            <span className="px-1.5 py-0.5 rounded-md bg-dash-panel-2 border border-dash-border text-[10px] font-semibold text-dash-text-muted tabular-nums shrink-0">
+                                {ticket.messages.length}
+                            </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-dash-text-muted shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary-green" />
+                            <span className="hidden sm:inline">Live updates active</span>
                         </span>
-                        <TicketStatusBadge status={ticket.status} variant="dash" />
-                        <TicketPriorityBadge priority={ticket.priority} variant="dash" />
-                        <TicketCategoryChip category={ticket.category} variant="dash" />
-                        <TicketReopenBadge reopenCount={ticket.reopenCount} variant="dash" />
                     </div>
 
-                    <h2 className="text-lg font-semibold text-dash-text tracking-tight">
-                        {ticket.subject}
-                    </h2>
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-4 sm:px-5 py-5">
+                        <TicketMessageThread
+                            messages={ticket.messages}
+                            perspective="USER"
+                            variant="dash"
+                        />
+                    </div>
 
-                    <p className="text-[11px] text-dash-text-muted">
-                        Created {formatDateTimeINR(ticket.createdAt)} · Last activity{" "}
-                        {formatDateTimeINR(ticket.lastMessageAt)}
-                    </p>
-                </div>
-            </div>
+                    <div className="p-3.5 border-t border-dash-border bg-dash-panel-2/25 space-y-2.5 shrink-0">
+                        {isResolved && !isReopenLimitReached && (
+                            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-dash-text">
+                                <svg
+                                    className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="2"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                                    />
+                                </svg>
+                                <p className="leading-relaxed">
+                                    This ticket is marked as{" "}
+                                    <span className="font-semibold text-emerald-500">
+                                        Resolved
+                                    </span>{" "}
+                                    and will automatically close after{" "}
+                                    <span className="font-semibold">
+                                        3 days of inactivity
+                                    </span>
+                                    . Send a reply below if your issue isn&apos;t fixed (this
+                                    will reopen the ticket), or confirm &amp; close it.
+                                </p>
+                            </div>
+                        )}
 
-            {(ticket.relatedOrder || ticket.relatedPaymentOrder) && (
-                <TicketLinkedContextCard
-                    relatedOrder={ticket.relatedOrder}
-                    relatedPaymentOrder={ticket.relatedPaymentOrder}
-                    variant="dash"
-                />
-            )}
+                        {isReopenLimitReached && (
+                            <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-dash-text">
+                                <svg
+                                    className="w-4 h-4 shrink-0 mt-0.5 text-amber-400"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="2"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+                                    />
+                                </svg>
+                                <p className="leading-relaxed">
+                                    This ticket has reached the maximum reopen limit{" "}
+                                    <span className="font-semibold text-amber-400">
+                                        (3/3)
+                                    </span>
+                                    . Please close this ticket and create a new follow-up
+                                    ticket referencing{" "}
+                                    <span className="font-mono font-semibold">
+                                        {ticket.ticketNumber}
+                                    </span>
+                                    .
+                                </p>
+                            </div>
+                        )}
 
-            <div className="flex-1 min-h-[260px] rounded-xl border border-dash-border bg-dash-card/40 p-4 sm:p-5 overflow-y-auto custom-scrollbar">
-                <TicketMessageThread
-                    messages={ticket.messages}
-                    perspective="USER"
-                    variant="dash"
-                />
-            </div>
+                        {isWaitingOnUser && (
+                            <p className="text-[11px] text-amber-400/90 px-1">
+                                Support is waiting for your reply — sending a message moves
+                                this ticket back to{" "}
+                                <span className="font-semibold">In Progress</span>.
+                            </p>
+                        )}
 
-            <div className="space-y-2 shrink-0">
-                {isResolved && !isReopenLimitReached && (
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex items-start gap-2.5 text-xs text-dash-text">
-                        <svg
-                            className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                        {!isReopenLimitReached && (
+                            <TicketReplyComposer
+                                status={ticket.status}
+                                isSubmitting={replyMutation.isPending}
+                                variant="dash"
+                                closedBannerText="This ticket is closed. Raise a new ticket if you still need assistance."
+                                placeholder="Write a follow-up message to NexBid Support..."
+                                onSubmit={async ({ body, files }) => {
+                                    await replyMutation.mutateAsync({
+                                        payload: { body },
+                                        files,
+                                    });
+                                }}
                             />
-                        </svg>
-                        <p className="leading-relaxed">
-                            This ticket is marked as{" "}
-                            <span className="font-semibold text-emerald-500">Resolved</span>{" "}
-                            and will automatically close after{" "}
-                            <span className="font-semibold">3 days of inactivity</span>. Send a
-                            reply below if your issue isn&apos;t fixed (this will reopen the
-                            ticket), or confirm &amp; close it.
-                        </p>
+                        )}
                     </div>
-                )}
+                </section>
 
-                {isReopenLimitReached && (
-                    <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 flex items-start gap-2.5 text-xs text-dash-text">
-                        <svg
-                            className="w-4 h-4 shrink-0 mt-0.5 text-amber-400"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
-                            />
-                        </svg>
-                        <p className="leading-relaxed">
-                            This ticket has reached the maximum reopen limit{" "}
-                            <span className="font-semibold text-amber-400">(3/3)</span>. Please
-                            close this ticket and create a new follow-up ticket referencing{" "}
-                            <span className="font-mono font-semibold">{ticket.ticketNumber}</span>.
-                        </p>
+                {/* Right Ticket Details & Context Sidebar */}
+                <aside className="lg:col-span-4 flex flex-col lg:min-h-0 rounded-xl border border-dash-border bg-dash-card/50 overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-dash-border/80 bg-dash-panel-2/40 flex items-center justify-between shrink-0">
+                        <h2 className="text-xs sm:text-sm font-semibold text-dash-text">
+                            Ticket Details
+                        </h2>
                     </div>
-                )}
 
-                {isWaitingOnUser && (
-                    <p className="text-[11px] text-amber-400/90 px-1">
-                        Sending a reply will automatically move this ticket back to{" "}
-                        <span className="font-semibold">In Progress</span>.
-                    </p>
-                )}
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+                        <dl className="divide-y divide-dash-border/60">
+                            <div className="flex items-center justify-between gap-2 pb-2.5">
+                                <dt className="text-dash-text-muted">Status</dt>
+                                <dd>
+                                    <TicketStatusBadge
+                                        status={ticket.status}
+                                        variant="dash"
+                                    />
+                                </dd>
+                            </div>
 
-                {!isReopenLimitReached && (
-                    <TicketReplyComposer
-                        status={ticket.status}
-                        isSubmitting={replyMutation.isPending}
-                        variant="dash"
-                        closedBannerText="This ticket is closed. Raise a new ticket if you still need assistance."
-                        placeholder="Write a follow-up message to NexBid Support..."
-                        onSubmit={async ({ body, files }) => {
-                            await replyMutation.mutateAsync({
-                                payload: { body },
-                                files,
-                            });
-                        }}
-                    />
-                )}
+                            <div className="flex items-center justify-between gap-2 py-2.5">
+                                <dt className="text-dash-text-muted">Priority</dt>
+                                <dd>
+                                    <TicketPriorityBadge
+                                        priority={ticket.priority}
+                                        variant="dash"
+                                    />
+                                </dd>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 py-2.5">
+                                <dt className="text-dash-text-muted">Category</dt>
+                                <dd>
+                                    <TicketCategoryChip
+                                        category={ticket.category}
+                                        variant="dash"
+                                    />
+                                </dd>
+                            </div>
+
+                            {ticket.reopenCount > 0 && (
+                                <div className="flex items-center justify-between gap-2 py-2.5">
+                                    <dt className="text-dash-text-muted">Reopened</dt>
+                                    <dd>
+                                        <TicketReopenBadge
+                                            reopenCount={ticket.reopenCount}
+                                            variant="dash"
+                                        />
+                                    </dd>
+                                </div>
+                            )}
+
+                            <div className="flex items-center justify-between gap-2 py-2.5">
+                                <dt className="text-dash-text-muted">Created</dt>
+                                <dd className="text-dash-text font-medium tabular-nums">
+                                    {formatDateTimeINR(ticket.createdAt)}
+                                </dd>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 pt-2.5">
+                                <dt className="text-dash-text-muted">Last Activity</dt>
+                                <dd
+                                    className="text-dash-text font-medium tabular-nums"
+                                    title={formatDateTimeINR(ticket.lastMessageAt)}
+                                >
+                                    {formatRelativeTime(ticket.lastMessageAt)}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        {hasLinkedContext && (
+                            <div className="pt-4 border-t border-dash-border/80">
+                                <TicketLinkedContextCard
+                                    relatedOrder={ticket.relatedOrder}
+                                    relatedPaymentOrder={ticket.relatedPaymentOrder}
+                                    variant="dash"
+                                    compact
+                                    embedded
+                                />
+                            </div>
+                        )}
+                    </div>
+                </aside>
             </div>
 
             <ConfirmModal

@@ -43,7 +43,7 @@ export const TicketReplyComposer: FC<TicketReplyComposerProps> = ({
     if (isClosed) {
         return (
             <div
-                className={`rounded-xl border p-3.5 flex items-center gap-2.5 text-xs ${
+                className={`rounded-xl border p-3 flex items-center gap-2.5 text-xs ${
                     isAdmin
                         ? "bg-panel-2/60 border-border-muted text-text-secondary"
                         : "bg-dash-panel-2/70 border-dash-border text-dash-text-muted"
@@ -111,21 +111,25 @@ export const TicketReplyComposer: FC<TicketReplyComposerProps> = ({
         }
     };
 
-    const containerClass = isAdmin
-        ? "rounded-xl border border-border-muted bg-panel-2/40 p-3.5 space-y-3"
-        : "rounded-xl border border-dash-border bg-dash-panel-2/40 p-3.5 space-y-3";
+    const wrapperClass = isAdmin
+        ? "rounded-xl border border-border-muted bg-panel focus-within:border-primary-green/60 transition-colors overflow-hidden"
+        : "rounded-xl border border-dash-border bg-dash-panel focus-within:border-primary-green/60 transition-colors overflow-hidden";
 
     const textareaClass = isAdmin
-        ? "w-full bg-panel border border-border-muted rounded-lg px-3 py-2.5 text-xs sm:text-sm text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-primary-green resize-y min-h-[84px]"
-        : "w-full bg-dash-panel border border-dash-border rounded-lg px-3 py-2.5 text-xs sm:text-sm text-dash-text placeholder:text-dash-text-muted/60 focus:outline-none focus:border-primary-green resize-y min-h-[84px]";
+        ? "w-full bg-transparent px-3.5 pt-3 pb-2 text-xs sm:text-[13px] text-text-primary placeholder:text-text-secondary/60 focus:outline-none resize-none"
+        : "w-full bg-transparent px-3.5 pt-3 pb-2 text-xs sm:text-[13px] text-dash-text placeholder:text-dash-text-muted/60 focus:outline-none resize-none";
+
+    const footerClass = isAdmin
+        ? "px-3 py-2 border-t border-border-muted/60 bg-panel-2/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+        : "px-3 py-2 border-t border-dash-border/60 bg-dash-panel-2/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5";
 
     const selectClass =
-        "bg-panel border border-border-muted rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-primary-green cursor-pointer";
+        "bg-panel border border-border-muted rounded-md px-2 py-1 text-xs text-text-primary focus:outline-none focus:border-primary-green cursor-pointer";
 
     const mutedText = isAdmin ? "text-text-secondary" : "text-dash-text-muted";
 
     return (
-        <form onSubmit={handleFormSubmit} className={containerClass}>
+        <form onSubmit={handleFormSubmit} className={wrapperClass}>
             <textarea
                 value={body}
                 onChange={(e) => {
@@ -136,27 +140,42 @@ export const TicketReplyComposer: FC<TicketReplyComposerProps> = ({
                 placeholder={placeholder}
                 maxLength={MAX_BODY_CHARS}
                 disabled={isSubmitting}
-                rows={3}
+                rows={2}
                 className={textareaClass}
             />
 
-            {validationError && (
-                <p className="text-xs text-rose-400">{validationError}</p>
+            {(validationError || attachments.length > 0) && (
+                <div className="px-3.5 pb-2.5 space-y-2">
+                    {validationError && (
+                        <p className="text-xs text-rose-400">{validationError}</p>
+                    )}
+                    {attachments.length > 0 && (
+                        <TicketAttachmentUploader
+                            attachments={attachments}
+                            onChange={setAttachments}
+                            disabled={isSubmitting}
+                            variant={variant}
+                            compact
+                        />
+                    )}
+                </div>
             )}
 
-            <TicketAttachmentUploader
-                attachments={attachments}
-                onChange={setAttachments}
-                disabled={isSubmitting}
-                variant={variant}
-                compact
-            />
+            <div className={footerClass}>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                    {attachments.length === 0 && (
+                        <TicketAttachmentUploader
+                            attachments={attachments}
+                            onChange={setAttachments}
+                            disabled={isSubmitting}
+                            variant={variant}
+                            compact
+                        />
+                    )}
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
-                <div className="flex items-center gap-2 flex-wrap">
                     {showNextStatusSelector ? (
-                        <label className="inline-flex items-center gap-2 text-xs">
-                            <span className={mutedText}>Send &amp; set status:</span>
+                        <label className="inline-flex items-center gap-1.5 text-xs">
+                            <span className={mutedText}>Status:</span>
                             <select
                                 value={nextStatus}
                                 onChange={(e) =>
@@ -173,23 +192,21 @@ export const TicketReplyComposer: FC<TicketReplyComposerProps> = ({
                             </select>
                         </label>
                     ) : (
-                        <span className={`text-[11px] ${mutedText}`}>
-                            {body.length}/{MAX_BODY_CHARS} · Ctrl+Enter to send
+                        <span className={`text-[11px] hidden sm:inline ${mutedText}`}>
+                            Ctrl+Enter to send
                         </span>
                     )}
                 </div>
 
                 <div className="flex items-center gap-3 self-end sm:self-auto">
-                    {showNextStatusSelector && (
-                        <span className={`text-[11px] ${mutedText}`}>
-                            {body.length}/{MAX_BODY_CHARS}
-                        </span>
-                    )}
+                    <span className={`text-[11px] tabular-nums ${mutedText}`}>
+                        {body.length}/{MAX_BODY_CHARS}
+                    </span>
 
                     <button
                         type="submit"
                         disabled={isSubmitting || !body.trim()}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                         {isSubmitting ? (
                             <>

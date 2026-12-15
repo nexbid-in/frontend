@@ -12,6 +12,7 @@ import {
     TICKET_STATUSES,
     TicketCategoryChip,
     TicketPriorityBadge,
+    TicketReopenBadge,
     TicketStatusBadge,
     useUserTicketsQuery,
     type TicketCategory,
@@ -93,8 +94,8 @@ export function MyTicketsPage() {
         !isLoading && !isError && tickets.length === 0 && !hasActiveFilters;
 
     return (
-        <div className="flex flex-col flex-1 min-h-0 space-y-5 animate-in fade-in duration-150">
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:-mb-4 space-y-4 animate-in fade-in duration-150">
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                 <div>
                     <h1 className="text-xl md:text-2xl font-bold text-dash-text tracking-tight">
                         My Tickets
@@ -166,10 +167,10 @@ export function MyTicketsPage() {
                     </button>
                 </div>
             ) : (
-                <section className="flex-1 flex flex-col rounded-xl border border-dash-border bg-dash-card/40 overflow-hidden min-h-0">
+                <section className="flex-1 flex flex-col rounded-xl border border-dash-border bg-dash-card/50 overflow-hidden min-h-0">
                     {/* Filters bar */}
-                    <div className="p-4 border-b border-dash-border space-y-3 shrink-0">
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="p-3.5 sm:p-4 border-b border-dash-border bg-dash-panel-2/25 shrink-0">
+                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                             <div className="flex items-center gap-1.5 flex-wrap">
                                 {STATUS_FILTER_PILLS.map((pill) => {
                                     const isActive = statusFilter === pill.value;
@@ -280,11 +281,11 @@ export function MyTicketsPage() {
                                         key={ticket.id}
                                         type="button"
                                         onClick={() => openTicket(ticket.id)}
-                                        className="w-full text-left px-4 sm:px-5 py-4 hover:bg-dash-panel-2/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group"
+                                        className="w-full text-left px-4 sm:px-5 py-3.5 hover:bg-dash-panel-2/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group"
                                     >
                                         <div className="min-w-0 flex-1 space-y-1.5">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="text-xs font-mono font-semibold text-dash-text">
+                                                <span className="text-xs font-mono font-semibold text-dash-text-muted group-hover:text-dash-text transition-colors">
                                                     {ticket.ticketNumber}
                                                 </span>
                                                 <TicketCategoryChip
@@ -294,6 +295,10 @@ export function MyTicketsPage() {
                                                 />
                                                 <TicketPriorityBadge
                                                     priority={ticket.priority}
+                                                    variant="dash"
+                                                />
+                                                <TicketReopenBadge
+                                                    reopenCount={ticket.reopenCount}
                                                     variant="dash"
                                                 />
                                                 {needsAttention && (
@@ -309,14 +314,30 @@ export function MyTicketsPage() {
                                             </p>
                                         </div>
 
-                                        <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                                            <TicketStatusBadge
-                                                status={ticket.status}
-                                                variant="dash"
-                                            />
-                                            <span className="text-[11px] text-dash-text-muted tabular-nums">
-                                                Updated {formatRelativeTime(ticket.lastMessageAt)}
-                                            </span>
+                                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                            <div className="flex sm:flex-col items-center sm:items-end gap-1.5">
+                                                <TicketStatusBadge
+                                                    status={ticket.status}
+                                                    variant="dash"
+                                                />
+                                                <span className="text-[11px] text-dash-text-muted tabular-nums">
+                                                    Updated {formatRelativeTime(ticket.lastMessageAt)}
+                                                </span>
+                                            </div>
+
+                                            <svg
+                                                className="w-4 h-4 text-dash-text-muted/50 group-hover:text-primary-green group-hover:translate-x-0.5 transition-all hidden sm:block"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                                strokeWidth="2"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                                                />
+                                            </svg>
                                         </div>
                                     </button>
                                 );
