@@ -188,7 +188,7 @@ export const MessageThread: FC<MessageThreadProps> = ({
                 className="flex-1 overflow-y-auto custom-scrollbar px-3 sm:px-6 py-4"
             >
                 <div className="max-w-5xl mx-auto w-full flex flex-col min-h-full">
-                    {hasMore ? (
+                    {hasMore && (
                         <div className="flex justify-center pb-4">
                             <button
                                 type="button"
@@ -206,23 +206,6 @@ export const MessageThread: FC<MessageThreadProps> = ({
                                 )}
                             </button>
                         </div>
-                    ) : (
-                        channel && (
-                            <div className="mb-6 p-4 rounded-2xl bg-dash-panel/70 border border-dash-border/80 flex items-start gap-3.5">
-                                <div className="w-10 h-10 rounded-xl bg-primary-green/12 border border-primary-green/25 text-primary-green flex items-center justify-center text-lg font-bold shrink-0">
-                                    {channel.type === "ANNOUNCEMENT" ? "📢" : "#"}
-                                </div>
-                                <div className="min-w-0">
-                                    <h2 className="text-sm font-semibold text-dash-text">
-                                        Welcome to #{channel.name}
-                                    </h2>
-                                    <p className="text-xs text-dash-text-muted mt-0.5 leading-relaxed">
-                                        {channel.description ||
-                                            "Start sharing market insights, tag stocks with $SYMBOL, or mention peers with @."}
-                                    </p>
-                                </div>
-                            </div>
-                        )
                     )}
 
                     {messages.length === 0 ? (
@@ -311,15 +294,16 @@ export const MessageThread: FC<MessageThreadProps> = ({
                 <button
                     type="button"
                     onClick={() => scrollToBottom("smooth")}
-                    className="absolute bottom-4 right-6 px-3.5 py-1.5 rounded-full bg-dash-panel border border-dash-border shadow-xl text-xs font-medium text-dash-text hover:border-primary-green/60 flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title="Jump to latest"
+                    aria-label="Jump to latest messages"
+                    className="absolute bottom-4 right-5 w-9 h-9 rounded-full bg-dash-panel border border-dash-border shadow-xl text-dash-text-muted hover:text-primary-green hover:border-primary-green/60 flex items-center justify-center transition-colors cursor-pointer"
                 >
-                    <span>Jump to latest</span>
                     <svg
-                        className="w-3.5 h-3.5 text-primary-green"
+                        className="w-4 h-4"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
-                        strokeWidth="2"
+                        strokeWidth="2.2"
                     >
                         <path
                             strokeLinecap="round"

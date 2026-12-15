@@ -166,8 +166,14 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
         );
     };
 
-    const sidebarContent = (
-        <aside className="w-72 bg-dash-sidebar border-r border-dash-border flex flex-col h-full shrink-0">
+    const renderSidebarContent = (isDrawer: boolean) => (
+        <aside
+            className={`w-72 bg-dash-panel flex flex-col h-full shrink-0 overflow-hidden ${
+                isDrawer
+                    ? "border-r border-dash-border"
+                    : "border border-dash-border rounded-xl shadow-sm"
+            }`}
+        >
             <div className="px-4 py-3 border-b border-dash-border flex items-center justify-between">
                 <div>
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-dash-text-muted">
@@ -253,7 +259,9 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
 
     return (
         <>
-            <div className="hidden md:flex shrink-0 h-full">{sidebarContent}</div>
+            <div className="hidden md:flex shrink-0 h-full">
+                {renderSidebarContent(false)}
+            </div>
 
             {isMobileOpen && (
                 <div className="md:hidden fixed inset-0 z-50 flex">
@@ -261,7 +269,9 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
                         className="fixed inset-0 bg-black/60 backdrop-blur-xs"
                         onClick={onCloseMobile}
                     />
-                    <div className="relative z-10 h-full shadow-2xl">{sidebarContent}</div>
+                    <div className="relative z-10 h-full shadow-2xl">
+                        {renderSidebarContent(true)}
+                    </div>
                 </div>
             )}
         </>

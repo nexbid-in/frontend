@@ -8,7 +8,6 @@ import { hideToast } from "@/store/uiSlice";
 import { ImageLightboxModal } from "@/features/tickets/components/ImageLightboxModal";
 import { ChannelSidebar } from "../components/ChannelSidebar";
 import { CommunityHeader } from "../components/CommunityHeader";
-import { DisclaimerBanner } from "../components/DisclaimerBanner";
 import { MessageComposer } from "../components/MessageComposer";
 import { MessageThread } from "../components/MessageThread";
 import { PinnedMessagesBar } from "../components/PinnedMessagesBar";
@@ -38,7 +37,6 @@ export function CommunityPage() {
         onlineUsersCount,
         channelOnlineCount,
         moderation,
-        disclaimer,
         wsStatus,
         typingUsers,
         scrollSignal,
@@ -125,15 +123,13 @@ export function CommunityPage() {
             data-theme={theme}
         >
             <CommunityHeader
-                activeChannel={activeChannel}
                 onlineUsersCount={onlineUsersCount}
-                channelOnlineCount={channelOnlineCount}
                 wsStatus={wsStatus}
                 onOpenMobileChannels={() => setIsMobileChannelsOpen(true)}
                 onRequestSignOut={() => setShowSignOutModal(true)}
             />
 
-            <div className="flex flex-1 min-h-0 overflow-hidden">
+            <div className="flex flex-1 min-h-0 overflow-hidden p-2.5 gap-2.5 w-full max-w-7xl mx-auto">
                 <ChannelSidebar
                     channels={channels}
                     activeChannelId={activeChannelId}
@@ -146,24 +142,61 @@ export function CommunityPage() {
                     onRetry={() => void refreshChannels()}
                 />
 
-                <main className="flex-1 flex flex-col min-w-0 bg-dash-bg">
-                    <DisclaimerBanner disclaimer={disclaimer} />
-
+                <main className="flex-1 flex flex-col min-w-0 bg-dash-panel border border-dash-border rounded-xl overflow-hidden shadow-sm">
                     {activeChannel && (
-                        <div className="px-4 py-2 bg-dash-panel/70 border-b border-dash-border flex items-center justify-between gap-3 shrink-0 md:hidden">
-                            <div className="min-w-0">
-                                <p className="text-xs font-semibold text-dash-text truncate">
-                                    #{activeChannel.name}
-                                </p>
-                                {activeChannel.description && (
-                                    <p className="text-[11px] text-dash-text-muted truncate">
-                                        {activeChannel.description}
-                                    </p>
-                                )}
+                        <div className="px-4 py-2.5 bg-dash-panel border-b border-dash-border flex items-center justify-between gap-3 shrink-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <div
+                                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm ${
+                                        activeChannel.type === "ANNOUNCEMENT"
+                                            ? "bg-amber-500/15 text-amber-400"
+                                            : "bg-primary-green/15 text-primary-green"
+                                    }`}
+                                >
+                                    {activeChannel.type === "ANNOUNCEMENT" ? (
+                                        <svg
+                                            className="w-4 h-4"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                            strokeWidth="2"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46"
+                                            />
+                                        </svg>
+                                    ) : (
+                                        "#"
+                                    )}
+                                </div>
+
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        <h2 className="text-sm font-semibold text-dash-text truncate">
+                                            {activeChannel.name}
+                                        </h2>
+                                        {activeChannel.type === "ANNOUNCEMENT" && (
+                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/25 shrink-0">
+                                                Read-only
+                                            </span>
+                                        )}
+                                    </div>
+                                    {activeChannel.description && (
+                                        <p className="text-[11px] text-dash-text-muted truncate">
+                                            {activeChannel.description}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
-                            <span className="text-[11px] text-dash-text-muted shrink-0">
-                                {channelOnlineCount} online
-                            </span>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dash-panel-2 border border-dash-border text-[11px] text-dash-text-muted tabular-nums">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-primary-green" />
+                                    <span>{channelOnlineCount} in channel</span>
+                                </span>
+                            </div>
                         </div>
                     )}
 
