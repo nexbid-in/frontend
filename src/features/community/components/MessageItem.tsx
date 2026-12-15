@@ -248,9 +248,27 @@ export const MessageItem: FC<MessageItemProps> = ({
                             )}
 
                             {message.isDeleted ? (
-                                <p className="text-xs italic">
-                                    {message.body || "[This message was deleted]"}
-                                </p>
+                                <div className="flex items-end justify-between gap-3">
+                                    <p className="inline-flex items-center gap-1.5 text-[12.5px] italic text-dash-text-muted">
+                                        <svg
+                                            className="w-3.5 h-3.5 shrink-0 opacity-80"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                            strokeWidth="2"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636"
+                                            />
+                                        </svg>
+                                        <span>This message was deleted</span>
+                                    </p>
+                                    <span className="text-[10px] text-dash-text-muted/80 tabular-nums shrink-0 leading-none pb-0.5 select-none">
+                                        {timeStr}
+                                    </span>
+                                </div>
                             ) : isEditing ? (
                                 <div className="space-y-2 min-w-[260px] sm:min-w-[340px]">
                                     <textarea

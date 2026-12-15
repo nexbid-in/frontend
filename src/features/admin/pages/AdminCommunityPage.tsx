@@ -554,9 +554,7 @@ export function AdminCommunityPage() {
 
                                         <td className="py-3.5 px-4 align-top max-w-xs">
                                             <p className="text-text-primary line-clamp-2 break-words">
-                                                {rep.message?.isDeleted
-                                                    ? "[Message deleted]"
-                                                    : rep.message?.body || "Attachment"}
+                                                {rep.message?.body || "Attachment"}
                                             </p>
                                             {rep.details && (
                                                 <p className="text-[11px] text-text-secondary mt-1 line-clamp-1">

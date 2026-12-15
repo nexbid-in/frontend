@@ -86,9 +86,7 @@ const ResolveReportFormBody: FC<{
                             Reported Message
                         </span>
                         <p className="text-text-primary whitespace-pre-wrap break-words">
-                            {report.message.isDeleted
-                                ? "[Message already deleted]"
-                                : report.message.body}
+                            {report.message.body || "Attachment"}
                         </p>
                     </div>
                 )}
