@@ -139,12 +139,10 @@ export const MessageItem: FC<MessageItemProps> = ({
     return (
         <article
             id={`community-msg-${message.id}`}
-            className={`group flex w-full ${
+            className={`group flex -mx-3 px-3 sm:-mx-6 sm:px-6 py-1 transition-colors duration-300 ${
                 isOwnMessage ? "justify-end" : "justify-start"
-            } ${isGrouped ? "mt-1" : "mt-3.5"} ${
-                isHighlighted
-                    ? "rounded-2xl bg-primary-green/10 ring-1 ring-primary-green/40 p-1 -m-1"
-                    : ""
+            } ${isGrouped ? "mt-0.5" : "mt-2.5"} ${
+                isHighlighted ? "bg-primary-green/15" : "bg-transparent"
             }`}
         >
             <div
@@ -187,25 +185,8 @@ export const MessageItem: FC<MessageItemProps> = ({
                                     ADMIN
                                 </span>
                             )}
-                            {message.isPinned && !message.isDeleted && (
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-amber-500/12 text-amber-400 border border-amber-500/25">
-                                    Pinned
-                                </span>
-                            )}
                         </div>
                     )}
-
-                    {/* Own pinned indicator */}
-                    {isOwnMessage &&
-                        !isGrouped &&
-                        message.isPinned &&
-                        !message.isDeleted && (
-                            <div className="flex items-center gap-1.5 mb-1 px-1">
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-amber-500/12 text-amber-400 border border-amber-500/25">
-                                    Pinned
-                                </span>
-                            </div>
-                        )}
 
                     {/* Bubble + WhatsApp-style Chevron Trigger & Menu */}
                     <div className="relative" ref={menuRef}>
@@ -474,7 +455,7 @@ export const MessageItem: FC<MessageItemProps> = ({
                                             className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer"
                                         >
                                             <svg
-                                                className="w-3.5 h-3.5 text-amber-400"
+                                                className="w-3.5 h-3.5 text-dash-text-muted"
                                                 fill="none"
                                                 stroke="currentColor"
                                                 viewBox="0 0 24 24"
@@ -483,7 +464,11 @@ export const MessageItem: FC<MessageItemProps> = ({
                                                 <path
                                                     strokeLinecap="round"
                                                     strokeLinejoin="round"
-                                                    d="M16.5 3.75V16.5L12 14.25 7.5 16.5V3.75m9 0H18A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75h1.5m9 0h-9"
+                                                    d={
+                                                        message.isPinned
+                                                            ? "M12 17v5M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89M2 2l20 20M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"
+                                                            : "M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"
+                                                    }
                                                 />
                                             </svg>
                                             <span>

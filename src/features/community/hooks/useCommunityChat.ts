@@ -966,15 +966,6 @@ export function useCommunityChat({
                     }
                     return prev.filter((m) => m.id !== messageId);
                 });
-                dispatch(
-                    showToast({
-                        type: "success",
-                        title: isPinned ? "Message Pinned" : "Message Unpinned",
-                        message: isPinned
-                            ? "Message added to channel pins."
-                            : "Message removed from channel pins.",
-                    })
-                );
                 return true;
             } catch (err) {
                 dispatch(
