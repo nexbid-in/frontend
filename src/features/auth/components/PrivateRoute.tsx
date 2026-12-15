@@ -2,11 +2,15 @@ import { APP_ROUTES } from "@/constants/routes";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAppSelector } from "@/store/hooks";
 
-export function PrivateRoute() {
+interface PrivateRouteProps {
+    allowAdmin?: boolean;
+}
+
+export function PrivateRoute({ allowAdmin = false }: PrivateRouteProps) {
     const { isAuthenticated, isAuthLoading, isBlocked, user } = useAppSelector((state) => state.auth);
 
     if (isAuthLoading) {
-        return <div className="h-screen w-screen flex items-center justify-center">Loading...</div>;
+        return <div className="h-screen w-screen flex items-center justify-center bg-dash-bg text-dash-text-muted text-sm">Loading...</div>;
     }
 
     if (isBlocked) {
@@ -17,7 +21,7 @@ export function PrivateRoute() {
         return <Navigate to={APP_ROUTES.USER.SIGN_IN} replace />;
     }
 
-    if (user?.role === 'ADMIN') {
+    if (!allowAdmin && user?.role === 'ADMIN') {
         return <Navigate to={APP_ROUTES.ADMIN.DASHBOARD} replace />;
     }
 

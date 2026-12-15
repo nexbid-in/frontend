@@ -4,6 +4,7 @@ import { useAppDispatch } from "@/store/hooks";
 import { authService, logout } from "@/features/auth";
 import { queryClient } from "@/config/queryClient";
 import { APP_ROUTES } from "@/constants/routes";
+import { broadcastAuthEvent } from "@/utils";
 
 interface UseSignOutOptions {
     redirectTo?: string;
@@ -32,6 +33,7 @@ export function useSignOut(options?: UseSignOutOptions) {
             await authService.logout();
             queryClient.clear();
             dispatch(logout());
+            broadcastAuthEvent("LOGOUT");
             onAfterSignOut?.();
             navigate(redirectTo);
         } catch (error) {

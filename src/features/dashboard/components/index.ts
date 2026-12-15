@@ -6,3 +6,4 @@ export * from "./MarginSummaryCard";
 export * from "./HoldingsOverviewCard";
 export * from "./PositionsOverviewCard";
 export * from "./DashboardQuickLinks";
+export * from "./UserMenuDropdown";

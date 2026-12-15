@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/queryKeys";
+import { APP_ROUTES } from "@/constants/routes";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { showToast } from "@/store/uiSlice";
 import {
@@ -193,6 +194,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                     ? item.metadata.orderId
                     : undefined;
             if (item.type === "ORDER_EXECUTED" && wasOrderToastRecentlyShown(orderId)) {
+                return;
+            }
+
+            if (
+                item.type === "COMMUNITY_MENTION" &&
+                typeof window !== "undefined" &&
+                document.visibilityState === "visible" &&
+                window.location.pathname.startsWith(APP_ROUTES.USER.COMMUNITY)
+            ) {
                 return;
             }
 

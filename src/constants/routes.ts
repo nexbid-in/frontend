@@ -21,6 +21,7 @@ export const APP_ROUTES = {
         PORTFOLIO: '/app/portfolio',
         ORDERS: '/app/orders',
         FUNDS: '/app/funds',
+        COMMUNITY: '/community',
     },
     ADMIN: {
         SIGN_IN: '/admin/login',
@@ -31,6 +32,7 @@ export const APP_ROUTES = {
         ORDERS: '/admin/orders',
         SUPPORT: '/admin/support',
         BROADCASTS: '/admin/broadcasts',
+        COMMUNITY: '/admin/community',
     }
 } as const;
 
@@ -83,6 +85,23 @@ export const API_ROUTES = {
         TICKET_BY_ID: (id: string) => `/admin/tickets/${id}`,
         TICKET_MESSAGES: (id: string) => `/admin/tickets/${id}/messages`,
         TICKET_STATUS: (id: string) => `/admin/tickets/${id}/status`,
+        COMMUNITY_CHANNELS: '/admin/community/channels',
+        COMMUNITY_CHANNEL_BY_ID: (channelId: string) => `/admin/community/channels/${channelId}`,
+        COMMUNITY_REPORTS: '/admin/community/reports',
+        COMMUNITY_REPORT_BY_ID: (reportId: string) => `/admin/community/reports/${reportId}`,
+        COMMUNITY_MESSAGE_PIN: (messageId: string) => `/admin/community/messages/${messageId}/pin`,
+        COMMUNITY_MESSAGE_BY_ID: (messageId: string) => `/admin/community/messages/${messageId}`,
+        COMMUNITY_USER_MODERATION: (userId: string) => `/admin/community/users/${userId}/moderation`,
+    },
+    COMMUNITY: {
+        CHANNELS: '/community/channels',
+        CHANNEL_MESSAGES: (channelId: string) => `/community/channels/${channelId}/messages`,
+        CHANNEL_READ: (channelId: string) => `/community/channels/${channelId}/read`,
+        MESSAGE_BY_ID: (messageId: string) => `/community/messages/${messageId}`,
+        MESSAGE_REACTIONS: (messageId: string) => `/community/messages/${messageId}/reactions`,
+        MESSAGE_REPORT: (messageId: string) => `/community/messages/${messageId}/report`,
+        UPLOAD_SIGNATURE: '/community/upload-signature',
+        MEMBERS_SEARCH: '/community/members/search',
     },
     TICKETS: {
         ROOT: '/tickets',

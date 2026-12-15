@@ -73,6 +73,25 @@ export const QUERY_KEYS = {
             params,
         ],
         ticketDetail: (ticketId: string) => ["admin", "tickets", "detail", ticketId],
+        communityChannels: () => ["admin", "community", "channels"] as const,
+        communityReportsAll: () => ["admin", "community", "reports"] as const,
+        communityReports: (params: { page: number; limit: number; status?: string; reason?: string }) => [
+            "admin",
+            "community",
+            "reports",
+            params,
+        ],
+        communityChannelMessages: (channelId: string) => [
+            "admin",
+            "community",
+            "channel-messages",
+            channelId,
+        ],
+    },
+    community: {
+        all: ["community"] as const,
+        channels: () => ["community", "channels"] as const,
+        messages: (channelId: string) => ["community", "messages", channelId] as const,
     },
     tickets: {
         lists: () => ["tickets", "list"] as const,
