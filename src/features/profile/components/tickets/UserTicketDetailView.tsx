@@ -11,8 +11,17 @@ import {
     useCloseTicketMutation,
     useReplyUserTicketMutation,
     useUserTicketDetailQuery,
+    type TicketStatus,
 } from "@/features/tickets";
 import { formatDateTimeINR, formatRelativeTime } from "@/utils";
+
+const TURN_STATUS_META: Record<TicketStatus, { label: string; dotClass: string }> = {
+    OPEN: { label: "Awaiting support reply", dotClass: "bg-blue-400" },
+    IN_PROGRESS: { label: "Support is reviewing", dotClass: "bg-indigo-400" },
+    WAITING_ON_USER: { label: "Waiting for your reply", dotClass: "bg-amber-400" },
+    RESOLVED: { label: "Auto-closes in 3 days", dotClass: "bg-emerald-400" },
+    CLOSED: { label: "Ticket closed", dotClass: "bg-zinc-400" },
+};
 
 interface UserTicketDetailViewProps {
     ticketId: string;
@@ -94,6 +103,7 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
     const isReopenLimitReached = isResolved && ticket.reopenCount >= 3;
     const isWaitingOnUser = ticket.status === "WAITING_ON_USER";
     const hasLinkedContext = Boolean(ticket.relatedOrder || ticket.relatedPaymentOrder);
+    const turnIndicator = TURN_STATUS_META[ticket.status];
 
     return (
         <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:-mb-4 gap-3 animate-in fade-in duration-150">
@@ -104,7 +114,9 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                         <button
                             type="button"
                             onClick={onBack}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-dash-border bg-dash-panel-2 text-xs font-medium text-dash-text-muted hover:text-dash-text hover:border-dash-text-muted/50 transition-colors cursor-pointer"
+                            aria-label="Back to My Tickets"
+                            title="Back to My Tickets"
+                            className="p-1.5 rounded-md border border-dash-border bg-dash-card text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer flex items-center justify-center"
                         >
                             <svg
                                 className="w-3.5 h-3.5"
@@ -119,16 +131,11 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                                     d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
                                 />
                             </svg>
-                            <span>My Tickets</span>
                         </button>
-
-                        <span className="text-dash-border">/</span>
 
                         <span className="text-xs font-mono font-semibold text-dash-text">
                             {ticket.ticketNumber}
                         </span>
-
-                        <TicketStatusBadge status={ticket.status} variant="dash" />
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -158,23 +165,104 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
 
             {/* 2-Column Workspace */}
             <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* Left Ticket Details & Context Sidebar */}
+                <aside className="lg:col-span-4 flex flex-col lg:min-h-0 rounded-xl border border-dash-border bg-dash-card/50 overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-dash-border/80 bg-dash-panel-2/40 flex items-center justify-between shrink-0">
+                        <h2 className="text-xs sm:text-sm font-semibold text-dash-text">
+                            Ticket Details
+                        </h2>
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+                        <dl className="divide-y divide-dash-border/60">
+                            <div className="flex items-center justify-between gap-2 pb-2.5">
+                                <dt className="text-dash-text-muted">Status</dt>
+                                <dd>
+                                    <TicketStatusBadge
+                                        status={ticket.status}
+                                        variant="dash"
+                                    />
+                                </dd>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 py-2.5">
+                                <dt className="text-dash-text-muted">Priority</dt>
+                                <dd>
+                                    <TicketPriorityBadge
+                                        priority={ticket.priority}
+                                        variant="dash"
+                                    />
+                                </dd>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 py-2.5">
+                                <dt className="text-dash-text-muted">Category</dt>
+                                <dd>
+                                    <TicketCategoryChip
+                                        category={ticket.category}
+                                        variant="dash"
+                                    />
+                                </dd>
+                            </div>
+
+                            {ticket.reopenCount > 0 && (
+                                <div className="flex items-center justify-between gap-2 py-2.5">
+                                    <dt className="text-dash-text-muted">Reopened</dt>
+                                    <dd>
+                                        <TicketReopenBadge
+                                            reopenCount={ticket.reopenCount}
+                                            variant="dash"
+                                        />
+                                    </dd>
+                                </div>
+                            )}
+
+                            <div className="flex items-center justify-between gap-2 py-2.5">
+                                <dt className="text-dash-text-muted">Created</dt>
+                                <dd className="text-dash-text font-medium tabular-nums">
+                                    {formatDateTimeINR(ticket.createdAt)}
+                                </dd>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 pt-2.5">
+                                <dt className="text-dash-text-muted">Last Activity</dt>
+                                <dd
+                                    className="text-dash-text font-medium tabular-nums"
+                                    title={formatDateTimeINR(ticket.lastMessageAt)}
+                                >
+                                    {formatRelativeTime(ticket.lastMessageAt)}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        {hasLinkedContext && (
+                            <div className="pt-4 border-t border-dash-border/80">
+                                <TicketLinkedContextCard
+                                    relatedOrder={ticket.relatedOrder}
+                                    relatedPaymentOrder={ticket.relatedPaymentOrder}
+                                    variant="dash"
+                                    compact
+                                    embedded
+                                />
+                            </div>
+                        )}
+                    </div>
+                </aside>
+
                 {/* Main Conversation Column */}
                 <section className="lg:col-span-8 flex flex-col min-h-[420px] lg:min-h-0 rounded-xl border border-dash-border bg-dash-card/50 overflow-hidden">
                     <div className="px-4 py-2.5 border-b border-dash-border/80 bg-dash-panel-2/40 flex items-center justify-between gap-3 shrink-0">
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <h1
-                                className="text-xs sm:text-sm font-semibold text-dash-text truncate"
-                                title={ticket.subject}
-                            >
-                                {ticket.subject}
-                            </h1>
-                            <span className="px-1.5 py-0.5 rounded-md bg-dash-panel-2 border border-dash-border text-[10px] font-semibold text-dash-text-muted tabular-nums shrink-0">
-                                {ticket.messages.length}
-                            </span>
-                        </div>
+                        <h1
+                            className="text-xs sm:text-sm font-semibold text-dash-text truncate min-w-0 flex-1"
+                            title={ticket.subject}
+                        >
+                            {ticket.subject}
+                        </h1>
                         <span className="inline-flex items-center gap-1.5 text-[11px] text-dash-text-muted shrink-0">
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary-green" />
-                            <span className="hidden sm:inline">Live updates active</span>
+                            <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${turnIndicator.dotClass}`}
+                            />
+                            <span className="hidden sm:inline">{turnIndicator.label}</span>
                         </span>
                     </div>
 
@@ -186,7 +274,7 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                         />
                     </div>
 
-                    <div className="p-3.5 border-t border-dash-border bg-dash-panel-2/25 space-y-2.5 shrink-0">
+                    <div className="px-3 py-2.5 border-t border-dash-border bg-dash-panel-2/25 space-y-2 shrink-0">
                         {isResolved && !isReopenLimitReached && (
                             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-dash-text">
                                 <svg
@@ -272,90 +360,6 @@ export const UserTicketDetailView: FC<UserTicketDetailViewProps> = ({
                         )}
                     </div>
                 </section>
-
-                {/* Right Ticket Details & Context Sidebar */}
-                <aside className="lg:col-span-4 flex flex-col lg:min-h-0 rounded-xl border border-dash-border bg-dash-card/50 overflow-hidden">
-                    <div className="px-4 py-2.5 border-b border-dash-border/80 bg-dash-panel-2/40 flex items-center justify-between shrink-0">
-                        <h2 className="text-xs sm:text-sm font-semibold text-dash-text">
-                            Ticket Details
-                        </h2>
-                    </div>
-
-                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
-                        <dl className="divide-y divide-dash-border/60">
-                            <div className="flex items-center justify-between gap-2 pb-2.5">
-                                <dt className="text-dash-text-muted">Status</dt>
-                                <dd>
-                                    <TicketStatusBadge
-                                        status={ticket.status}
-                                        variant="dash"
-                                    />
-                                </dd>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 py-2.5">
-                                <dt className="text-dash-text-muted">Priority</dt>
-                                <dd>
-                                    <TicketPriorityBadge
-                                        priority={ticket.priority}
-                                        variant="dash"
-                                    />
-                                </dd>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 py-2.5">
-                                <dt className="text-dash-text-muted">Category</dt>
-                                <dd>
-                                    <TicketCategoryChip
-                                        category={ticket.category}
-                                        variant="dash"
-                                    />
-                                </dd>
-                            </div>
-
-                            {ticket.reopenCount > 0 && (
-                                <div className="flex items-center justify-between gap-2 py-2.5">
-                                    <dt className="text-dash-text-muted">Reopened</dt>
-                                    <dd>
-                                        <TicketReopenBadge
-                                            reopenCount={ticket.reopenCount}
-                                            variant="dash"
-                                        />
-                                    </dd>
-                                </div>
-                            )}
-
-                            <div className="flex items-center justify-between gap-2 py-2.5">
-                                <dt className="text-dash-text-muted">Created</dt>
-                                <dd className="text-dash-text font-medium tabular-nums">
-                                    {formatDateTimeINR(ticket.createdAt)}
-                                </dd>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 pt-2.5">
-                                <dt className="text-dash-text-muted">Last Activity</dt>
-                                <dd
-                                    className="text-dash-text font-medium tabular-nums"
-                                    title={formatDateTimeINR(ticket.lastMessageAt)}
-                                >
-                                    {formatRelativeTime(ticket.lastMessageAt)}
-                                </dd>
-                            </div>
-                        </dl>
-
-                        {hasLinkedContext && (
-                            <div className="pt-4 border-t border-dash-border/80">
-                                <TicketLinkedContextCard
-                                    relatedOrder={ticket.relatedOrder}
-                                    relatedPaymentOrder={ticket.relatedPaymentOrder}
-                                    variant="dash"
-                                    compact
-                                    embedded
-                                />
-                            </div>
-                        )}
-                    </div>
-                </aside>
             </div>
 
             <ConfirmModal

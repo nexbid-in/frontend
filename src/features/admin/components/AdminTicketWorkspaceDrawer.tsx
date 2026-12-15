@@ -161,7 +161,7 @@ export const AdminTicketWorkspaceDrawer: FC<AdminTicketWorkspaceDrawerProps> = (
                             />
                         </div>
 
-                        <div className="p-4 border-t border-border-muted bg-panel shrink-0">
+                        <div className="px-4 py-2.5 border-t border-border-muted bg-panel shrink-0">
                             <TicketReplyComposer
                                 status={ticket.status}
                                 isSubmitting={replyMutation.isPending}

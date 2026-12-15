@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type FC } from "react";
-import { formatDateTimeINR } from "@/utils";
+import { Fragment, useEffect, useRef, useState, type FC } from "react";
 import { ImageLightboxModal } from "./ImageLightboxModal";
 import type { TicketMessageResponseDTO } from "../types";
 
@@ -10,11 +9,42 @@ interface TicketMessageThreadProps {
     emptyText?: string;
 }
 
-function getSenderInitials(name: string): string {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return "U";
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+function getLocalDateKey(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+        d.getDate()
+    ).padStart(2, "0")}`;
+}
+
+function formatDateSeparatorLabel(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+
+    const now = new Date();
+    const todayKey = getLocalDateKey(now.toISOString());
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const yesterdayKey = getLocalDateKey(yesterday.toISOString());
+    const targetKey = getLocalDateKey(iso);
+
+    if (targetKey === todayKey) return "Today";
+    if (targetKey === yesterdayKey) return "Yesterday";
+
+    return d.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    });
+}
+
+function formatMessageTime(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+    });
 }
 
 export const TicketMessageThread: FC<TicketMessageThreadProps> = ({
@@ -38,6 +68,9 @@ export const TicketMessageThread: FC<TicketMessageThreadProps> = ({
     const systemPillClass = isAdminTheme
         ? "bg-panel-2/80 border-border-muted text-text-secondary"
         : "bg-dash-panel-2/80 border-dash-border text-dash-text-muted";
+    const datePillClass = isAdminTheme
+        ? "bg-panel-2 border-border-muted text-text-secondary"
+        : "bg-dash-panel-2 border-dash-border text-dash-text-muted";
     const incomingBubbleClass = isAdminTheme
         ? "bg-panel-2/90 border-border-muted text-text-primary"
         : "bg-dash-panel-2/90 border-dash-border text-dash-text";
@@ -59,116 +92,75 @@ export const TicketMessageThread: FC<TicketMessageThreadProps> = ({
 
     return (
         <>
-            <div className="space-y-5">
-                {messages.map((msg) => {
+            <div className="space-y-2.5">
+                {messages.map((msg, index) => {
+                    const currentDateKey = getLocalDateKey(msg.createdAt);
+                    const prevDateKey =
+                        index > 0 ? getLocalDateKey(messages[index - 1].createdAt) : "";
+                    const showDateDivider =
+                        Boolean(currentDateKey) && currentDateKey !== prevDateKey;
+                    const timeLabel = formatMessageTime(msg.createdAt);
+
+                    const dateDivider = showDateDivider ? (
+                        <div className="flex justify-center py-1.5">
+                            <span
+                                className={`px-2.5 py-0.5 rounded-full border text-[10px] font-medium ${datePillClass}`}
+                            >
+                                {formatDateSeparatorLabel(msg.createdAt)}
+                            </span>
+                        </div>
+                    ) : null;
+
                     if (msg.senderRole === "SYSTEM") {
                         return (
-                            <div key={msg.id} className="flex items-center gap-3 my-1">
-                                <div
-                                    className={`flex-1 h-px ${
-                                        isAdminTheme ? "bg-border-muted/60" : "bg-dash-border/60"
-                                    }`}
-                                />
-                                <div
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] max-w-[85%] text-center ${systemPillClass}`}
-                                >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-primary-green/80 shrink-0" />
-                                    <span>{msg.body}</span>
-                                    <span className="opacity-65 text-[10px] shrink-0">
-                                        · {formatDateTimeINR(msg.createdAt)}
-                                    </span>
+                            <Fragment key={msg.id}>
+                                {dateDivider}
+                                <div className="flex items-center gap-3 my-3.5">
+                                    <div
+                                        className={`flex-1 h-px ${
+                                            isAdminTheme
+                                                ? "bg-border-muted/60"
+                                                : "bg-dash-border/60"
+                                        }`}
+                                    />
+                                    <div
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] max-w-[85%] text-center ${systemPillClass}`}
+                                    >
+                                        <span className="w-1.5 h-1.5 rounded-full bg-primary-green/80 shrink-0" />
+                                        <span>{msg.body}</span>
+                                        {timeLabel && (
+                                            <span className="opacity-65 text-[10px] shrink-0 tabular-nums">
+                                                · {timeLabel}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div
+                                        className={`flex-1 h-px ${
+                                            isAdminTheme
+                                                ? "bg-border-muted/60"
+                                                : "bg-dash-border/60"
+                                        }`}
+                                    />
                                 </div>
-                                <div
-                                    className={`flex-1 h-px ${
-                                        isAdminTheme ? "bg-border-muted/60" : "bg-dash-border/60"
-                                    }`}
-                                />
-                            </div>
+                            </Fragment>
                         );
                     }
 
                     const isOutgoing = msg.senderRole === perspective;
-                    const isSupportSender = msg.senderRole === "ADMIN";
-                    const roleLabel = isSupportSender ? "Support Team" : "You";
-                    const displayRoleLabel =
-                        perspective === "ADMIN" && !isSupportSender
-                            ? "Customer"
-                            : roleLabel;
+                    const hasAttachments = Boolean(
+                        msg.attachmentUrls && msg.attachmentUrls.length > 0
+                    );
 
                     return (
-                        <div
-                            key={msg.id}
-                            className={`flex gap-2.5 ${
-                                isOutgoing ? "flex-row-reverse" : "flex-row"
-                            }`}
-                        >
-                            {/* Avatar chip */}
+                        <Fragment key={msg.id}>
+                            {dateDivider}
                             <div
-                                className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 border ${
-                                    isSupportSender
-                                        ? "bg-primary-green/15 text-primary-green border-primary-green/30"
-                                        : isAdminTheme
-                                        ? "bg-panel-2 text-text-primary border-border-muted"
-                                        : "bg-dash-panel-2 text-dash-text border-dash-border"
-                                }`}
-                                title={msg.senderName}
-                            >
-                                {isSupportSender ? (
-                                    <svg
-                                        className="w-3.5 h-3.5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth="2"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
-                                        />
-                                    </svg>
-                                ) : (
-                                    getSenderInitials(msg.senderName)
-                                )}
-                            </div>
-
-                            <div
-                                className={`flex flex-col max-w-[82%] sm:max-w-[76%] ${
+                                className={`flex flex-col ${
                                     isOutgoing ? "items-end" : "items-start"
                                 }`}
                             >
                                 <div
-                                    className={`flex items-center gap-2 mb-1.5 text-[11px] ${metaTextClass} ${
-                                        isOutgoing ? "flex-row-reverse" : ""
-                                    }`}
-                                >
-                                    <span
-                                        className={`font-semibold ${
-                                            isAdminTheme
-                                                ? "text-text-primary"
-                                                : "text-dash-text"
-                                        }`}
-                                    >
-                                        {msg.senderName}
-                                    </span>
-                                    <span
-                                        className={`px-1.5 py-0.2 rounded text-[10px] font-medium ${
-                                            isSupportSender
-                                                ? "bg-primary-green/12 text-primary-green"
-                                                : isAdminTheme
-                                                ? "bg-panel-2 text-text-secondary"
-                                                : "bg-dash-panel-2 text-dash-text-muted"
-                                        }`}
-                                    >
-                                        {displayRoleLabel}
-                                    </span>
-                                    <span className="text-[10px] opacity-75 tabular-nums">
-                                        {formatDateTimeINR(msg.createdAt)}
-                                    </span>
-                                </div>
-
-                                <div
-                                    className={`rounded-2xl border px-4 py-3 text-[13px] leading-relaxed ${
+                                    className={`max-w-[82%] sm:max-w-[76%] min-w-[84px] rounded-2xl border px-3.5 pt-2.5 pb-2 text-[13px] leading-relaxed ${
                                         isOutgoing
                                             ? `${outgoingBubbleClass} rounded-tr-xs`
                                             : `${incomingBubbleClass} rounded-tl-xs`
@@ -178,8 +170,8 @@ export const TicketMessageThread: FC<TicketMessageThreadProps> = ({
                                         {msg.body}
                                     </p>
 
-                                    {msg.attachmentUrls && msg.attachmentUrls.length > 0 && (
-                                        <div className="mt-3 flex flex-wrap gap-2">
+                                    {hasAttachments && (
+                                        <div className="mt-2.5 flex flex-wrap gap-2">
                                             {msg.attachmentUrls.map((url, idx) => (
                                                 <button
                                                     key={`${msg.id}-att-${idx}`}
@@ -212,9 +204,19 @@ export const TicketMessageThread: FC<TicketMessageThreadProps> = ({
                                             ))}
                                         </div>
                                     )}
+
+                                    {timeLabel && (
+                                        <div className="flex justify-end mt-1">
+                                            <span
+                                                className={`text-[10px] leading-none opacity-65 tabular-nums select-none whitespace-nowrap ${metaTextClass}`}
+                                            >
+                                                {timeLabel}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
-                        </div>
+                        </Fragment>
                     );
                 })}
                 <div ref={bottomRef} />
