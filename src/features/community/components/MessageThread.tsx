@@ -41,7 +41,6 @@ interface MessageThreadProps {
     onToggleReaction: (messageId: string, emoji: string) => void;
     onTogglePin?: (message: CommunityMessageDTO) => void;
     onReport: (message: CommunityMessageDTO) => void;
-    onSymbolClick: (symbol: string) => void;
     onImageClick: (url: string) => void;
     onJumpToMessage: (messageId: string) => void;
 }
@@ -52,7 +51,7 @@ function shouldGroupWithPrevious(
 ): boolean {
     if (!prev) return false;
     if (curr.isDeleted || prev.isDeleted) return false;
-    if (curr.parentMessage || curr.type === "TRADE_IDEA" || prev.type === "TRADE_IDEA") {
+    if (curr.parentMessage || curr.type === "SYSTEM" || prev.type === "SYSTEM") {
         return false;
     }
     const currSender = curr.sender?.id ?? curr.senderId;
@@ -88,7 +87,6 @@ export const MessageThread: FC<MessageThreadProps> = ({
     onToggleReaction,
     onTogglePin,
     onReport,
-    onSymbolClick,
     onImageClick,
     onJumpToMessage,
 }) => {
@@ -229,8 +227,7 @@ export const MessageThread: FC<MessageThreadProps> = ({
                                 No messages in #{channel?.name ?? "this channel"} yet
                             </p>
                             <p className="text-xs text-dash-text-muted mt-1 max-w-sm">
-                                Kick off the discussion or switch to Trade Idea mode to post a
-                                setup.
+                                Start the conversation below.
                             </p>
                         </div>
                     ) : (
@@ -267,7 +264,6 @@ export const MessageThread: FC<MessageThreadProps> = ({
                                             onToggleReaction={onToggleReaction}
                                             onTogglePin={onTogglePin}
                                             onReport={onReport}
-                                            onSymbolClick={onSymbolClick}
                                             onImageClick={onImageClick}
                                             onJumpToMessage={onJumpToMessage}
                                         />

@@ -6,8 +6,6 @@ import type {
     CommunityUserSummaryDTO,
 } from "../types";
 
-export const SYMBOL_TOKEN_REGEX = /(^|\s)([$#][A-Za-z][A-Za-z0-9._-]{0,19})\b/g;
-
 export function formatUserDisplayName(
     user?: Partial<CommunityUserSummaryDTO> | null
 ): string {
@@ -16,24 +14,6 @@ export function formatUserDisplayName(
     const last =
         user.lastName && user.lastName !== "undefined" ? user.lastName.trim() : "";
     return `${first} ${last}`.trim() || "Trader";
-}
-
-/**
- * Extracts unique uppercase stock ticker symbols tagged with `$SYMBOL` or `#SYMBOL`.
- */
-export function extractMentionedSymbols(text: string): string[] {
-    if (!text) return [];
-    const found = new Set<string>();
-    const regex = /(?:^|\s)[$#]([A-Za-z][A-Za-z0-9._-]{0,19})\b/g;
-    let match: RegExpExecArray | null = regex.exec(text);
-    while (match !== null) {
-        const sym = match[1]?.toUpperCase();
-        if (sym) {
-            found.add(sym);
-        }
-        match = regex.exec(text);
-    }
-    return Array.from(found);
 }
 
 /**

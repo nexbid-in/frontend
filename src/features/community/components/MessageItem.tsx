@@ -6,11 +6,9 @@ import {
 } from "../constants/communityMeta";
 import type { CommunityMessageDTO } from "../types";
 import {
-    extractMentionedSymbols,
     formatCommunityTime,
     formatUserDisplayName,
 } from "../utils/messageFormatting";
-import { MessageBodyRenderer } from "./MessageBodyRenderer";
 import type { EditCommunityMessageInput } from "../hooks/useCommunityChat";
 
 const QUICK_EMOJIS = ["👍", "🚀", "🔥"] as const;
@@ -27,7 +25,6 @@ interface MessageItemProps {
     onToggleReaction: (messageId: string, emoji: string) => void;
     onTogglePin?: (message: CommunityMessageDTO) => void;
     onReport: (message: CommunityMessageDTO) => void;
-    onSymbolClick: (symbol: string) => void;
     onImageClick: (url: string) => void;
     onJumpToMessage?: (messageId: string) => void;
 }
@@ -44,7 +41,6 @@ export const MessageItem: FC<MessageItemProps> = ({
     onToggleReaction,
     onTogglePin,
     onReport,
-    onSymbolClick,
     onImageClick,
     onJumpToMessage,
 }) => {
@@ -53,13 +49,25 @@ export const MessageItem: FC<MessageItemProps> = ({
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [showReactionPicker, setShowReactionPicker] = useState(false);
 
+    if (message.type === "SYSTEM" && !message.isDeleted) {
+        return (
+            <div
+                id={`community-msg-${message.id}`}
+                className="py-1.5 px-3 flex justify-center"
+            >
+                <span className="px-3 py-1 rounded-full bg-dash-panel-2/80 border border-dash-border text-[11px] text-dash-text-muted">
+                    {message.body}
+                </span>
+            </div>
+        );
+    }
+
     const senderId = message.sender?.id ?? message.senderId;
     const isOwnMessage = Boolean(currentUserId && senderId === currentUserId);
     const canEdit = isOwnMessage && !message.isDeleted;
     const canDelete = (isOwnMessage || isCurrentUserAdmin) && !message.isDeleted;
     const canReport = !isOwnMessage && !message.isDeleted;
     const isSenderAdmin = message.sender?.role === "ADMIN";
-    const isTradeIdea = message.type === "TRADE_IDEA" && !message.isDeleted;
     const senderName = formatUserDisplayName(message.sender);
     const timeStr = formatCommunityTime(message.createdAt);
 
@@ -74,12 +82,7 @@ export const MessageItem: FC<MessageItemProps> = ({
             return;
         }
         setIsSavingEdit(true);
-        const mentionedSymbols = extractMentionedSymbols(trimmed);
-        const ok = await onEdit(message.id, {
-            body: trimmed,
-            mentionedSymbols,
-            mentionedUserIds: message.mentionedUserIds ?? [],
-        });
+        const ok = await onEdit(message.id, { body: trimmed });
         setIsSavingEdit(false);
         if (ok) {
             setIsEditing(false);
@@ -385,7 +388,7 @@ export const MessageItem: FC<MessageItemProps> = ({
                         </div>
                     )}
 
-                    {/* Message Content / Trade Idea Card / Edit / Deleted */}
+                    {/* Message Content / Edit / Deleted */}
                     {message.isDeleted ? (
                         <p className="text-xs italic text-dash-text-muted/70 py-0.5">
                             {message.body || "[This message was deleted]"}
@@ -426,49 +429,13 @@ export const MessageItem: FC<MessageItemProps> = ({
                                 </div>
                             </div>
                         </div>
-                    ) : isTradeIdea ? (
-                        <div className="mt-1 rounded-2xl bg-dash-panel border border-indigo-500/30 p-3.5 shadow-sm relative overflow-hidden">
-                            <div className="absolute inset-y-0 left-0 w-1 bg-indigo-500" />
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
-                                    <svg
-                                        className="w-3 h-3"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth="2"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941"
-                                        />
-                                    </svg>
-                                    Trade Idea
-                                </span>
-
-                                {message.editedAt && (
-                                    <span className="text-[10px] text-dash-text-muted italic">
-                                        (edited)
-                                    </span>
-                                )}
-                            </div>
-
-                            <MessageBodyRenderer
-                                body={message.body}
-                                mentionedSymbols={message.mentionedSymbols}
-                                onSymbolClick={onSymbolClick}
-                            />
-                        </div>
                     ) : (
                         <div className="flex items-baseline gap-2">
-                            <div className="flex-1 min-w-0">
-                                <MessageBodyRenderer
-                                    body={message.body}
-                                    mentionedSymbols={message.mentionedSymbols}
-                                    onSymbolClick={onSymbolClick}
-                                />
-                            </div>
+                            {message.body && (
+                                <p className="flex-1 min-w-0 text-[13px] leading-relaxed text-dash-text whitespace-pre-wrap break-words">
+                                    {message.body}
+                                </p>
+                            )}
                             {isGrouped && message.editedAt && (
                                 <span className="text-[10px] text-dash-text-muted/70 italic shrink-0">
                                     (edited)

@@ -101,7 +101,6 @@ export const API_ROUTES = {
         MESSAGE_REACTIONS: (messageId: string) => `/community/messages/${messageId}/reactions`,
         MESSAGE_REPORT: (messageId: string) => `/community/messages/${messageId}/report`,
         UPLOAD_SIGNATURE: '/community/upload-signature',
-        MEMBERS_SEARCH: '/community/members/search',
     },
     TICKETS: {
         ROOT: '/tickets',

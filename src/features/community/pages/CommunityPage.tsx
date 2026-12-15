@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ConfirmModal, Toast } from "@/components/ui";
-import { APP_ROUTES } from "@/constants/routes";
 import { useSignOut } from "@/hooks";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { hideToast } from "@/store/uiSlice";
@@ -82,13 +81,6 @@ export function CommunityPage() {
         },
         [selectChannel]
     );
-
-    const handleSymbolClick = useCallback((symbol: string) => {
-        const cleanSymbol = symbol.trim().toUpperCase();
-        if (!cleanSymbol) return;
-        const url = `${APP_ROUTES.USER.WATCHLIST}?symbol=${encodeURIComponent(cleanSymbol)}`;
-        window.open(url, "_blank", "noopener,noreferrer");
-    }, []);
 
     const handleJumpToMessage = useCallback((messageId: string) => {
         const el = document.getElementById(`community-msg-${messageId}`);
@@ -223,7 +215,6 @@ export function CommunityPage() {
                                 : undefined
                         }
                         onReport={(msg) => setMessageToReport(msg)}
-                        onSymbolClick={handleSymbolClick}
                         onImageClick={(url) => setLightboxImageUrl(url)}
                         onJumpToMessage={handleJumpToMessage}
                     />

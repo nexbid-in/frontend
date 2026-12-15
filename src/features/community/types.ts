@@ -2,7 +2,7 @@ import type { CloudinaryUploadSignature } from "@/utils";
 import type { PaginationMeta } from "@/types";
 
 export type CommunityChannelType = "PUBLIC" | "ANNOUNCEMENT" | string;
-export type CommunityMessageType = "TEXT" | "TRADE_IDEA";
+export type CommunityMessageType = "TEXT" | "SYSTEM";
 export type CommunityReportReason =
     | "SPAM"
     | "ABUSE"
@@ -84,8 +84,6 @@ export interface CommunityMessageDTO {
     sender: CommunityUserSummaryDTO;
     type: CommunityMessageType;
     body: string;
-    mentionedSymbols: string[];
-    mentionedUserIds: string[];
     attachmentUrls: string[];
     parentMessageId?: string | null;
     parentMessage?: CommunityParentMessageDTO | null;
@@ -108,18 +106,13 @@ export interface GetChannelMessagesResponseDTO {
 }
 
 export interface SendMessageRequestDTO {
-    type: CommunityMessageType;
-    body: string;
+    body?: string;
     parentMessageId?: string | null;
     attachmentUrls?: string[];
-    mentionedSymbols?: string[];
-    mentionedUserIds?: string[];
 }
 
 export interface EditMessageRequestDTO {
     body: string;
-    mentionedSymbols?: string[];
-    mentionedUserIds?: string[];
 }
 
 export interface ToggleReactionRequestDTO {
@@ -137,14 +130,6 @@ export interface ReportMessageRequestDTO {
 }
 
 export type CommunityUploadSignatureDTO = CloudinaryUploadSignature;
-
-export interface CommunityMemberDTO {
-    id: string;
-    firstName: string;
-    lastName: string;
-    profileImage?: string | null;
-    role?: string;
-}
 
 // WebSocket Client Actions
 export type CommunityWsClientAction =

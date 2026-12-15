@@ -3,7 +3,6 @@ import { API_ROUTES } from "@/constants/routes";
 import { buildQueryParams, uploadSignedImageToCloudinary } from "@/utils";
 import type { ApiSuccessResponse } from "@/types";
 import type {
-    CommunityMemberDTO,
     CommunityMessageDTO,
     CommunityUploadSignatureDTO,
     EditMessageRequestDTO,
@@ -114,18 +113,5 @@ export const communityService = {
                 );
             })
         );
-    },
-
-    searchMembers: async (
-        query: string,
-        limit: number = 10
-    ): Promise<CommunityMemberDTO[]> => {
-        const response = await apiClient.get<
-            ApiSuccessResponse<CommunityMemberDTO[] | { members: CommunityMemberDTO[] }>
-        >(API_ROUTES.COMMUNITY.MEMBERS_SEARCH, {
-            params: { q: query, limit },
-        });
-        const data = response.data.data;
-        return Array.isArray(data) ? data : data.members ?? [];
     },
 };

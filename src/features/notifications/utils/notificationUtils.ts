@@ -77,8 +77,6 @@ export function getNotificationCategoryLabel(notification: NotificationItem): st
         case "TICKET_REPLIED":
         case "TICKET_STATUS_CHANGED":
             return "Support";
-        case "COMMUNITY_MENTION":
-            return "Community";
         default:
             return notification.isGlobal ? "Announcement" : "Update";
     }
@@ -87,7 +85,6 @@ export function getNotificationCategoryLabel(notification: NotificationItem): st
 export interface NotificationTarget {
     path: string;
     symbol?: string;
-    openInNewTab?: boolean;
 }
 
 export function resolveNotificationTarget(
@@ -99,7 +96,6 @@ export function resolveNotificationTarget(
     const paymentOrderId =
         typeof meta.paymentOrderId === "string" ? meta.paymentOrderId : undefined;
     const ticketId = typeof meta.ticketId === "string" ? meta.ticketId : undefined;
-    const channelId = typeof meta.channelId === "string" ? meta.channelId : undefined;
 
     switch (notification.type) {
         case "INSTRUMENT_LISTED":
@@ -126,13 +122,6 @@ export function resolveNotificationTarget(
                 path: ticketId
                     ? `${APP_ROUTES.USER.PROFILE_TICKETS}?ticketId=${encodeURIComponent(ticketId)}`
                     : APP_ROUTES.USER.PROFILE_TICKETS,
-            };
-        case "COMMUNITY_MENTION":
-            return {
-                path: channelId
-                    ? `${APP_ROUTES.USER.COMMUNITY}?channelId=${encodeURIComponent(channelId)}`
-                    : APP_ROUTES.USER.COMMUNITY,
-                openInNewTab: true,
             };
         case "SYSTEM_ANNOUNCEMENT":
         default:

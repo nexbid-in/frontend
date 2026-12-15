@@ -12,7 +12,6 @@ import {
 import type {
     CommunityChannelDTO,
     CommunityMessageDTO,
-    CommunityMessageType,
     CommunityModerationStateDTO,
     CommunityReactionDTO,
     ReportMessageRequestDTO,
@@ -28,18 +27,13 @@ const TYPING_EXPIRY_MS = 5000;
 const TYPING_THROTTLE_MS = 2500;
 
 export interface SendCommunityMessageInput {
-    type: CommunityMessageType;
     body: string;
     parentMessageId?: string | null;
     files?: File[];
-    mentionedSymbols?: string[];
-    mentionedUserIds?: string[];
 }
 
 export interface EditCommunityMessageInput {
     body: string;
-    mentionedSymbols?: string[];
-    mentionedUserIds?: string[];
 }
 
 export interface ScrollSignal {
@@ -732,12 +726,9 @@ export function useCommunityChat({
                         : [];
 
                 const created = await communityService.sendMessage(channelId, {
-                    type: input.type,
                     body: input.body,
                     parentMessageId: input.parentMessageId ?? undefined,
                     attachmentUrls,
-                    mentionedSymbols: input.mentionedSymbols ?? [],
-                    mentionedUserIds: input.mentionedUserIds ?? [],
                 });
 
                 stopTyping();

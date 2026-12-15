@@ -90,16 +90,6 @@ function getNotificationIcon(item: NotificationItem): ReactNode {
                     />
                 </svg>
             );
-        case "COMMUNITY_MENTION":
-            return (
-                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                    <path
-                        fillRule="evenodd"
-                        d="M10 2a8 8 0 104.906 14.32.75.75 0 11.918 1.186A9.5 9.5 0 1119.5 10c0 2.467-1.448 3.75-3.25 3.75-1.158 0-2.094-.675-2.369-1.693A4 4 0 1114 10v.25c0 1.242.728 2 1.75 2 .956 0 2.25-.617 2.25-2.25A8 8 0 0010 2zm0 5.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"
-                        clipRule="evenodd"
-                    />
-                </svg>
-            );
         default:
             return <NotificationSeverityIcon severity={item.severity} />;
     }
@@ -165,10 +155,6 @@ export function NotificationBell() {
                 }
             }
             closePopover();
-            if (target.openInNewTab) {
-                window.open(target.path, "_blank", "noopener,noreferrer");
-                return;
-            }
             navigate(
                 target.path,
                 target.symbol ? { state: { symbol: target.symbol } } : undefined
