@@ -57,6 +57,9 @@ export function MyTicketsPage() {
     const tickets = data?.tickets ?? [];
     const total = data?.pagination?.total ?? 0;
     const totalPages = Math.max(1, data?.pagination?.totalPages ?? 1);
+    const startRow =
+        total > 0 && tickets.length > 0 ? (page - 1) * PAGE_LIMIT + 1 : 0;
+    const endRow = Math.min(page * PAGE_LIMIT, total);
     const hasActiveFilters =
         statusFilter !== "ALL" ||
         categoryFilter !== "ALL" ||
@@ -346,14 +349,18 @@ export function MyTicketsPage() {
                     {total > 0 && (
                         <PaginationBar
                             variant="dash"
+                            mode="numbered"
                             page={page}
                             totalPages={totalPages}
-                            totalItems={total}
-                            pageSize={PAGE_LIMIT}
-                            itemCount={tickets.length}
-                            itemLabel="tickets"
                             isLoading={isFetching}
                             onPageChange={setPage}
+                            className="p-4 sm:p-5"
+                            summary={
+                                <span>
+                                    Showing page {page} (rows {startRow} -{" "}
+                                    {endRow} out of {total})
+                                </span>
+                            }
                         />
                     )}
                 </section>
