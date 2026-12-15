@@ -80,6 +80,29 @@ const MUTE_PRESETS = [
     { minutes: 10080, label: "7d" },
 ] as const;
 
+const MODERATION_REASON_PRESETS = [
+    {
+        label: "Spam / Flooding",
+        value: "Repeated spam or message flooding in community channels.",
+    },
+    {
+        label: "Pump & Dump",
+        value: "Promoting pump-and-dump schemes or market manipulation.",
+    },
+    {
+        label: "Unsolicited Advice",
+        value: "Posting unauthorized financial advice or paid signal links.",
+    },
+    {
+        label: "Abuse / Harassment",
+        value: "Abusive language, harassment, or disrespect toward members.",
+    },
+    {
+        label: "Scam / Phishing",
+        value: "Sharing suspicious links, scams, or phishing attempts.",
+    },
+] as const;
+
 const ModerateUserFormBody: FC<{
     targetUser: ModerateTargetUser;
     isSubmitting: boolean;
@@ -337,7 +360,7 @@ const ModerateUserFormBody: FC<{
 
                 {/* Reason */}
                 {(action === "MUTE" || action === "BAN") && (
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                         <div className="flex items-center justify-between">
                             <label className="font-semibold text-text-primary">
                                 Reason (shown to member)
@@ -346,12 +369,33 @@ const ModerateUserFormBody: FC<{
                                 {reason.length}/300
                             </span>
                         </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {MODERATION_REASON_PRESETS.map((preset) => {
+                                const isSelected = reason.trim() === preset.value;
+                                return (
+                                    <button
+                                        key={preset.label}
+                                        type="button"
+                                        onClick={() => setReason(preset.value)}
+                                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer ${
+                                            isSelected
+                                                ? action === "BAN"
+                                                    ? "bg-rose-500/15 text-rose-400 border-rose-500/45"
+                                                    : "bg-amber-500/15 text-amber-400 border-amber-500/45"
+                                                : "bg-panel-2 border-border-muted text-text-secondary hover:text-text-primary"
+                                        }`}
+                                    >
+                                        {preset.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
                         <textarea
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
                             rows={2}
                             maxLength={300}
-                            placeholder="e.g. Repeated spam or pump-and-dump promotion"
+                            placeholder="Select a quick reason above or type a custom reason..."
                             className="w-full rounded-xl bg-panel-2 border border-border-muted px-3 py-2 text-text-primary placeholder:text-text-secondary/60 focus:outline-none focus:border-primary-green resize-none"
                         />
                     </div>

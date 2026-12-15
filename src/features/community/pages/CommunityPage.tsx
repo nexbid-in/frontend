@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ConfirmModal, Toast } from "@/components/ui";
+import { APP_ROUTES } from "@/constants/routes";
 import { useSignOut } from "@/hooks";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { hideToast } from "@/store/uiSlice";
@@ -117,119 +118,186 @@ export function CommunityPage() {
             <CommunityHeader
                 onlineUsersCount={onlineUsersCount}
                 wsStatus={wsStatus}
+                isBanned={moderation.isBanned}
                 onOpenMobileChannels={() => setIsMobileChannelsOpen(true)}
                 onRequestSignOut={() => setShowSignOutModal(true)}
             />
 
             <div className="flex flex-1 min-h-0 overflow-hidden p-2.5 gap-2.5 w-full max-w-7xl mx-auto">
-                <ChannelSidebar
-                    channels={channels}
-                    activeChannelId={activeChannelId}
-                    isLoading={isLoadingChannels}
-                    error={channelsError}
-                    isMobileOpen={isMobileChannelsOpen}
-                    onCloseMobile={() => setIsMobileChannelsOpen(false)}
-                    onSelectChannel={handleSelectChannel}
-                    onRetry={() => void refreshChannels()}
-                />
-
-                <main className="flex-1 flex flex-col min-w-0 bg-dash-panel border border-dash-border rounded-xl overflow-hidden shadow-sm">
-                    {activeChannel && (
-                        <div className="h-[56px] shrink-0 px-4 bg-dash-panel border-b border-dash-border flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <div
-                                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm ${
-                                        activeChannel.type === "ANNOUNCEMENT"
-                                            ? "bg-amber-500/15 text-amber-400"
-                                            : "bg-primary-green/15 text-primary-green"
-                                    }`}
+                {moderation.isBanned ? (
+                    <main className="flex-1 flex items-center justify-center bg-dash-panel border border-dash-border rounded-xl p-6 shadow-sm">
+                        <div className="max-w-md w-full rounded-2xl bg-dash-panel-2/70 border border-rose-500/30 p-7 text-center space-y-4 shadow-xl">
+                            <div className="w-12 h-12 rounded-2xl bg-rose-500/12 border border-rose-500/25 text-rose-400 flex items-center justify-center mx-auto">
+                                <svg
+                                    className="w-6 h-6"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="2"
                                 >
-                                    {activeChannel.type === "ANNOUNCEMENT" ? (
-                                        <svg
-                                            className="w-4 h-4"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                            strokeWidth="2"
-                                        >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46"
-                                            />
-                                        </svg>
-                                    ) : (
-                                        "#"
-                                    )}
-                                </div>
-
-                                <div className="min-w-0">
-                                    <h2 className="text-sm font-semibold text-dash-text truncate">
-                                        {activeChannel.name}
-                                    </h2>
-                                    {activeChannel.description && (
-                                        <p className="text-[11px] text-dash-text-muted truncate">
-                                            {activeChannel.description}
-                                        </p>
-                                    )}
-                                </div>
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636"
+                                    />
+                                </svg>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dash-panel-2 border border-dash-border text-[11px] text-dash-text-muted tabular-nums">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-primary-green" />
-                                    <span>{channelOnlineCount} in channel</span>
-                                </span>
+                            <div className="space-y-1.5">
+                                <h2 className="text-base font-semibold text-dash-text">
+                                    Community Access Restricted
+                                </h2>
+                                <p className="text-xs text-dash-text-muted leading-relaxed">
+                                    You have been banned from participating in NexBid
+                                    Community Chat by an administrator.
+                                </p>
+                            </div>
+
+                            {moderation.reason && (
+                                <div className="px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-left">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-400">
+                                        Reason
+                                    </p>
+                                    <p className="text-xs text-rose-200/90 mt-0.5 break-words">
+                                        {moderation.reason}
+                                    </p>
+                                </div>
+                            )}
+
+                            <div className="flex items-center justify-center gap-2.5 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => void refreshChannels()}
+                                    className="px-3.5 py-2 rounded-xl bg-dash-panel hover:bg-dash-panel-3 border border-dash-border text-xs font-medium text-dash-text transition-colors cursor-pointer"
+                                >
+                                    Check Access
+                                </button>
+                                <Link
+                                    to={APP_ROUTES.USER.DASHBOARD}
+                                    className="px-4 py-2 rounded-xl bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors"
+                                >
+                                    Back to Dashboard
+                                </Link>
                             </div>
                         </div>
-                    )}
+                    </main>
+                ) : (
+                    <>
+                        <ChannelSidebar
+                            channels={channels}
+                            activeChannelId={activeChannelId}
+                            isLoading={isLoadingChannels}
+                            error={channelsError}
+                            isMobileOpen={isMobileChannelsOpen}
+                            onCloseMobile={() => setIsMobileChannelsOpen(false)}
+                            onSelectChannel={handleSelectChannel}
+                            onRetry={() => void refreshChannels()}
+                        />
 
-                    <PinnedMessagesBar
-                        pinnedMessages={pinnedMessages}
-                        isAdmin={isAdmin}
-                        onUnpin={(messageId) => void togglePinMessage(messageId, false)}
-                        onJumpToMessage={handleJumpToMessage}
-                    />
+                        <main className="flex-1 flex flex-col min-w-0 bg-dash-panel border border-dash-border rounded-xl overflow-hidden shadow-sm">
+                            {activeChannel && (
+                                <div className="h-[56px] shrink-0 px-4 bg-dash-panel border-b border-dash-border flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <div
+                                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm ${
+                                                activeChannel.type === "ANNOUNCEMENT"
+                                                    ? "bg-amber-500/15 text-amber-400"
+                                                    : "bg-primary-green/15 text-primary-green"
+                                            }`}
+                                        >
+                                            {activeChannel.type === "ANNOUNCEMENT" ? (
+                                                <svg
+                                                    className="w-4 h-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                    strokeWidth="2"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46"
+                                                    />
+                                                </svg>
+                                            ) : (
+                                                "#"
+                                            )}
+                                        </div>
 
-                    <MessageThread
-                        channel={activeChannel}
-                        messages={messages}
-                        currentUserId={user?.id}
-                        isCurrentUserAdmin={isAdmin}
-                        isLoading={isLoadingMessages}
-                        isLoadingOlder={isLoadingOlder}
-                        hasMore={hasMore}
-                        error={messagesError}
-                        typingUsers={typingUsers}
-                        scrollSignal={scrollSignal}
-                        highlightedMessageId={highlightedMessageId}
-                        onLoadOlder={loadOlderMessages}
-                        onRetry={() => void refreshMessages()}
-                        onReply={(msg) => setReplyingTo(msg)}
-                        onEdit={editMessage}
-                        onDelete={(msg) => setMessageToDelete(msg)}
-                        onToggleReaction={(id, emoji) => void toggleReaction(id, emoji)}
-                        onTogglePin={
-                            isAdmin
-                                ? (msg) => void togglePinMessage(msg.id, !msg.isPinned)
-                                : undefined
-                        }
-                        onReport={(msg) => setMessageToReport(msg)}
-                        onImageClick={(url) => setLightboxImageUrl(url)}
-                        onJumpToMessage={handleJumpToMessage}
-                    />
+                                        <div className="min-w-0">
+                                            <h2 className="text-sm font-semibold text-dash-text truncate">
+                                                {activeChannel.name}
+                                            </h2>
+                                            {activeChannel.description && (
+                                                <p className="text-[11px] text-dash-text-muted truncate">
+                                                    {activeChannel.description}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
 
-                    <MessageComposer
-                        channel={activeChannel}
-                        moderation={moderation}
-                        isAdmin={isAdmin}
-                        replyingTo={replyingTo}
-                        rateLimitMessage={rateLimitMessage}
-                        onCancelReply={() => setReplyingTo(null)}
-                        onSendMessage={sendMessage}
-                        onTyping={notifyTyping}
-                    />
-                </main>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dash-panel-2 border border-dash-border text-[11px] text-dash-text-muted tabular-nums">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-primary-green" />
+                                            <span>{channelOnlineCount} in channel</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+
+                            <PinnedMessagesBar
+                                pinnedMessages={pinnedMessages}
+                                isAdmin={isAdmin}
+                                onUnpin={(messageId) =>
+                                    void togglePinMessage(messageId, false)
+                                }
+                                onJumpToMessage={handleJumpToMessage}
+                            />
+
+                            <MessageThread
+                                channel={activeChannel}
+                                messages={messages}
+                                currentUserId={user?.id}
+                                isCurrentUserAdmin={isAdmin}
+                                isLoading={isLoadingMessages}
+                                isLoadingOlder={isLoadingOlder}
+                                hasMore={hasMore}
+                                error={messagesError}
+                                typingUsers={typingUsers}
+                                scrollSignal={scrollSignal}
+                                highlightedMessageId={highlightedMessageId}
+                                onLoadOlder={loadOlderMessages}
+                                onRetry={() => void refreshMessages()}
+                                onReply={(msg) => setReplyingTo(msg)}
+                                onEdit={editMessage}
+                                onDelete={(msg) => setMessageToDelete(msg)}
+                                onToggleReaction={(id, emoji) =>
+                                    void toggleReaction(id, emoji)
+                                }
+                                onTogglePin={
+                                    isAdmin
+                                        ? (msg) =>
+                                              void togglePinMessage(msg.id, !msg.isPinned)
+                                        : undefined
+                                }
+                                onReport={(msg) => setMessageToReport(msg)}
+                                onImageClick={(url) => setLightboxImageUrl(url)}
+                                onJumpToMessage={handleJumpToMessage}
+                            />
+
+                            <MessageComposer
+                                channel={activeChannel}
+                                moderation={moderation}
+                                isAdmin={isAdmin}
+                                replyingTo={replyingTo}
+                                rateLimitMessage={rateLimitMessage}
+                                onCancelReply={() => setReplyingTo(null)}
+                                onSendMessage={sendMessage}
+                                onTyping={notifyTyping}
+                            />
+                        </main>
+                    </>
+                )}
             </div>
 
             {toast && (

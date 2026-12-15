@@ -26,6 +26,13 @@ const MESSAGES_PAGE_SIZE = 40;
 const TYPING_EXPIRY_MS = 5000;
 const TYPING_THROTTLE_MS = 2500;
 
+function isBannedApiError(err: unknown): boolean {
+    const apiErr = err as ApiClientError | undefined;
+    if (apiErr?.code === "COMMUNITY_USER_BANNED") return true;
+    const msg = err instanceof Error ? err.message.toLowerCase() : "";
+    return msg.includes("banned");
+}
+
 export interface SendCommunityMessageInput {
     body: string;
     parentMessageId?: string | null;
@@ -201,6 +208,9 @@ export function useCommunityChat({
                 }
             } catch (err) {
                 if (activeChannelIdRef.current !== channelId) return;
+                if (isBannedApiError(err)) {
+                    setModeration((prev) => ({ ...prev, isBanned: true }));
+                }
                 const message =
                     err instanceof Error ? err.message : "Failed to load channel messages.";
                 setMessagesError(message);
@@ -239,6 +249,9 @@ export function useCommunityChat({
                 return sorted[0]?.id ?? null;
             });
         } catch (err) {
+            if (isBannedApiError(err)) {
+                setModeration((prev) => ({ ...prev, isBanned: true }));
+            }
             setChannelsError(
                 err instanceof Error ? err.message : "Failed to load community channels."
             );
@@ -628,6 +641,11 @@ export function useCommunityChat({
                             message: "Your community posting access has been restored.",
                         })
                     );
+                }
+                if (!nextModeration.isBanned) {
+                    setChannelsError(null);
+                    setMessagesError(null);
+                    void loadChannels();
                 }
             },
         });

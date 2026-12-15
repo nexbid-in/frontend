@@ -7,6 +7,7 @@ import type { CommunityWsStatus } from "../services/communityWebSocketService";
 interface CommunityHeaderProps {
     onlineUsersCount: number;
     wsStatus: CommunityWsStatus;
+    isBanned?: boolean;
     onOpenMobileChannels: () => void;
     onRequestSignOut: () => void;
 }
@@ -35,6 +36,7 @@ const WS_STATUS_META: Record<
 export const CommunityHeader: FC<CommunityHeaderProps> = ({
     onlineUsersCount,
     wsStatus,
+    isBanned = false,
     onOpenMobileChannels,
     onRequestSignOut,
 }) => {
@@ -45,26 +47,28 @@ export const CommunityHeader: FC<CommunityHeaderProps> = ({
         <header className="h-[60px] shrink-0 bg-dash-panel border-b border-dash-border">
             <div className="w-full max-w-7xl mx-auto h-full px-2.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                    <button
-                        type="button"
-                        onClick={onOpenMobileChannels}
-                        aria-label="Toggle channels sidebar"
-                        className="md:hidden p-1.5 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer"
-                    >
-                        <svg
-                            className="w-5 h-5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
+                    {!isBanned && (
+                        <button
+                            type="button"
+                            onClick={onOpenMobileChannels}
+                            aria-label="Toggle channels sidebar"
+                            className="md:hidden p-1.5 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer"
                         >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M4 6h16M4 12h16M4 18h16"
-                            />
-                        </svg>
-                    </button>
+                            <svg
+                                className="w-5 h-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                strokeWidth="2"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M4 6h16M4 12h16M4 18h16"
+                                />
+                            </svg>
+                        </button>
+                    )}
 
                     <a
                         href={APP_ROUTES.USER.DASHBOARD}
@@ -83,19 +87,21 @@ export const CommunityHeader: FC<CommunityHeaderProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                    <div
-                        className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dash-panel-2 border border-dash-border text-[11px]"
-                        title="Traders online across NexBid Community"
-                    >
-                        <span className={`w-1.5 h-1.5 rounded-full ${wsMeta.dotClass}`} />
-                        <span className={`font-semibold ${wsMeta.textClass}`}>
-                            {wsMeta.label}
-                        </span>
-                        <span className="text-dash-border">·</span>
-                        <span className="tabular-nums text-dash-text font-medium">
-                            {onlineUsersCount} online
-                        </span>
-                    </div>
+                    {!isBanned && (
+                        <div
+                            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dash-panel-2 border border-dash-border text-[11px]"
+                            title="Traders online across NexBid Community"
+                        >
+                            <span className={`w-1.5 h-1.5 rounded-full ${wsMeta.dotClass}`} />
+                            <span className={`font-semibold ${wsMeta.textClass}`}>
+                                {wsMeta.label}
+                            </span>
+                            <span className="text-dash-border">·</span>
+                            <span className="tabular-nums text-dash-text font-medium">
+                                {onlineUsersCount} online
+                            </span>
+                        </div>
+                    )}
 
                     <UserMenuDropdown user={user} onRequestSignOut={onRequestSignOut} />
                 </div>
