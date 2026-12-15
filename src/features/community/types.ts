@@ -255,7 +255,12 @@ export interface CommunityReportDTO {
     createdAt: string;
     reviewedAt?: string | null;
     reporter?: CommunityUserSummaryDTO | null;
-    reportedUser?: CommunityUserSummaryDTO | null;
+    reportedUser?:
+        | (CommunityUserSummaryDTO & {
+              email?: string | null;
+              communityModeration?: CommunityModerationStateDTO | null;
+          })
+        | null;
     reviewedBy?: CommunityUserSummaryDTO | null;
     message?: CommunityReportMessageSnapshotDTO | null;
 }

@@ -331,6 +331,9 @@ export function AdminCommunityPage() {
                     status: memberStatusFilter,
                 }),
             });
+            queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.admin.communityReportsAll(),
+            });
             setUserToModerate(null);
             notifySuccess(
                 "Moderation Applied",
@@ -604,12 +607,51 @@ export function AdminCommunityPage() {
                                             {reportedId && (
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
+                                                    onClick={() => {
+                                                        const matchedMember =
+                                                            memberUsers.find(
+                                                                (u) => u.id === reportedId
+                                                            );
+                                                        const resolvedModeration =
+                                                            moderationOverrides[
+                                                                reportedId
+                                                            ] ??
+                                                            rep.reportedUser
+                                                                ?.communityModeration ??
+                                                            (matchedMember
+                                                                ? resolveMemberModeration(
+                                                                      matchedMember
+                                                                  )
+                                                                : undefined);
                                                         setUserToModerate({
                                                             id: reportedId,
                                                             name: reportedName,
-                                                        })
-                                                    }
+                                                            email:
+                                                                rep.reportedUser?.email ??
+                                                                matchedMember?.email ??
+                                                                undefined,
+                                                            profileImage:
+                                                                rep.reportedUser
+                                                                    ?.profileImage ??
+                                                                rep.message?.sender
+                                                                    ?.profileImage ??
+                                                                matchedMember?.profileImage,
+                                                            firstName:
+                                                                rep.reportedUser
+                                                                    ?.firstName ??
+                                                                rep.message?.sender
+                                                                    ?.firstName ??
+                                                                matchedMember?.firstName,
+                                                            lastName:
+                                                                rep.reportedUser
+                                                                    ?.lastName ??
+                                                                rep.message?.sender
+                                                                    ?.lastName ??
+                                                                matchedMember?.lastName,
+                                                            moderation:
+                                                                resolvedModeration,
+                                                        });
+                                                    }}
                                                     className="px-2.5 py-1 rounded-md bg-panel-2 hover:bg-muted text-text-primary border border-border-muted font-medium cursor-pointer"
                                                 >
                                                     Moderate User
