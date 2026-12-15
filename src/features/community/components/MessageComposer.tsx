@@ -54,11 +54,19 @@ export const MessageComposer: FC<MessageComposerProps> = ({
     const [isSending, setIsSending] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
     const latestAttachmentsRef = useRef(attachments);
 
     useEffect(() => {
         latestAttachmentsRef.current = attachments;
     }, [attachments]);
+
+    useEffect(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.style.height = "auto";
+        el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+    }, [body]);
 
     useEffect(() => {
         return () => {
@@ -166,8 +174,8 @@ export const MessageComposer: FC<MessageComposerProps> = ({
     };
 
     return (
-        <div className="px-3 sm:px-6 pb-3.5 pt-2 shrink-0">
-            <div className="max-w-5xl mx-auto w-full space-y-2 relative">
+        <div className="px-3 sm:px-5 pb-3 pt-2 shrink-0">
+            <div className="max-w-5xl mx-auto w-full space-y-1.5 relative">
                 {rateLimitMessage && (
                     <div className="px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-500/30 text-xs text-amber-400 flex items-center gap-2">
                         <svg
@@ -264,49 +272,50 @@ export const MessageComposer: FC<MessageComposerProps> = ({
                         </span>
                     </div>
                 ) : (
-                    <div className="rounded-2xl bg-dash-panel border border-dash-border focus-within:border-primary-green/60 shadow-lg transition-colors overflow-hidden">
-                        {/* Reply strip */}
+                    <div className="rounded-[24px] bg-dash-panel-2/75 border border-dash-border focus-within:border-primary-green/60 shadow-md transition-colors overflow-hidden">
+                        {/* WhatsApp-style Reply Preview */}
                         {replyingTo && (
-                            <div className="px-3.5 py-2 bg-dash-panel-2/80 border-b border-dash-border flex items-center justify-between gap-2 text-xs">
-                                <div className="min-w-0 flex items-center gap-1.5">
-                                    <span className="text-primary-green font-semibold shrink-0">
-                                        Replying to{" "}
-                                        {formatUserDisplayName(replyingTo.sender)}
-                                    </span>
-                                    <span className="text-dash-text-muted truncate">
-                                        · {replyingTo.body || "Attachment"}
-                                    </span>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={onCancelReply}
-                                    aria-label="Cancel reply"
-                                    className="p-0.5 text-dash-text-muted hover:text-dash-text cursor-pointer"
-                                >
-                                    <svg
-                                        className="w-3.5 h-3.5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth="2"
+                            <div className="px-3 pt-2.5">
+                                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-dash-panel/90 border-l-4 border-primary-green">
+                                    <div className="min-w-0">
+                                        <p className="text-[11px] font-semibold text-primary-green truncate">
+                                            {formatUserDisplayName(replyingTo.sender)}
+                                        </p>
+                                        <p className="text-xs text-dash-text-muted truncate mt-0.5">
+                                            {replyingTo.body || "Attachment"}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={onCancelReply}
+                                        aria-label="Cancel reply"
+                                        className="p-1 rounded-full text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer shrink-0"
                                     >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M6 18L18 6M6 6l12 12"
-                                        />
-                                    </svg>
-                                </button>
+                                        <svg
+                                            className="w-3.5 h-3.5"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                            strokeWidth="2"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                d="M6 18L18 6M6 6l12 12"
+                                            />
+                                        </svg>
+                                    </button>
+                                </div>
                             </div>
                         )}
 
-                        {/* Attachment previews */}
+                        {/* Attachment Previews */}
                         {attachments.length > 0 && (
-                            <div className="px-3.5 pt-3 flex flex-wrap gap-2">
+                            <div className="px-3.5 pt-2.5 flex flex-wrap gap-2">
                                 {attachments.map((item) => (
                                     <div
                                         key={item.id}
-                                        className="relative w-14 h-14 rounded-xl overflow-hidden border border-dash-border bg-dash-panel-2"
+                                        className="relative w-14 h-14 rounded-xl overflow-hidden border border-dash-border bg-dash-panel"
                                     >
                                         <img
                                             src={item.previewUrl}
@@ -339,100 +348,90 @@ export const MessageComposer: FC<MessageComposerProps> = ({
                             </div>
                         )}
 
-                        <div className="px-3.5 pt-2.5 pb-1.5">
+                        {/* Single-row WhatsApp-style Input Bar */}
+                        <div className="flex items-end gap-2 px-2 py-1.5">
+                            <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={
+                                    isSending ||
+                                    attachments.length >= COMMUNITY_MAX_ATTACHMENTS
+                                }
+                                title={`Attach up to ${COMMUNITY_MAX_ATTACHMENTS} images`}
+                                aria-label="Attach image"
+                                className="w-9 h-9 rounded-full flex items-center justify-center text-dash-text-muted hover:text-dash-text hover:bg-dash-panel transition-colors disabled:opacity-40 cursor-pointer shrink-0"
+                            >
+                                <svg
+                                    className="w-[18px] h-[18px]"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="2"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"
+                                    />
+                                </svg>
+                            </button>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/png,image/jpeg,image/jpg,image/webp"
+                                multiple
+                                className="hidden"
+                                onChange={handleFileSelect}
+                            />
+
                             <textarea
+                                ref={textareaRef}
                                 value={body}
                                 onChange={handleBodyChange}
                                 onKeyDown={handleKeyDown}
                                 disabled={isSending}
                                 maxLength={COMMUNITY_MAX_MESSAGE_LENGTH}
-                                rows={2}
+                                rows={1}
                                 placeholder={`Message #${channel?.name ?? "community"}`}
-                                className="w-full bg-transparent text-[13px] text-dash-text placeholder:text-dash-text-muted/75 focus:outline-none resize-none max-h-32"
+                                className="flex-1 min-w-0 bg-transparent py-2 text-[13.5px] leading-5 text-dash-text placeholder:text-dash-text-muted/70 focus:outline-none resize-none max-h-32 overflow-y-auto"
                             />
 
-                            {attachmentError && (
-                                <p className="text-[11px] text-rose-400 pt-1">
-                                    {attachmentError}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="px-3 py-2 bg-dash-panel-2/45 border-t border-dash-border/70 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5">
-                                <button
-                                    type="button"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={
-                                        isSending ||
-                                        attachments.length >= COMMUNITY_MAX_ATTACHMENTS
-                                    }
-                                    title={`Attach up to ${COMMUNITY_MAX_ATTACHMENTS} images`}
-                                    aria-label="Attach image"
-                                    className="p-1.5 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-panel transition-colors disabled:opacity-40 cursor-pointer"
-                                >
-                                    <svg
-                                        className="w-4 h-4"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth="2"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"
-                                        />
-                                    </svg>
-                                </button>
-                                <input
-                                    ref={fileInputRef}
-                                    type="file"
-                                    accept="image/png,image/jpeg,image/jpg,image/webp"
-                                    multiple
-                                    className="hidden"
-                                    onChange={handleFileSelect}
-                                />
-                            </div>
-
-                            <div className="flex items-center gap-3">
-                                <span
-                                    className={`text-[11px] tabular-nums ${
-                                        body.length > COMMUNITY_MAX_MESSAGE_LENGTH - 150
-                                            ? "text-amber-400"
-                                            : "text-dash-text-muted/80"
-                                    }`}
-                                >
+                            {body.length > COMMUNITY_MAX_MESSAGE_LENGTH - 250 && (
+                                <span className="text-[11px] tabular-nums text-amber-400 self-center pr-1 shrink-0">
                                     {body.length}/{COMMUNITY_MAX_MESSAGE_LENGTH}
                                 </span>
+                            )}
 
-                                <button
-                                    type="button"
-                                    onClick={() => void handleSubmit()}
-                                    disabled={
-                                        isSending ||
-                                        (!body.trim() && attachments.length === 0)
-                                    }
-                                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-xs"
-                                >
-                                    <span>{isSending ? "Sending..." : "Send"}</span>
+                            <button
+                                type="button"
+                                onClick={() => void handleSubmit()}
+                                disabled={
+                                    isSending ||
+                                    (!body.trim() && attachments.length === 0)
+                                }
+                                aria-label="Send message"
+                                className="w-9 h-9 rounded-full bg-primary-green hover:bg-primary-green-hover text-white flex items-center justify-center shrink-0 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs"
+                            >
+                                {isSending ? (
+                                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                ) : (
                                     <svg
-                                        className="w-3.5 h-3.5"
-                                        fill="none"
-                                        stroke="currentColor"
+                                        className="w-4 h-4 translate-x-[1px]"
+                                        fill="currentColor"
                                         viewBox="0 0 24 24"
-                                        strokeWidth="2"
                                     >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"
-                                        />
+                                        <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z" />
                                     </svg>
-                                </button>
-                            </div>
+                                )}
+                            </button>
                         </div>
                     </div>
+                )}
+
+                {attachmentError && (
+                    <p className="text-[11px] text-rose-400 px-3">
+                        {attachmentError}
+                    </p>
                 )}
             </div>
         </div>

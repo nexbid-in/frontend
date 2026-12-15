@@ -256,6 +256,7 @@ export const MessageThread: FC<MessageThreadProps> = ({
                                             message={msg}
                                             currentUserId={currentUserId}
                                             isCurrentUserAdmin={isCurrentUserAdmin}
+                                            canReply={!(channel?.isReadOnly && !isCurrentUserAdmin)}
                                             isGrouped={isGrouped}
                                             isHighlighted={highlightedMessageId === msg.id}
                                             onReply={onReply}
