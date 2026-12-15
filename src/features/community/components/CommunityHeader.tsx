@@ -42,7 +42,7 @@ export const CommunityHeader: FC<CommunityHeaderProps> = ({
     const wsMeta = WS_STATUS_META[wsStatus];
 
     return (
-        <header className="h-[54px] shrink-0 bg-dash-panel border-b border-dash-border">
+        <header className="h-[60px] shrink-0 bg-dash-panel border-b border-dash-border">
             <div className="w-full max-w-7xl mx-auto h-full px-2.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                     <button
@@ -70,13 +70,13 @@ export const CommunityHeader: FC<CommunityHeaderProps> = ({
                         href={APP_ROUTES.USER.DASHBOARD}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 shrink-0"
+                        className="flex flex-col justify-center shrink-0 leading-none group"
                         title="Open NexBid Dashboard in a new tab"
                     >
-                        <span className="text-xl font-bold text-primary-green tracking-tight">
+                        <span className="text-[14px] font-bold tracking-wide text-primary-green leading-none">
                             nexbid
                         </span>
-                        <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-primary-green/12 text-primary-green border border-primary-green/25">
+                        <span className="text-[18px] font-semibold tracking-tight text-dash-text leading-none group-hover:text-dash-text/90 transition-colors">
                             Community
                         </span>
                     </a>

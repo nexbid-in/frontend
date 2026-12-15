@@ -133,7 +133,6 @@ export function CommunityPage() {
                 <ChannelSidebar
                     channels={channels}
                     activeChannelId={activeChannelId}
-                    onlineUsersCount={onlineUsersCount}
                     isLoading={isLoadingChannels}
                     error={channelsError}
                     isMobileOpen={isMobileChannelsOpen}
@@ -144,7 +143,7 @@ export function CommunityPage() {
 
                 <main className="flex-1 flex flex-col min-w-0 bg-dash-panel border border-dash-border rounded-xl overflow-hidden shadow-sm">
                     {activeChannel && (
-                        <div className="px-4 py-2.5 bg-dash-panel border-b border-dash-border flex items-center justify-between gap-3 shrink-0">
+                        <div className="h-[56px] shrink-0 px-4 bg-dash-panel border-b border-dash-border flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2.5 min-w-0">
                                 <div
                                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm ${
@@ -173,16 +172,9 @@ export function CommunityPage() {
                                 </div>
 
                                 <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <h2 className="text-sm font-semibold text-dash-text truncate">
-                                            {activeChannel.name}
-                                        </h2>
-                                        {activeChannel.type === "ANNOUNCEMENT" && (
-                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/25 shrink-0">
-                                                Read-only
-                                            </span>
-                                        )}
-                                    </div>
+                                    <h2 className="text-sm font-semibold text-dash-text truncate">
+                                        {activeChannel.name}
+                                    </h2>
                                     {activeChannel.description && (
                                         <p className="text-[11px] text-dash-text-muted truncate">
                                             {activeChannel.description}

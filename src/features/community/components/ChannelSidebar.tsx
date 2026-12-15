@@ -7,7 +7,6 @@ import { formatChannelPreview } from "../utils/messageFormatting";
 interface ChannelSidebarProps {
     channels: CommunityChannelDTO[];
     activeChannelId: string | null;
-    onlineUsersCount: number;
     isLoading: boolean;
     error: string | null;
     isMobileOpen: boolean;
@@ -67,7 +66,6 @@ function ChannelIcon({
 export const ChannelSidebar: FC<ChannelSidebarProps> = ({
     channels,
     activeChannelId,
-    onlineUsersCount,
     isLoading,
     error,
     isMobileOpen,
@@ -174,16 +172,10 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
                     : "border border-dash-border rounded-xl shadow-sm"
             }`}
         >
-            <div className="px-4 py-3 border-b border-dash-border flex items-center justify-between">
-                <div>
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-dash-text-muted">
-                        Trading Rooms
-                    </h2>
-                    <p className="text-[11px] text-dash-text-muted/80 mt-0.5 flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary-green" />
-                        <span>{onlineUsersCount} traders active</span>
-                    </p>
-                </div>
+            <div className="h-[56px] shrink-0 px-4 border-b border-dash-border flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-dash-text">
+                    Community Channels
+                </h2>
 
                 <button
                     type="button"
