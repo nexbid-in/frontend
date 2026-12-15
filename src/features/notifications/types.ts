@@ -11,7 +11,10 @@ export type NotificationType =
     | "ACCOUNT_STATUS_CHANGED"
     | "INSTRUMENT_LISTED"
     | "INSTRUMENT_STATUS_CHANGED"
-    | "SYSTEM_ANNOUNCEMENT";
+    | "SYSTEM_ANNOUNCEMENT"
+    | "TICKET_CREATED"
+    | "TICKET_REPLIED"
+    | "TICKET_STATUS_CHANGED";
 
 export type NotificationSeverity = "INFO" | "SUCCESS" | "WARNING" | "CRITICAL";
 
@@ -74,7 +77,19 @@ export interface AdminBroadcastsResponseDTO {
     pagination: NotificationPagination;
 }
 
+export interface SupportTicketUpdatedEvent {
+    event: "CREATED" | "REPLIED" | "STATUS_UPDATED";
+    ticketId: string;
+    ticketNumber: string;
+    status: string;
+    priority: string;
+    lastMessageBy: string;
+    lastMessageAt: string;
+    messageId?: string;
+}
+
 export type NotificationWsServerMessage =
     | { type: "CONNECTED"; data: { timestamp: number } }
     | { type: "PONG"; data: { timestamp: number } }
-    | { type: "NOTIFICATION"; data: NotificationItem };
+    | { type: "NOTIFICATION"; data: NotificationItem }
+    | { type: "SUPPORT_TICKET_UPDATED"; data: SupportTicketUpdatedEvent };

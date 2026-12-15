@@ -23,7 +23,7 @@ import {
     mapSeverityToToastType,
     wasOrderToastRecentlyShown,
 } from "../utils/notificationUtils";
-import type { NotificationItem } from "../types";
+import type { NotificationItem, SupportTicketUpdatedEvent } from "../types";
 
 const PAGE_LIMIT = 20;
 const TOAST_COOLDOWN_MS = 1500;
@@ -45,6 +45,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const queryClient = useQueryClient();
     const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
     const userId = useAppSelector((state) => state.auth.user?.id);
+    const userRole = useAppSelector((state) => state.auth.user?.role);
     const isSessionActive = isAuthenticated && Boolean(userId);
 
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -93,11 +94,51 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                 case "ACCOUNT_STATUS_CHANGED":
                     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.details() });
                     break;
+                case "TICKET_CREATED":
+                case "TICKET_REPLIED":
+                case "TICKET_STATUS_CHANGED":
+                    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tickets.lists() });
+                    if (typeof item.metadata?.ticketId === "string") {
+                        queryClient.invalidateQueries({
+                            queryKey: QUERY_KEYS.tickets.detail(item.metadata.ticketId),
+                        });
+                    }
+                    if (userRole === "ADMIN") {
+                        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.ticketMetrics() });
+                        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.ticketQueues() });
+                        if (typeof item.metadata?.ticketId === "string") {
+                            queryClient.invalidateQueries({
+                                queryKey: QUERY_KEYS.admin.ticketDetail(item.metadata.ticketId),
+                            });
+                        }
+                    }
+                    break;
                 default:
                     break;
             }
         },
-        [queryClient]
+        [queryClient, userRole]
+    );
+
+    const handleSupportTicketUpdated = useCallback(
+        (payload: SupportTicketUpdatedEvent) => {
+            queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tickets.lists() });
+            if (payload.ticketId) {
+                queryClient.invalidateQueries({
+                    queryKey: QUERY_KEYS.tickets.detail(payload.ticketId),
+                });
+            }
+            if (userRole === "ADMIN") {
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.ticketMetrics() });
+                queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.ticketQueues() });
+                if (payload.ticketId) {
+                    queryClient.invalidateQueries({
+                        queryKey: QUERY_KEYS.admin.ticketDetail(payload.ticketId),
+                    });
+                }
+            }
+        },
+        [queryClient, userRole]
     );
 
     const syncInitialNotifications = useCallback(
@@ -189,6 +230,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             wsClientRef.current ??
             new NotificationWebSocketClient({
                 onNotification: handleIncomingNotification,
+                onSupportTicketUpdated: handleSupportTicketUpdated,
                 onConnected: () => {
                     void syncInitialNotifications(unreadOnlyRef.current);
                 },
@@ -197,6 +239,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
         client.updateCallbacks({
             onNotification: handleIncomingNotification,
+            onSupportTicketUpdated: handleSupportTicketUpdated,
             onConnected: () => {
                 void syncInitialNotifications(unreadOnlyRef.current);
             },
@@ -221,7 +264,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             window.removeEventListener("online", handleResume);
             client.disconnect();
         };
-    }, [isSessionActive, userId, handleIncomingNotification, syncInitialNotifications]);
+    }, [
+        isSessionActive,
+        userId,
+        handleIncomingNotification,
+        handleSupportTicketUpdated,
+        syncInitialNotifications,
+    ]);
 
     const setUnreadOnly = useCallback(
         (nextUnreadOnly: boolean) => {

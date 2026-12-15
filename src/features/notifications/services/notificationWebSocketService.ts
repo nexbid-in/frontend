@@ -1,10 +1,15 @@
 import { env } from "@/config/env";
-import type { NotificationItem, NotificationWsServerMessage } from "../types";
+import type {
+    NotificationItem,
+    NotificationWsServerMessage,
+    SupportTicketUpdatedEvent,
+} from "../types";
 
 export type NotificationWsStatus = "disconnected" | "connecting" | "connected";
 
 interface NotificationWsCallbacks {
     onNotification: (notification: NotificationItem) => void;
+    onSupportTicketUpdated?: (payload: SupportTicketUpdatedEvent) => void;
     onConnected?: (isReconnect: boolean) => void;
     onStatusChange?: (status: NotificationWsStatus) => void;
 }
@@ -64,6 +69,8 @@ export class NotificationWebSocketClient {
                     const parsed = JSON.parse(event.data) as NotificationWsServerMessage;
                     if (parsed.type === "NOTIFICATION" && parsed.data) {
                         this.callbacks.onNotification(parsed.data);
+                    } else if (parsed.type === "SUPPORT_TICKET_UPDATED" && parsed.data) {
+                        this.callbacks.onSupportTicketUpdated?.(parsed.data);
                     }
                 } catch {
                     // Ignore malformed frames
