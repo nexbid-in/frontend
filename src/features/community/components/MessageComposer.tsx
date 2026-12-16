@@ -155,6 +155,7 @@ export const MessageComposer: FC<MessageComposerProps> = ({
         }
         if (trimmed.length > COMMUNITY_MAX_MESSAGE_LENGTH) return;
 
+        setIsEmojiPickerOpen(false);
         setIsSending(true);
 
         const ok = await onSendMessage({
@@ -467,7 +468,7 @@ export const MessageComposer: FC<MessageComposerProps> = ({
                                 maxLength={COMMUNITY_MAX_MESSAGE_LENGTH}
                                 rows={1}
                                 placeholder={`Message #${channel?.name ?? "community"}`}
-                                className="flex-1 min-w-0 bg-transparent py-2 text-[13.5px] leading-5 text-dash-text placeholder:text-dash-text-muted/70 focus:outline-none resize-none max-h-32 overflow-y-auto"
+                                className="flex-1 min-w-0 bg-transparent py-2 text-[14.5px] leading-[20px] text-dash-text placeholder:text-dash-text-muted/70 focus:outline-none resize-none max-h-32 overflow-y-auto"
                             />
 
                             {body.length > COMMUNITY_MAX_MESSAGE_LENGTH - 250 && (

@@ -9,7 +9,9 @@ import type { CommunityMessageDTO } from "../types";
 import {
     formatCommunityTime,
     formatUserDisplayName,
+    getEmojiOnlyCount,
     insertTextAtCursor,
+    splitTextWithEmojis,
 } from "../utils/messageFormatting";
 import type { EditCommunityMessageInput } from "../hooks/useCommunityChat";
 import { CommunityEmojiPicker } from "./CommunityEmojiPicker";
@@ -171,6 +173,19 @@ export const MessageItem: FC<MessageItemProps> = ({
             ? message.reactions.filter((r) => r.count > 0)
             : [];
 
+    const hasAttachments =
+        Array.isArray(message.attachmentUrls) && message.attachmentUrls.length > 0;
+    const emojiOnlyCount =
+        !message.isDeleted && !hasAttachments
+            ? getEmojiOnlyCount(message.body)
+            : 0;
+    const isSingleEmojiFloating =
+        emojiOnlyCount === 1 && !message.parentMessage && !hasAttachments && !isEditing;
+    const messageBodyClass =
+        emojiOnlyCount >= 2
+            ? "text-[22px] leading-[28px] tracking-wide whitespace-pre-wrap break-words"
+            : "text-[14.5px] leading-[21px] whitespace-pre-wrap break-words";
+
     return (
         <article
             id={`community-msg-${message.id}`}
@@ -226,7 +241,11 @@ export const MessageItem: FC<MessageItemProps> = ({
                     {/* Bubble + WhatsApp-style Chevron Trigger & Menu */}
                     <div className="relative" ref={menuRef}>
                         <div
-                            className={`relative px-3.5 py-2 ${bubbleRadiusClass} ${bubbleSurfaceClass} shadow-xs`}
+                            className={`relative ${
+                                isSingleEmojiFloating
+                                    ? "px-1 py-0.5 bg-transparent"
+                                    : `px-3.5 py-2 ${bubbleRadiusClass} ${bubbleSurfaceClass} shadow-xs`
+                            }`}
                         >
                             {/* Subtle top-right chevron button on hover / open */}
                             {!message.isDeleted && !isEditing && (
@@ -424,20 +443,57 @@ export const MessageItem: FC<MessageItemProps> = ({
                                         )}
 
                                     {/* Text + Inline Timestamp */}
-                                    <div className="flex items-end justify-between gap-3 pr-4">
-                                        {message.body ? (
-                                            <p className="text-[13px] leading-snug whitespace-pre-wrap break-words">
-                                                {message.body}
+                                    {isSingleEmojiFloating ? (
+                                        <div
+                                            className={`flex flex-col gap-1 pr-4 ${
+                                                isOwnMessage ? "items-end" : "items-start"
+                                            }`}
+                                        >
+                                            <p className="text-[52px] leading-[58px] select-none">
+                                                {message.body.trim()}
                                             </p>
-                                        ) : (
-                                            <span />
-                                        )}
+                                            <span
+                                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] text-dash-text-muted tabular-nums leading-none select-none ${
+                                                    isOwnMessage
+                                                        ? "bg-primary-green/15 border border-primary-green/25"
+                                                        : "bg-dash-panel-2/90 border border-dash-border"
+                                                }`}
+                                            >
+                                                {message.editedAt ? "edited · " : ""}
+                                                {timeStr}
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-end justify-between gap-3 pr-4">
+                                            {message.body ? (
+                                                <p className={messageBodyClass}>
+                                                    {emojiOnlyCount >= 2
+                                                        ? message.body
+                                                        : splitTextWithEmojis(
+                                                              message.body
+                                                          ).map((seg, idx) =>
+                                                              seg.isEmoji ? (
+                                                                  <span
+                                                                      key={idx}
+                                                                      className="text-[19px] leading-none align-[-2px]"
+                                                                  >
+                                                                      {seg.value}
+                                                                  </span>
+                                                              ) : (
+                                                                  seg.value
+                                                              )
+                                                          )}
+                                                </p>
+                                            ) : (
+                                                <span />
+                                            )}
 
-                                        <span className="text-[10px] text-dash-text-muted/80 tabular-nums shrink-0 leading-none pb-0.5 select-none">
-                                            {message.editedAt ? "edited · " : ""}
-                                            {timeStr}
-                                        </span>
-                                    </div>
+                                            <span className="text-[11px] text-dash-text-muted/80 tabular-nums shrink-0 leading-none pb-0.5 select-none">
+                                                {message.editedAt ? "edited · " : ""}
+                                                {timeStr}
+                                            </span>
+                                        </div>
+                                    )}
                                 </>
                             )}
                         </div>
@@ -717,13 +773,15 @@ export const MessageItem: FC<MessageItemProps> = ({
                                     onClick={() =>
                                         onToggleReaction(message.id, reaction.emoji)
                                     }
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border transition-colors cursor-pointer ${
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-colors cursor-pointer ${
                                         reaction.reactedByMe
                                             ? "bg-primary-green/15 border-primary-green/45 text-dash-text"
                                             : "bg-dash-panel-2 border-dash-border text-dash-text-muted hover:text-dash-text hover:border-dash-text-muted/40"
                                     }`}
                                 >
-                                    <span>{reaction.emoji}</span>
+                                    <span className="text-[14px] leading-none">
+                                        {reaction.emoji}
+                                    </span>
                                     <span className="font-medium tabular-nums">
                                         {reaction.count}
                                     </span>

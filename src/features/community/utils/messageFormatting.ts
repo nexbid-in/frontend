@@ -139,3 +139,57 @@ export function insertTextAtCursor(
         nextCursor: start + insertion.length,
     };
 }
+
+const EMOJI_CLUSTER_REGEX =
+    /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\u{1F3FB}|\u{1F3FC}|\u{1F3FD}|\u{1F3FE}|\u{1F3FF})*/gu;
+
+/**
+ * Returns the number of emojis if `text` contains only emojis (and whitespace),
+ * or `0` if it contains any non-emoji characters. Used for WhatsApp-style jumbo emojis.
+ */
+export function getEmojiOnlyCount(text?: string | null): number {
+    const trimmed = text?.trim();
+    if (!trimmed) {
+        return 0;
+    }
+    const withoutEmojis = trimmed.replace(EMOJI_CLUSTER_REGEX, "").trim();
+    if (withoutEmojis.length > 0) {
+        return 0;
+    }
+    return trimmed.match(EMOJI_CLUSTER_REGEX)?.length ?? 0;
+}
+
+/**
+ * Splits message text into plain-text and emoji-cluster segments so inline
+ * emojis can be rendered slightly larger alongside regular text (WhatsApp style).
+ */
+export function splitTextWithEmojis(
+    text: string
+): Array<{ value: string; isEmoji: boolean }> {
+    const segments: Array<{ value: string; isEmoji: boolean }> = [];
+    let lastIndex = 0;
+
+    for (const match of text.matchAll(EMOJI_CLUSTER_REGEX)) {
+        const index = match.index ?? 0;
+        if (index > lastIndex) {
+            segments.push({
+                value: text.slice(lastIndex, index),
+                isEmoji: false,
+            });
+        }
+        segments.push({
+            value: match[0],
+            isEmoji: true,
+        });
+        lastIndex = index + match[0].length;
+    }
+
+    if (lastIndex < text.length) {
+        segments.push({
+            value: text.slice(lastIndex),
+            isEmoji: false,
+        });
+    }
+
+    return segments;
+}
