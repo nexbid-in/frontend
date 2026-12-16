@@ -1,4 +1,5 @@
 import {
+    useCallback,
     useEffect,
     useRef,
     useState,
@@ -6,6 +7,7 @@ import {
     type FC,
     type KeyboardEvent,
 } from "react";
+import { useClickOutside, useEscapeKey } from "@/hooks";
 import { formatDateTimeINR } from "@/utils";
 import {
     COMMUNITY_MAX_ATTACHMENTS,
@@ -19,7 +21,11 @@ import type {
     CommunityMessageDTO,
     CommunityModerationStateDTO,
 } from "../types";
-import { formatUserDisplayName } from "../utils/messageFormatting";
+import {
+    formatUserDisplayName,
+    insertTextAtCursor,
+} from "../utils/messageFormatting";
+import { CommunityEmojiPicker } from "./CommunityEmojiPicker";
 
 interface PendingImage {
     id: string;
@@ -52,10 +58,16 @@ export const MessageComposer: FC<MessageComposerProps> = ({
     const [attachments, setAttachments] = useState<PendingImage[]>([]);
     const [attachmentError, setAttachmentError] = useState<string | null>(null);
     const [isSending, setIsSending] = useState(false);
+    const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const emojiPopoverRef = useRef<HTMLDivElement>(null);
     const latestAttachmentsRef = useRef(attachments);
+
+    const closeEmojiPicker = useCallback(() => setIsEmojiPickerOpen(false), []);
+    useClickOutside(emojiPopoverRef, isEmojiPickerOpen, closeEmojiPicker);
+    useEscapeKey(isEmojiPickerOpen, closeEmojiPicker);
 
     useEffect(() => {
         latestAttachmentsRef.current = attachments;
@@ -169,13 +181,43 @@ export const MessageComposer: FC<MessageComposerProps> = ({
     const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
+            setIsEmojiPickerOpen(false);
             void handleSubmit();
         }
     };
 
+    const handleSelectEmoji = (emoji: string) => {
+        const el = textareaRef.current;
+        const { nextValue, nextCursor } = insertTextAtCursor(
+            body,
+            emoji,
+            el?.selectionStart,
+            el?.selectionEnd,
+            COMMUNITY_MAX_MESSAGE_LENGTH
+        );
+        if (nextValue !== body) {
+            setBody(nextValue);
+            onTyping();
+        }
+        requestAnimationFrame(() => {
+            const target = textareaRef.current;
+            if (!target) return;
+            target.focus();
+            target.setSelectionRange(nextCursor, nextCursor);
+        });
+    };
+
     return (
         <div className="px-3 sm:px-5 pb-3 pt-2 shrink-0">
-            <div className="max-w-5xl mx-auto w-full space-y-1.5 relative">
+            <div
+                ref={emojiPopoverRef}
+                className="max-w-5xl mx-auto w-full space-y-1.5 relative"
+            >
+                {isEmojiPickerOpen && !isComposerBlocked && (
+                    <div className="absolute bottom-full left-0 mb-2 z-40">
+                        <CommunityEmojiPicker onSelect={handleSelectEmoji} />
+                    </div>
+                )}
                 {rateLimitMessage && (
                     <div className="px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-500/30 text-xs text-amber-400 flex items-center gap-2">
                         <svg
@@ -349,40 +391,72 @@ export const MessageComposer: FC<MessageComposerProps> = ({
                         )}
 
                         {/* Single-row WhatsApp-style Input Bar */}
-                        <div className="flex items-end gap-2 px-2 py-1.5">
-                            <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={
-                                    isSending ||
-                                    attachments.length >= COMMUNITY_MAX_ATTACHMENTS
-                                }
-                                title={`Attach up to ${COMMUNITY_MAX_ATTACHMENTS} images`}
-                                aria-label="Attach image"
-                                className="w-9 h-9 rounded-full flex items-center justify-center text-dash-text-muted hover:text-dash-text hover:bg-dash-panel transition-colors disabled:opacity-40 cursor-pointer shrink-0"
-                            >
-                                <svg
-                                    className="w-[18px] h-[18px]"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                    strokeWidth="2"
+                        <div className="flex items-end gap-1.5 px-2 py-1.5">
+                            <div className="flex items-center gap-0.5 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={
+                                        isSending ||
+                                        attachments.length >= COMMUNITY_MAX_ATTACHMENTS
+                                    }
+                                    title={`Attach up to ${COMMUNITY_MAX_ATTACHMENTS} images`}
+                                    aria-label="Attach image"
+                                    className="w-9 h-9 rounded-full flex items-center justify-center text-dash-text-muted hover:text-dash-text hover:bg-white/10 transition-colors disabled:opacity-40 cursor-pointer shrink-0"
                                 >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"
-                                    />
-                                </svg>
-                            </button>
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/png,image/jpeg,image/jpg,image/webp"
-                                multiple
-                                className="hidden"
-                                onChange={handleFileSelect}
-                            />
+                                    <svg
+                                        className="w-6 h-6"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                        strokeWidth="2"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="M15.75 7.5v8.25a3.75 3.75 0 1 1-7.5 0V6.75a2.25 2.25 0 1 1 4.5 0v8.25a.75.75 0 1 1-1.5 0V7.5"
+                                        />
+                                    </svg>
+                                </button>
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/jpg,image/webp"
+                                    multiple
+                                    className="hidden"
+                                    onChange={handleFileSelect}
+                                />
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setIsEmojiPickerOpen((prev) => !prev)
+                                    }
+                                    disabled={isSending || isComposerBlocked}
+                                    title="Insert emoji"
+                                    aria-label="Insert emoji"
+                                    aria-expanded={isEmojiPickerOpen}
+                                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer shrink-0 ${
+                                        isEmojiPickerOpen
+                                            ? "bg-primary-green/15 text-primary-green"
+                                            : "text-dash-text-muted hover:text-dash-text hover:bg-white/10"
+                                    }`}
+                                >
+                                    <svg
+                                        className="w-6 h-6"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                        strokeWidth="2"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.008H9.375V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.008h-.008V9.75Z"
+                                        />
+                                    </svg>
+                                </button>
+                            </div>
 
                             <textarea
                                 ref={textareaRef}

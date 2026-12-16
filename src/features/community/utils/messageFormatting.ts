@@ -110,3 +110,32 @@ export function mergeReactions(
         return item;
     });
 }
+
+/**
+ * Inserts text at the active cursor/selection range in a textarea,
+ * respecting `maxLength` and returning the updated string and cursor index.
+ */
+export function insertTextAtCursor(
+    currentValue: string,
+    insertion: string,
+    selectionStart: number | null | undefined,
+    selectionEnd: number | null | undefined,
+    maxLength: number
+): { nextValue: string; nextCursor: number } {
+    const start =
+        typeof selectionStart === "number" ? selectionStart : currentValue.length;
+    const end = typeof selectionEnd === "number" ? selectionEnd : start;
+
+    const before = currentValue.slice(0, start);
+    const after = currentValue.slice(end);
+    const nextValue = `${before}${insertion}${after}`;
+
+    if (nextValue.length > maxLength) {
+        return { nextValue: currentValue, nextCursor: end };
+    }
+
+    return {
+        nextValue,
+        nextCursor: start + insertion.length,
+    };
+}

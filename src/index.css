@@ -346,3 +346,101 @@ html:has(::view-transition-old(root)) * {
   }
 }
 
+/* WhatsApp-style dark emoji picker overrides */
+.wa-emoji-picker .EmojiPickerReact,
+.wa-emoji-picker .EmojiPickerReact.epr-dark-theme {
+  --epr-bg-color: #161717;
+  --epr-category-label-bg-color: #161717;
+  --epr-picker-border-color: transparent;
+  --epr-search-input-bg-color: #242626;
+  --epr-search-input-bg-color-active: #242626;
+  --epr-search-input-text-color: #ffffff;
+  --epr-search-border-color: rgba(255, 255, 255, 0.08);
+  --epr-search-border-color-active: var(--color-primary-green, #00a884);
+  --epr-search-input-border-radius: 9999px;
+  --epr-search-input-height: 36px;
+  --epr-category-icon-active-color: #ffffff;
+  --epr-highlight-color: var(--color-primary-green, #00a884);
+  --epr-hover-bg-color: rgba(255, 255, 255, 0.08);
+  --epr-focus-bg-color: rgba(255, 255, 255, 0.1);
+  --epr-text-color: #9ca3af;
+  --epr-emoji-size: 26px;
+  --epr-emoji-padding: 5px;
+  --epr-category-label-height: 30px;
+  --epr-header-padding: 10px 14px 6px;
+  border: none !important;
+  font-family: inherit;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-header {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-search-container input.epr-search,
+.wa-emoji-picker .EmojiPickerReact.epr-dark-theme .epr-search-container input.epr-search {
+  border-radius: 9999px !important;
+  font-size: 13px;
+  color: #ffffff !important;
+  caret-color: #ffffff !important;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-search-container input.epr-search::placeholder {
+  color: #9ca3af !important;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-search-container input.epr-search:focus {
+  border-width: 1.5px !important;
+  border-color: var(--color-primary-green, #00a884) !important;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav {
+  padding: 2px 0 4px;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn {
+  position: relative;
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn:focus,
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn:focus-visible,
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn.epr-active {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn:focus::before,
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn:focus-visible::before {
+  display: none !important;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn:hover,
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn.epr-active {
+  opacity: 1;
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-category-nav .epr-cat-btn.epr-active::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 20%;
+  right: 20%;
+  height: 2.5px;
+  border-radius: 9999px;
+  background-color: var(--color-primary-green, #00a884);
+}
+
+.wa-emoji-picker .EmojiPickerReact .epr-emoji-category-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #9ca3af;
+}
+
+

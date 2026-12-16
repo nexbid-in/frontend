@@ -9,8 +9,10 @@ import type { CommunityMessageDTO } from "../types";
 import {
     formatCommunityTime,
     formatUserDisplayName,
+    insertTextAtCursor,
 } from "../utils/messageFormatting";
 import type { EditCommunityMessageInput } from "../hooks/useCommunityChat";
+import { CommunityEmojiPicker } from "./CommunityEmojiPicker";
 
 interface MessageItemProps {
     message: CommunityMessageDTO;
@@ -49,11 +51,23 @@ export const MessageItem: FC<MessageItemProps> = ({
     const [editBody, setEditBody] = useState(message.body);
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [isReactionPickerOpen, setIsReactionPickerOpen] = useState(false);
+    const [isEditEmojiPickerOpen, setIsEditEmojiPickerOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
+    const editTextareaRef = useRef<HTMLTextAreaElement>(null);
+    const editEmojiPopoverRef = useRef<HTMLDivElement>(null);
 
-    const closeMenu = useCallback(() => setIsMenuOpen(false), []);
+    const closeMenu = useCallback(() => {
+        setIsMenuOpen(false);
+        setIsReactionPickerOpen(false);
+    }, []);
+    const closeEditEmojiPicker = useCallback(() => {
+        setIsEditEmojiPickerOpen(false);
+    }, []);
     useClickOutside(menuRef, isMenuOpen, closeMenu);
     useEscapeKey(isMenuOpen, closeMenu);
+    useClickOutside(editEmojiPopoverRef, isEditEmojiPickerOpen, closeEditEmojiPicker);
+    useEscapeKey(isEditEmojiPickerOpen, closeEditEmojiPicker);
 
     if (message.type === "SYSTEM" && !message.isDeleted) {
         return (
@@ -89,9 +103,30 @@ export const MessageItem: FC<MessageItemProps> = ({
     };
 
     const handleStartEdit = () => {
-        setIsMenuOpen(false);
+        closeMenu();
         setEditBody(message.body);
+        setIsEditEmojiPickerOpen(false);
         setIsEditing(true);
+    };
+
+    const handleInsertEditEmoji = (emoji: string) => {
+        const el = editTextareaRef.current;
+        const { nextValue, nextCursor } = insertTextAtCursor(
+            editBody,
+            emoji,
+            el?.selectionStart,
+            el?.selectionEnd,
+            COMMUNITY_MAX_MESSAGE_LENGTH
+        );
+        if (nextValue !== editBody) {
+            setEditBody(nextValue);
+        }
+        requestAnimationFrame(() => {
+            const target = editTextareaRef.current;
+            if (!target) return;
+            target.focus();
+            target.setSelectionRange(nextCursor, nextCursor);
+        });
     };
 
     const handleSaveEdit = async () => {
@@ -270,8 +305,21 @@ export const MessageItem: FC<MessageItemProps> = ({
                                     </span>
                                 </div>
                             ) : isEditing ? (
-                                <div className="space-y-2 min-w-[260px] sm:min-w-[340px]">
+                                <div
+                                    ref={editEmojiPopoverRef}
+                                    className="relative space-y-2 min-w-[260px] sm:min-w-[340px]"
+                                >
+                                    {isEditEmojiPickerOpen && (
+                                        <div className="absolute bottom-full right-0 mb-2 z-40">
+                                            <CommunityEmojiPicker
+                                                onSelect={handleInsertEditEmoji}
+                                                width={300}
+                                                height={340}
+                                            />
+                                        </div>
+                                    )}
                                     <textarea
+                                        ref={editTextareaRef}
                                         value={editBody}
                                         onChange={(e) => setEditBody(e.target.value)}
                                         onKeyDown={handleEditKeyDown}
@@ -281,14 +329,48 @@ export const MessageItem: FC<MessageItemProps> = ({
                                         className="w-full rounded-xl bg-dash-panel border border-dash-border px-3 py-2 text-[13px] text-dash-text focus:outline-none focus:border-primary-green resize-none"
                                     />
                                     <div className="flex items-center justify-between text-[11px] text-dash-text-muted">
-                                        <span>
-                                            Enter to save · Esc ({editBody.length}/
-                                            {COMMUNITY_MAX_MESSAGE_LENGTH})
-                                        </span>
                                         <div className="flex items-center gap-2">
                                             <button
                                                 type="button"
-                                                onClick={() => setIsEditing(false)}
+                                                onClick={() =>
+                                                    setIsEditEmojiPickerOpen(
+                                                        (prev) => !prev
+                                                    )
+                                                }
+                                                title="Insert emoji"
+                                                aria-label="Insert emoji"
+                                                className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                                    isEditEmojiPickerOpen
+                                                        ? "bg-primary-green/15 text-primary-green"
+                                                        : "hover:bg-dash-panel-2 text-dash-text-muted hover:text-dash-text"
+                                                }`}
+                                            >
+                                                <svg
+                                                    className="w-4 h-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                    strokeWidth="2"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.008H9.375V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.008h-.008V9.75Z"
+                                                    />
+                                                </svg>
+                                            </button>
+                                            <span>
+                                                Enter to save · Esc ({editBody.length}/
+                                                {COMMUNITY_MAX_MESSAGE_LENGTH})
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setIsEditEmojiPickerOpen(false);
+                                                    setIsEditing(false);
+                                                }}
                                                 disabled={isSavingEdit}
                                                 className="px-2.5 py-1 rounded-md hover:bg-dash-panel-2 text-dash-text-muted hover:text-dash-text cursor-pointer"
                                             >
@@ -364,26 +446,92 @@ export const MessageItem: FC<MessageItemProps> = ({
                         {isMenuOpen && !message.isDeleted && !isEditing && (
                             <div
                                 role="menu"
-                                className={`absolute top-8 z-30 w-56 rounded-2xl bg-dash-panel border border-dash-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100 ${
-                                    isOwnMessage ? "right-0" : "left-0"
-                                }`}
+                                className={`absolute top-8 z-30 rounded-2xl bg-dash-panel border border-dash-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100 ${
+                                    isReactionPickerOpen ? "w-[300px]" : "w-64"
+                                } ${isOwnMessage ? "right-0" : "left-0"}`}
                             >
-                                {/* Emoji Reaction Strip */}
-                                <div className="px-2.5 py-2 border-b border-dash-border/70 flex items-center justify-between gap-1 bg-dash-panel-2/40">
-                                    {COMMUNITY_REACTION_EMOJIS.map((emoji) => (
-                                        <button
-                                            key={emoji}
-                                            type="button"
-                                            onClick={() => {
-                                                setIsMenuOpen(false);
+                                {isReactionPickerOpen ? (
+                                    <div>
+                                        <div className="px-3 py-2 border-b border-dash-border/70 flex items-center justify-between bg-dash-panel-2/40 text-xs">
+                                            <span className="font-semibold text-dash-text">
+                                                React with emoji
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setIsReactionPickerOpen(false)
+                                                }
+                                                aria-label="Back to message options"
+                                                className="p-1 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer"
+                                            >
+                                                <svg
+                                                    className="w-3.5 h-3.5"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                    strokeWidth="2"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        d="M6 18 18 6M6 6l12 12"
+                                                    />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                        <CommunityEmojiPicker
+                                            width={300}
+                                            height={340}
+                                            onSelect={(emoji) => {
+                                                closeMenu();
                                                 onToggleReaction(message.id, emoji);
                                             }}
-                                            className="w-7 h-7 rounded-lg hover:bg-dash-panel-2 flex items-center justify-center text-sm transition-transform hover:scale-115 cursor-pointer"
-                                        >
-                                            {emoji}
-                                        </button>
-                                    ))}
-                                </div>
+                                        />
+                                    </div>
+                                ) : (
+                                    <>
+                                        {/* Emoji Reaction Strip */}
+                                        <div className="px-2.5 py-2 border-b border-dash-border/70 flex items-center justify-between gap-0.5 bg-dash-panel-2/40">
+                                            {COMMUNITY_REACTION_EMOJIS.map((emoji) => (
+                                                <button
+                                                    key={emoji}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        closeMenu();
+                                                        onToggleReaction(
+                                                            message.id,
+                                                            emoji
+                                                        );
+                                                    }}
+                                                    className="w-7 h-7 rounded-lg hover:bg-dash-panel-2 flex items-center justify-center text-sm transition-transform hover:scale-115 cursor-pointer"
+                                                >
+                                                    {emoji}
+                                                </button>
+                                            ))}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setIsReactionPickerOpen(true)
+                                                }
+                                                title="More reactions"
+                                                aria-label="More emoji reactions"
+                                                className="w-7 h-7 rounded-lg bg-dash-panel-2/80 hover:bg-dash-panel-3 border border-dash-border/70 flex items-center justify-center text-dash-text-muted hover:text-dash-text transition-colors cursor-pointer shrink-0"
+                                            >
+                                                <svg
+                                                    className="w-3.5 h-3.5"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                    strokeWidth="2.2"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        d="M12 4.5v15m7.5-7.5h-15"
+                                                    />
+                                                </svg>
+                                            </button>
+                                        </div>
 
                                 {/* Action List */}
                                 <div className="p-1.5 space-y-0.5 text-xs">
@@ -549,6 +697,8 @@ export const MessageItem: FC<MessageItemProps> = ({
                                         </button>
                                     )}
                                 </div>
+                                </>
+                                )}
                             </div>
                         )}
                     </div>
