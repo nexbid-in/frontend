@@ -42,6 +42,7 @@ interface MessageComposerProps {
     onCancelReply: () => void;
     onSendMessage: (input: SendCommunityMessageInput) => Promise<boolean>;
     onTyping: () => void;
+    onPreviewImage?: (url: string) => void;
 }
 
 export const MessageComposer: FC<MessageComposerProps> = ({
@@ -53,6 +54,7 @@ export const MessageComposer: FC<MessageComposerProps> = ({
     onCancelReply,
     onSendMessage,
     onTyping,
+    onPreviewImage,
 }) => {
     const [body, setBody] = useState("");
     const [attachments, setAttachments] = useState<PendingImage[]>([]);
@@ -358,19 +360,29 @@ export const MessageComposer: FC<MessageComposerProps> = ({
                                 {attachments.map((item) => (
                                     <div
                                         key={item.id}
-                                        className="relative w-14 h-14 rounded-xl overflow-hidden border border-dash-border bg-dash-panel"
+                                        className="relative group/att w-16 h-16 rounded-xl overflow-hidden border border-dash-border hover:border-primary-green/60 bg-dash-panel transition-colors"
                                     >
-                                        <img
-                                            src={item.previewUrl}
-                                            alt={item.file.name}
-                                            className="w-full h-full object-cover"
-                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                onPreviewImage?.(item.previewUrl)
+                                            }
+                                            title={`Preview ${item.file.name}`}
+                                            aria-label={`Preview ${item.file.name}`}
+                                            className="w-full h-full block cursor-pointer focus:outline-none"
+                                        >
+                                            <img
+                                                src={item.previewUrl}
+                                                alt={item.file.name}
+                                                className="w-full h-full object-cover group-hover/att:scale-105 transition-transform"
+                                            />
+                                        </button>
                                         <button
                                             type="button"
                                             onClick={() => removeAttachment(item.id)}
                                             disabled={isSending}
                                             aria-label={`Remove ${item.file.name}`}
-                                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/80 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
+                                            className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-black/80 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
                                         >
                                             <svg
                                                 className="w-2.5 h-2.5"

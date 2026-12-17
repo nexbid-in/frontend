@@ -294,6 +294,7 @@ export function CommunityPage() {
                                 onCancelReply={() => setReplyingTo(null)}
                                 onSendMessage={sendMessage}
                                 onTyping={notifyTyping}
+                                onPreviewImage={(url) => setLightboxImageUrl(url)}
                             />
                         </main>
                     </>
