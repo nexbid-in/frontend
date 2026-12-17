@@ -246,7 +246,7 @@ export function useCommunityChat({
                 if (initialChannelId && sorted.some((c) => c.id === initialChannelId)) {
                     return initialChannelId;
                 }
-                return sorted[0]?.id ?? null;
+                return null;
             });
         } catch (err) {
             if (isBannedApiError(err)) {
