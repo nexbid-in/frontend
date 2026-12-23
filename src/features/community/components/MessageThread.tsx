@@ -234,11 +234,14 @@ export const MessageThread: FC<MessageThreadProps> = ({
                         <div className="mt-auto">
                             {messages.map((msg, index) => {
                                 const prev = index > 0 ? messages[index - 1] : undefined;
+                                const isAnnouncement = channel?.type === "ANNOUNCEMENT";
                                 const dateKey = getLocalDateKey(msg.createdAt);
                                 const prevKey = prev ? getLocalDateKey(prev.createdAt) : "";
                                 const showDivider = Boolean(dateKey) && dateKey !== prevKey;
                                 const isGrouped =
-                                    !showDivider && shouldGroupWithPrevious(msg, prev);
+                                    !isAnnouncement &&
+                                    !showDivider &&
+                                    shouldGroupWithPrevious(msg, prev);
 
                                 return (
                                     <Fragment key={msg.id}>
@@ -256,6 +259,7 @@ export const MessageThread: FC<MessageThreadProps> = ({
                                             message={msg}
                                             currentUserId={currentUserId}
                                             isCurrentUserAdmin={isCurrentUserAdmin}
+                                            isAnnouncement={isAnnouncement}
                                             isChannelJoined={Boolean(channel?.isJoined)}
                                             canReply={
                                                 Boolean(channel?.isJoined) &&
