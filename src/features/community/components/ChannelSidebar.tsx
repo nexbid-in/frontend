@@ -63,6 +63,25 @@ function ChannelIcon({
     );
 }
 
+function AnnouncementLockIcon() {
+    return (
+        <svg
+            className="w-3 h-3 text-amber-400/90 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            strokeWidth="2"
+            aria-label="Read-only channel"
+        >
+            <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
+            />
+        </svg>
+    );
+}
+
 export const ChannelSidebar: FC<ChannelSidebarProps> = ({
     channels,
     activeChannelId,
@@ -73,10 +92,10 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
     onSelectChannel,
     onRetry,
 }) => {
-    const announcementChannels = channels.filter((c) => c.type === "ANNOUNCEMENT");
-    const roomChannels = channels.filter((c) => c.type !== "ANNOUNCEMENT");
+    const joinedChannels = channels.filter((c) => c.isJoined);
+    const discoverChannels = channels.filter((c) => !c.isJoined);
 
-    const renderChannelButton = (channel: CommunityChannelDTO) => {
+    const renderJoinedChannelButton = (channel: CommunityChannelDTO) => {
         const isActive = channel.id === activeChannelId;
         const previewText = formatChannelPreview(channel.lastMessagePreview);
         const unread = channel.unreadCount ?? 0;
@@ -116,23 +135,7 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
                             >
                                 {channel.name}
                             </span>
-
-                            {channel.type === "ANNOUNCEMENT" && (
-                                <svg
-                                    className="w-3 h-3 text-amber-400/90 shrink-0"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                    strokeWidth="2"
-                                    aria-label="Read-only channel"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                                    />
-                                </svg>
-                            )}
+                            {channel.type === "ANNOUNCEMENT" && <AnnouncementLockIcon />}
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -158,6 +161,51 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
                         }`}
                     >
                         {previewText}
+                    </p>
+                </div>
+            </button>
+        );
+    };
+
+    const renderDiscoverChannelItem = (channel: CommunityChannelDTO) => {
+        const isActive = channel.id === activeChannelId;
+
+        return (
+            <button
+                key={channel.id}
+                type="button"
+                onClick={() => {
+                    onSelectChannel(channel.id);
+                    onCloseMobile();
+                }}
+                className={`group relative w-full text-left px-2.5 py-2.5 rounded-xl border transition-all cursor-pointer flex items-center gap-2.5 ${
+                    isActive
+                        ? "bg-dash-nav-active border-dash-border text-dash-text shadow-xs"
+                        : "bg-transparent border-transparent text-dash-text-muted hover:bg-dash-sidebar-hover hover:text-dash-text"
+                }`}
+            >
+                {isActive && (
+                    <span className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-primary-green" />
+                )}
+
+                <ChannelIcon channel={channel} isActive={isActive} />
+
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                            className={`text-[13px] truncate ${
+                                isActive
+                                    ? "font-semibold text-dash-text"
+                                    : "font-medium text-dash-text/90"
+                            }`}
+                        >
+                            {channel.name}
+                        </span>
+                        {channel.type === "ANNOUNCEMENT" && <AnnouncementLockIcon />}
+                    </div>
+
+                    <p className="text-[11px] text-dash-text-muted/80 truncate mt-0.5">
+                        {channel.description?.trim() || "Preview channel"}
                     </p>
                 </div>
             </button>
@@ -222,24 +270,42 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
                     </p>
                 ) : (
                     <>
-                        {announcementChannels.length > 0 && (
-                            <div className="space-y-1">
-                                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-dash-text-muted/70">
-                                    Official Updates
+                        {/* Joined Channels */}
+                        <div className="space-y-1.5">
+                            <div className="px-2.5 flex items-center justify-between">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-dash-text-muted/75">
+                                    Joined Channels
                                 </p>
-                                <div className="space-y-0.5">
-                                    {announcementChannels.map(renderChannelButton)}
-                                </div>
+                                <span className="text-[10px] text-dash-text-muted/70 tabular-nums">
+                                    {joinedChannels.length}
+                                </span>
                             </div>
-                        )}
 
-                        {roomChannels.length > 0 && (
-                            <div className="space-y-1">
-                                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-dash-text-muted/70">
-                                    Discussions
-                                </p>
+                            {joinedChannels.length === 0 ? (
+                                <div className="mx-1 p-3 rounded-xl bg-dash-panel-2/60 border border-dash-border/70 text-[11px] text-dash-text-muted leading-relaxed">
+                                    You haven&apos;t joined any channels yet. Pick a
+                                    channel below to join and start chatting.
+                                </div>
+                            ) : (
                                 <div className="space-y-0.5">
-                                    {roomChannels.map(renderChannelButton)}
+                                    {joinedChannels.map(renderJoinedChannelButton)}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Discover / Other Channels */}
+                        {discoverChannels.length > 0 && (
+                            <div className="space-y-1.5 pt-1 border-t border-dash-border/60">
+                                <div className="px-2.5 pt-2 flex items-center justify-between">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-dash-text-muted/75">
+                                        Discover Channels
+                                    </p>
+                                    <span className="text-[10px] text-dash-text-muted/70 tabular-nums">
+                                        {discoverChannels.length}
+                                    </span>
+                                </div>
+                                <div className="space-y-1.5">
+                                    {discoverChannels.map(renderDiscoverChannelItem)}
                                 </div>
                             </div>
                         )}
@@ -258,10 +324,10 @@ export const ChannelSidebar: FC<ChannelSidebarProps> = ({
             {isMobileOpen && (
                 <div className="md:hidden fixed inset-0 z-50 flex">
                     <div
-                        className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+                        className="fixed inset-0 bg-black/65"
                         onClick={onCloseMobile}
                     />
-                    <div className="relative z-10 h-full shadow-2xl">
+                    <div className="relative z-10 h-full">
                         {renderSidebarContent(true)}
                     </div>
                 </div>

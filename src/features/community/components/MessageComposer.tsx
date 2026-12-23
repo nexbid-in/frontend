@@ -43,6 +43,8 @@ interface MessageComposerProps {
     onSendMessage: (input: SendCommunityMessageInput) => Promise<boolean>;
     onTyping: () => void;
     onPreviewImage?: (url: string) => void;
+    isJoining?: boolean;
+    onJoinChannel?: () => void;
 }
 
 export const MessageComposer: FC<MessageComposerProps> = ({
@@ -55,6 +57,8 @@ export const MessageComposer: FC<MessageComposerProps> = ({
     onSendMessage,
     onTyping,
     onPreviewImage,
+    isJoining = false,
+    onJoinChannel,
 }) => {
     const [body, setBody] = useState("");
     const [attachments, setAttachments] = useState<PendingImage[]>([]);
@@ -94,8 +98,10 @@ export const MessageComposer: FC<MessageComposerProps> = ({
 
     const isBanned = Boolean(moderation?.isBanned);
     const isMuted = Boolean(moderation?.isMuted);
+    const isNotJoined = Boolean(channel && !channel.isJoined);
     const isReadOnlyChannel = Boolean(channel?.isReadOnly && !isAdmin);
-    const isComposerBlocked = !channel || isBanned || isMuted || isReadOnlyChannel;
+    const isComposerBlocked =
+        !channel || isBanned || isNotJoined || isMuted || isReadOnlyChannel;
 
     const handleBodyChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         setBody(e.target.value);
@@ -265,6 +271,35 @@ export const MessageComposer: FC<MessageComposerProps> = ({
                                 </p>
                             )}
                         </div>
+                    </div>
+                ) : isNotJoined && channel ? (
+                    <div className="px-4 py-3 rounded-2xl bg-dash-panel-2/80 border border-dash-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-8 h-8 rounded-xl bg-primary-green/12 border border-primary-green/25 text-primary-green flex items-center justify-center shrink-0 font-bold text-sm">
+                                #
+                            </span>
+                            <div className="min-w-0">
+                                <p className="text-xs font-semibold text-dash-text truncate">
+                                    Join #{channel.name} to send messages and react
+                                </p>
+                                <p className="text-[11px] text-dash-text-muted truncate">
+                                    {channel.memberCount ?? 0}{" "}
+                                    {(channel.memberCount ?? 0) === 1
+                                        ? "member"
+                                        : "members"}{" "}
+                                    in this channel
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            disabled={isJoining || !onJoinChannel}
+                            onClick={onJoinChannel}
+                            className="px-4 py-2 rounded-xl bg-primary-green hover:bg-primary-green-hover text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+                        >
+                            {isJoining ? "Joining..." : "Join Channel"}
+                        </button>
                     </div>
                 ) : isMuted ? (
                     <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-400 flex items-start gap-2.5">

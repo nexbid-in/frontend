@@ -1,8 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ConfirmModal, Toast } from "@/components/ui";
 import { APP_ROUTES } from "@/constants/routes";
-import { useSignOut } from "@/hooks";
+import { useClickOutside, useEscapeKey, useSignOut } from "@/hooks";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { hideToast } from "@/store/uiSlice";
 import { ImageLightboxModal } from "@/features/tickets/components/ImageLightboxModal";
@@ -47,7 +47,10 @@ export function CommunityPage() {
         channelsError,
         messagesError,
         rateLimitMessage,
+        membershipLoadingIds,
         selectChannel,
+        joinChannel,
+        leaveChannel,
         refreshChannels,
         refreshMessages,
         loadOlderMessages,
@@ -75,10 +78,21 @@ export function CommunityPage() {
     const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
     const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
     const [showSignOutModal, setShowSignOutModal] = useState(false);
+    const [isChannelMenuOpen, setIsChannelMenuOpen] = useState(false);
+    const [channelToLeave, setChannelToLeave] = useState<{
+        id: string;
+        name: string;
+    } | null>(null);
+    const channelMenuRef = useRef<HTMLDivElement>(null);
+
+    const closeChannelMenu = useCallback(() => setIsChannelMenuOpen(false), []);
+    useClickOutside(channelMenuRef, isChannelMenuOpen, closeChannelMenu);
+    useEscapeKey(isChannelMenuOpen, closeChannelMenu);
 
     const handleSelectChannel = useCallback(
         (channelId: string) => {
             setReplyingTo(null);
+            setIsChannelMenuOpen(false);
             selectChannel(channelId);
         },
         [selectChannel]
@@ -310,10 +324,95 @@ export function CommunityPage() {
                                         </div>
 
                                         <div className="flex items-center gap-2 shrink-0">
-                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dash-panel-2 border border-dash-border text-[11px] text-dash-text-muted tabular-nums">
+                                            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dash-panel-2 border border-dash-border text-[11px] text-dash-text-muted tabular-nums">
                                                 <span className="w-1.5 h-1.5 rounded-full bg-primary-green" />
-                                                <span>{channelOnlineCount} in channel</span>
+                                                <span>
+                                                    {activeChannel.memberCount ?? 0}{" "}
+                                                    {(activeChannel.memberCount ?? 0) === 1
+                                                        ? "member"
+                                                        : "members"}{" "}
+                                                    • {channelOnlineCount} online
+                                                </span>
                                             </span>
+
+                                            {activeChannel.isJoined && (
+                                                <div className="relative" ref={channelMenuRef}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setIsChannelMenuOpen(
+                                                                (prev) => !prev
+                                                            )
+                                                        }
+                                                        aria-label="Channel options"
+                                                        aria-expanded={isChannelMenuOpen}
+                                                        aria-haspopup="menu"
+                                                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                                                            isChannelMenuOpen
+                                                                ? "bg-dash-panel-2 text-dash-text"
+                                                                : "text-dash-text/85 hover:text-dash-text hover:bg-dash-panel-2"
+                                                        }`}
+                                                    >
+                                                        <svg
+                                                            className="w-5 h-5"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 24 24"
+                                                        >
+                                                            <circle cx="12" cy="5.5" r="2" />
+                                                            <circle cx="12" cy="12" r="2" />
+                                                            <circle cx="12" cy="18.5" r="2" />
+                                                        </svg>
+                                                    </button>
+
+                                                    {isChannelMenuOpen && (
+                                                        <div
+                                                            role="menu"
+                                                            className="absolute right-0 top-full mt-1.5 z-30 w-44 rounded-xl bg-dash-panel border border-dash-border shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-100"
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                role="menuitem"
+                                                                disabled={Boolean(
+                                                                    membershipLoadingIds[
+                                                                        activeChannel.id
+                                                                    ]
+                                                                )}
+                                                                onClick={() => {
+                                                                    setIsChannelMenuOpen(
+                                                                        false
+                                                                    );
+                                                                    setChannelToLeave({
+                                                                        id: activeChannel.id,
+                                                                        name: activeChannel.name,
+                                                                    });
+                                                                }}
+                                                                className="w-full px-2.5 py-2 rounded-lg flex items-center gap-2 text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition-colors disabled:opacity-50 cursor-pointer"
+                                                            >
+                                                                <svg
+                                                                    className="w-3.5 h-3.5 shrink-0"
+                                                                    fill="none"
+                                                                    stroke="currentColor"
+                                                                    viewBox="0 0 24 24"
+                                                                    strokeWidth="2"
+                                                                >
+                                                                    <path
+                                                                        strokeLinecap="round"
+                                                                        strokeLinejoin="round"
+                                                                        d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"
+                                                                    />
+                                                                </svg>
+                                                                <span>
+                                                                    {membershipLoadingIds[
+                                                                        activeChannel.id
+                                                                    ]
+                                                                        ? "Leaving..."
+                                                                        : "Leave channel"}
+                                                                </span>
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
 
@@ -370,6 +469,12 @@ export function CommunityPage() {
                                         onSendMessage={sendMessage}
                                         onTyping={notifyTyping}
                                         onPreviewImage={(url) => setLightboxImageUrl(url)}
+                                        isJoining={Boolean(
+                                            membershipLoadingIds[activeChannel.id]
+                                        )}
+                                        onJoinChannel={() =>
+                                            void joinChannel(activeChannel.id)
+                                        }
                                     />
                                 </>
                             )}
@@ -411,6 +516,25 @@ export function CommunityPage() {
                 confirmButtonVariant="danger"
                 onConfirm={() => void handleConfirmDelete()}
                 onCancel={() => setMessageToDelete(null)}
+            />
+
+            <ConfirmModal
+                isOpen={Boolean(channelToLeave)}
+                title={`Leave #${channelToLeave?.name ?? "channel"}`}
+                message={`Are you sure you want to leave #${
+                    channelToLeave?.name ?? "this channel"
+                }? You can rejoin anytime from the channel list.`}
+                confirmText="Leave Channel"
+                cancelText="Cancel"
+                confirmButtonVariant="danger"
+                onConfirm={() => {
+                    if (channelToLeave) {
+                        const targetId = channelToLeave.id;
+                        setChannelToLeave(null);
+                        void leaveChannel(targetId);
+                    }
+                }}
+                onCancel={() => setChannelToLeave(null)}
             />
 
             <ConfirmModal

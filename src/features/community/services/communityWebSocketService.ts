@@ -4,6 +4,7 @@ import type {
     CommunityMessageDTO,
     CommunityModerationStateDTO,
     CommunityWsChannelActivityData,
+    CommunityWsChannelMembershipUpdatedData,
     CommunityWsChannelPresenceData,
     CommunityWsClientAction,
     CommunityWsMessageDeletedData,
@@ -20,6 +21,7 @@ export interface CommunityWsCallbacks {
     onConnected?: (data: CommunityWsPresenceData, isReconnect: boolean) => void;
     onPresenceUpdate?: (data: CommunityWsPresenceData) => void;
     onChannelPresenceUpdate?: (data: CommunityWsChannelPresenceData) => void;
+    onChannelMembershipUpdated?: (data: CommunityWsChannelMembershipUpdatedData) => void;
     onChannelActivity?: (data: CommunityWsChannelActivityData) => void;
     onChannelUpdated?: (channel: CommunityChannelDTO) => void;
     onMessageCreated?: (message: CommunityMessageDTO) => void;
@@ -214,6 +216,9 @@ export class CommunityWebSocketClient {
                 break;
             case "CHANNEL_PRESENCE_UPDATE":
                 this.callbacks.onChannelPresenceUpdate?.(message.data);
+                break;
+            case "CHANNEL_MEMBERSHIP_UPDATED":
+                this.callbacks.onChannelMembershipUpdated?.(message.data);
                 break;
             case "CHANNEL_ACTIVITY":
                 this.callbacks.onChannelActivity?.(message.data);

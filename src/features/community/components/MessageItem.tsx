@@ -20,6 +20,7 @@ interface MessageItemProps {
     message: CommunityMessageDTO;
     currentUserId?: string;
     isCurrentUserAdmin: boolean;
+    isChannelJoined?: boolean;
     canReply?: boolean;
     isGrouped?: boolean;
     isHighlighted?: boolean;
@@ -37,6 +38,7 @@ export const MessageItem: FC<MessageItemProps> = ({
     message,
     currentUserId,
     isCurrentUserAdmin,
+    isChannelJoined = true,
     canReply = true,
     isGrouped = false,
     isHighlighted = false,
@@ -87,10 +89,13 @@ export const MessageItem: FC<MessageItemProps> = ({
     const senderId = message.sender?.id ?? message.senderId;
     const isOwnMessage = Boolean(currentUserId && senderId === currentUserId);
     const canCopy = !message.isDeleted && Boolean(message.body?.trim());
-    const canEdit = isOwnMessage && !message.isDeleted;
-    const canDelete = (isOwnMessage || isCurrentUserAdmin) && !message.isDeleted;
+    const canEdit = isChannelJoined && isOwnMessage && !message.isDeleted;
+    const canDelete =
+        (isChannelJoined && isOwnMessage && !message.isDeleted) ||
+        (isCurrentUserAdmin && !message.isDeleted);
     const isSenderAdmin = message.sender?.role === "ADMIN";
-    const canReport = !isOwnMessage && !message.isDeleted && !isSenderAdmin;
+    const canReport =
+        isChannelJoined && !isOwnMessage && !message.isDeleted && !isSenderAdmin;
     const senderName = formatUserDisplayName(message.sender);
     const timeStr = formatCommunityTime(message.createdAt);
 
@@ -547,47 +552,49 @@ export const MessageItem: FC<MessageItemProps> = ({
                                 ) : (
                                     <>
                                         {/* Emoji Reaction Strip */}
-                                        <div className="px-2.5 py-2 border-b border-dash-border/70 flex items-center justify-between gap-0.5 bg-dash-panel-2/40">
-                                            {COMMUNITY_REACTION_EMOJIS.map((emoji) => (
+                                        {isChannelJoined && (
+                                            <div className="px-2.5 py-2 border-b border-dash-border/70 flex items-center justify-between gap-0.5 bg-dash-panel-2/40">
+                                                {COMMUNITY_REACTION_EMOJIS.map((emoji) => (
+                                                    <button
+                                                        key={emoji}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            closeMenu();
+                                                            onToggleReaction(
+                                                                message.id,
+                                                                emoji
+                                                            );
+                                                        }}
+                                                        className="w-7 h-7 rounded-lg hover:bg-dash-panel-2 flex items-center justify-center text-sm transition-transform hover:scale-115 cursor-pointer"
+                                                    >
+                                                        {emoji}
+                                                    </button>
+                                                ))}
                                                 <button
-                                                    key={emoji}
                                                     type="button"
-                                                    onClick={() => {
-                                                        closeMenu();
-                                                        onToggleReaction(
-                                                            message.id,
-                                                            emoji
-                                                        );
-                                                    }}
-                                                    className="w-7 h-7 rounded-lg hover:bg-dash-panel-2 flex items-center justify-center text-sm transition-transform hover:scale-115 cursor-pointer"
+                                                    onClick={() =>
+                                                        setIsReactionPickerOpen(true)
+                                                    }
+                                                    title="More reactions"
+                                                    aria-label="More emoji reactions"
+                                                    className="w-7 h-7 rounded-lg bg-dash-panel-2/80 hover:bg-dash-panel-3 border border-dash-border/70 flex items-center justify-center text-dash-text-muted hover:text-dash-text transition-colors cursor-pointer shrink-0"
                                                 >
-                                                    {emoji}
+                                                    <svg
+                                                        className="w-3.5 h-3.5"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                        strokeWidth="2.2"
+                                                    >
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            d="M12 4.5v15m7.5-7.5h-15"
+                                                        />
+                                                    </svg>
                                                 </button>
-                                            ))}
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setIsReactionPickerOpen(true)
-                                                }
-                                                title="More reactions"
-                                                aria-label="More emoji reactions"
-                                                className="w-7 h-7 rounded-lg bg-dash-panel-2/80 hover:bg-dash-panel-3 border border-dash-border/70 flex items-center justify-center text-dash-text-muted hover:text-dash-text transition-colors cursor-pointer shrink-0"
-                                            >
-                                                <svg
-                                                    className="w-3.5 h-3.5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                    strokeWidth="2.2"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        d="M12 4.5v15m7.5-7.5h-15"
-                                                    />
-                                                </svg>
-                                            </button>
-                                        </div>
+                                            </div>
+                                        )}
 
                                 {/* Action List */}
                                 <div className="p-1.5 space-y-0.5 text-xs">
@@ -770,13 +777,21 @@ export const MessageItem: FC<MessageItemProps> = ({
                                 <button
                                     key={reaction.emoji}
                                     type="button"
-                                    onClick={() =>
-                                        onToggleReaction(message.id, reaction.emoji)
-                                    }
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-colors cursor-pointer ${
+                                    disabled={!isChannelJoined}
+                                    onClick={() => {
+                                        if (isChannelJoined) {
+                                            onToggleReaction(message.id, reaction.emoji);
+                                        }
+                                    }}
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-colors ${
+                                        isChannelJoined ? "cursor-pointer" : "cursor-default"
+                                    } ${
                                         reaction.reactedByMe
                                             ? "bg-primary-green/15 border-primary-green/45 text-dash-text"
-                                            : "bg-dash-panel-2 border-dash-border text-dash-text-muted hover:text-dash-text hover:border-dash-text-muted/40"
+                                            : "bg-dash-panel-2 border-dash-border text-dash-text-muted" +
+                                              (isChannelJoined
+                                                  ? " hover:text-dash-text hover:border-dash-text-muted/40"
+                                                  : "")
                                     }`}
                                 >
                                     <span className="text-[14px] leading-none">

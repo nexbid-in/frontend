@@ -3,6 +3,7 @@ import { API_ROUTES } from "@/constants/routes";
 import { buildQueryParams, uploadSignedImageToCloudinary } from "@/utils";
 import type { ApiSuccessResponse } from "@/types";
 import type {
+    ChannelMembershipResponseDTO,
     CommunityMessageDTO,
     CommunityUploadSignatureDTO,
     EditMessageRequestDTO,
@@ -49,6 +50,24 @@ export const communityService = {
         await apiClient.post(API_ROUTES.COMMUNITY.CHANNEL_READ(channelId), {
             lastReadMessageId,
         });
+    },
+
+    joinChannel: async (
+        channelId: string
+    ): Promise<ChannelMembershipResponseDTO> => {
+        const response = await apiClient.post<
+            ApiSuccessResponse<ChannelMembershipResponseDTO>
+        >(API_ROUTES.COMMUNITY.CHANNEL_JOIN(channelId));
+        return response.data.data;
+    },
+
+    leaveChannel: async (
+        channelId: string
+    ): Promise<ChannelMembershipResponseDTO> => {
+        const response = await apiClient.post<
+            ApiSuccessResponse<ChannelMembershipResponseDTO>
+        >(API_ROUTES.COMMUNITY.CHANNEL_LEAVE(channelId));
+        return response.data.data;
     },
 
     sendMessage: async (

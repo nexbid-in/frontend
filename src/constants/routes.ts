@@ -97,6 +97,8 @@ export const API_ROUTES = {
         CHANNELS: '/community/channels',
         CHANNEL_MESSAGES: (channelId: string) => `/community/channels/${channelId}/messages`,
         CHANNEL_READ: (channelId: string) => `/community/channels/${channelId}/read`,
+        CHANNEL_JOIN: (channelId: string) => `/community/channels/${channelId}/join`,
+        CHANNEL_LEAVE: (channelId: string) => `/community/channels/${channelId}/leave`,
         MESSAGE_BY_ID: (messageId: string) => `/community/messages/${messageId}`,
         MESSAGE_REACTIONS: (messageId: string) => `/community/messages/${messageId}/reactions`,
         MESSAGE_REPORT: (messageId: string) => `/community/messages/${messageId}/report`,

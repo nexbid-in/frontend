@@ -94,6 +94,9 @@ export function useCommunityChat({
     const [rateLimitMessage, setRateLimitMessage] = useState<string | null>(null);
 
     const [typingMap, setTypingMap] = useState<Record<string, TypingEntry>>({});
+    const [membershipLoadingIds, setMembershipLoadingIds] = useState<
+        Record<string, boolean>
+    >({});
     const [unfocusedUnreadCount, setUnfocusedUnreadCount] = useState(0);
     const [isTabFocused, setIsTabFocused] = useState<boolean>(() => {
         if (typeof document === "undefined") return true;
@@ -114,6 +117,9 @@ export function useCommunityChat({
     const messagesRef = useRef(messages);
     messagesRef.current = messages;
 
+    const channelsRef = useRef(channels);
+    channelsRef.current = channels;
+
     const lastTypingSentAtRef = useRef<number>(0);
     const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastMarkedReadIdRef = useRef<Record<string, string>>({});
@@ -124,8 +130,14 @@ export function useCommunityChat({
     }, []);
 
     const markChannelRead = useCallback(
-        async (channelId: string, lastReadMessageId?: string) => {
+        async (
+            channelId: string,
+            lastReadMessageId?: string,
+            options?: { force?: boolean }
+        ) => {
             if (!lastReadMessageId) return;
+            const target = channelsRef.current.find((c) => c.id === channelId);
+            if (!options?.force && (!target || !target.isJoined)) return;
             if (lastMarkedReadIdRef.current[channelId] === lastReadMessageId) return;
             lastMarkedReadIdRef.current[channelId] = lastReadMessageId;
 
@@ -145,6 +157,50 @@ export function useCommunityChat({
         []
     );
 
+    const syncChannelNotJoined = useCallback((channelId: string | null) => {
+        if (!channelId) return;
+        delete lastMarkedReadIdRef.current[channelId];
+        setChannels((prev) =>
+            prev.map((ch) =>
+                ch.id === channelId
+                    ? { ...ch, isJoined: false, joinedAt: null, unreadCount: 0 }
+                    : ch
+            )
+        );
+    }, []);
+
+    const handleChannelActionError = useCallback(
+        (
+            err: unknown,
+            channelId: string | null,
+            fallbackTitle: string,
+            fallbackMessage: string
+        ) => {
+            const apiErr = err as ApiClientError | undefined;
+            if (apiErr?.code === "COMMUNITY_CHANNEL_NOT_JOINED") {
+                syncChannelNotJoined(channelId);
+                dispatch(
+                    showToast({
+                        type: "warning",
+                        title: "Join Required",
+                        message:
+                            apiErr.message ||
+                            "Join this channel to send messages and react.",
+                    })
+                );
+                return;
+            }
+            dispatch(
+                showToast({
+                    type: "error",
+                    title: fallbackTitle,
+                    message: err instanceof Error ? err.message : fallbackMessage,
+                })
+            );
+        },
+        [dispatch, syncChannelNotJoined]
+    );
+
     const loadChannelMessages = useCallback(
         async (channelId: string, options?: { silent?: boolean }) => {
             if (!options?.silent) {
@@ -160,6 +216,13 @@ export function useCommunityChat({
                 if (activeChannelIdRef.current !== channelId) return;
 
                 const sorted = deduplicateAndSortMessages(data.messages ?? []);
+                const latestMessage = sorted[sorted.length - 1];
+                const existingChannel = channelsRef.current.find(
+                    (c) => c.id === channelId
+                );
+                const isJoined =
+                    data.channel?.isJoined ?? existingChannel?.isJoined ?? false;
+
                 setMessages(sorted);
                 setPinnedMessages(data.pinnedMessages ?? []);
                 setHasMore(Boolean(data.hasMore));
@@ -174,6 +237,11 @@ export function useCommunityChat({
                                     ? {
                                           ...ch,
                                           ...data.channel,
+                                          isJoined,
+                                          joinedAt:
+                                              data.channel.joinedAt ?? ch.joinedAt,
+                                          memberCount:
+                                              data.channel.memberCount ?? ch.memberCount,
                                           lastMessagePreview:
                                               data.channel.lastMessagePreview ??
                                               (latestMessage
@@ -198,9 +266,8 @@ export function useCommunityChat({
                     );
                 }
 
-                const latestMessage = sorted[sorted.length - 1];
-                if (latestMessage) {
-                    void markChannelRead(channelId, latestMessage.id);
+                if (latestMessage && isJoined) {
+                    void markChannelRead(channelId, latestMessage.id, { force: true });
                 }
 
                 if (!options?.silent) {
@@ -379,10 +446,23 @@ export function useCommunityChat({
                     setChannelOnlineCount(data.channelOnlineCount ?? 0);
                 }
             },
+            onChannelMembershipUpdated: (data) => {
+                setChannels((prev) =>
+                    prev.map((ch) =>
+                        ch.id === data.channelId
+                            ? { ...ch, memberCount: data.memberCount }
+                            : ch
+                    )
+                );
+            },
             onChannelActivity: (data) => {
                 const isActive = data.channelId === activeChannelIdRef.current;
                 const fromOtherUser =
                     Boolean(data.senderId) && data.senderId !== currentUserId;
+                const targetChannel = channelsRef.current.find(
+                    (c) => c.id === data.channelId
+                );
+                const isJoined = Boolean(targetChannel?.isJoined);
                 const resolvedPreview =
                     data.lastMessagePreview !== undefined
                         ? data.lastMessagePreview
@@ -398,11 +478,17 @@ export function useCommunityChat({
                 setChannels((prev) =>
                     prev.map((ch) => {
                         if (ch.id !== data.channelId) return ch;
-                        const nextUnread = isActive
+                        const nextUnread = !ch.isJoined
+                            ? 0
+                            : isActive
                             ? isTabFocusedRef.current
                                 ? 0
-                                : ch.unreadCount + (fromOtherUser ? data.unreadDelta ?? 1 : 0)
-                            : ch.unreadCount + (data.senderId === currentUserId ? 0 : data.unreadDelta ?? 1);
+                                : ch.unreadCount +
+                                  (fromOtherUser ? data.unreadDelta ?? 1 : 0)
+                            : ch.unreadCount +
+                              (data.senderId === currentUserId
+                                  ? 0
+                                  : data.unreadDelta ?? 1);
 
                         return {
                             ...ch,
@@ -419,7 +505,12 @@ export function useCommunityChat({
                     })
                 );
 
-                if (!isActive && !isTabFocusedRef.current && data.senderId !== currentUserId) {
+                if (
+                    isJoined &&
+                    !isActive &&
+                    !isTabFocusedRef.current &&
+                    data.senderId !== currentUserId
+                ) {
                     setUnfocusedUnreadCount((prev) => prev + (data.unreadDelta ?? 1));
                 }
             },
@@ -428,18 +519,34 @@ export function useCommunityChat({
                     const exists = prev.some((c) => c.id === updatedChannel.id);
                     const merged = exists
                         ? prev.map((c) =>
-                              c.id === updatedChannel.id ? { ...c, ...updatedChannel } : c
+                              c.id === updatedChannel.id
+                                  ? {
+                                        ...c,
+                                        ...updatedChannel,
+                                        isJoined: c.isJoined,
+                                        joinedAt: c.joinedAt,
+                                        unreadCount: c.unreadCount,
+                                    }
+                                  : c
                           )
-                        : [...prev, updatedChannel];
-                    return sortChannels(merged);
+                        : [
+                              ...prev,
+                              {
+                                  ...updatedChannel,
+                                  isJoined: updatedChannel.isJoined ?? false,
+                                  joinedAt: updatedChannel.joinedAt ?? null,
+                                  memberCount: updatedChannel.memberCount ?? 0,
+                                  unreadCount: updatedChannel.unreadCount ?? 0,
+                              },
+                          ];
+                    return sortChannels(merged.filter((c) => !c.isArchived));
                 });
 
-                if (updatedChannel.isArchived && activeChannelIdRef.current === updatedChannel.id) {
-                    setChannels((current) => {
-                        const fallback = current[0]?.id ?? null;
-                        setActiveChannelId(fallback);
-                        return current;
-                    });
+                if (
+                    updatedChannel.isArchived &&
+                    activeChannelIdRef.current === updatedChannel.id
+                ) {
+                    setActiveChannelId(null);
                 }
             },
             onMessageCreated: (incoming) => {
@@ -447,6 +554,10 @@ export function useCommunityChat({
                 const isOwn = senderId === currentUserId;
 
                 if (incoming.channelId === activeChannelIdRef.current) {
+                    const isJoined = Boolean(
+                        channelsRef.current.find((c) => c.id === incoming.channelId)
+                            ?.isJoined
+                    );
                     let wasAppended = false;
                     setMessages((prev) => {
                         if (prev.some((m) => m.id === incoming.id)) {
@@ -473,13 +584,18 @@ export function useCommunityChat({
                                       lastMessagePreview: {
                                           id: incoming.id,
                                           body: incoming.body,
-                                          senderName: formatUserDisplayName(incoming.sender),
+                                          senderName: formatUserDisplayName(
+                                              incoming.sender
+                                          ),
                                           type: incoming.type,
                                           createdAt: incoming.createdAt,
                                       },
                                       lastMessageAt: incoming.createdAt,
                                       lastMessageId: incoming.id,
-                                      unreadCount: isTabFocusedRef.current ? 0 : ch.unreadCount,
+                                      unreadCount:
+                                          !ch.isJoined || isTabFocusedRef.current
+                                              ? 0
+                                              : ch.unreadCount,
                                   }
                                 : ch
                         )
@@ -489,9 +605,9 @@ export function useCommunityChat({
                         triggerScroll(isOwn ? "bottom" : "if-near-bottom");
                     }
 
-                    if (isTabFocusedRef.current) {
+                    if (isJoined && isTabFocusedRef.current) {
                         void markChannelRead(incoming.channelId, incoming.id);
-                    } else if (!isOwn && wasAppended) {
+                    } else if (isJoined && !isOwn && wasAppended) {
                         setUnfocusedUnreadCount((prev) => prev + 1);
                     }
                 }
@@ -779,21 +895,120 @@ export function useCommunityChat({
                         })
                     );
                 } else {
-                    dispatch(
-                        showToast({
-                            type: "error",
-                            title: "Message Failed",
-                            message:
-                                err instanceof Error
-                                    ? err.message
-                                    : "Unable to send message.",
-                        })
+                    handleChannelActionError(
+                        err,
+                        channelId,
+                        "Message Failed",
+                        "Unable to send message."
                     );
                 }
                 return false;
             }
         },
-        [dispatch, markChannelRead, stopTyping, triggerScroll]
+        [dispatch, handleChannelActionError, markChannelRead, stopTyping, triggerScroll]
+    );
+
+    const joinChannel = useCallback(
+        async (channelId: string): Promise<boolean> => {
+            if (!channelId || membershipLoadingIds[channelId]) return false;
+
+            setMembershipLoadingIds((prev) => ({ ...prev, [channelId]: true }));
+            try {
+                const res = await communityService.joinChannel(channelId);
+                setChannels((prev) =>
+                    prev.map((ch) =>
+                        ch.id === channelId
+                            ? {
+                                  ...ch,
+                                  isJoined: res.isJoined ?? true,
+                                  joinedAt: res.joinedAt ?? new Date().toISOString(),
+                                  memberCount: res.memberCount ?? ch.memberCount,
+                                  unreadCount: 0,
+                              }
+                            : ch
+                    )
+                );
+
+                if (activeChannelIdRef.current === channelId) {
+                    const latestMsg =
+                        messagesRef.current[messagesRef.current.length - 1];
+                    if (latestMsg) {
+                        void markChannelRead(channelId, latestMsg.id, { force: true });
+                    }
+                }
+                return true;
+            } catch (err) {
+                if (isBannedApiError(err)) {
+                    setModeration((prev) => ({ ...prev, isBanned: true }));
+                }
+                dispatch(
+                    showToast({
+                        type: "error",
+                        title: "Join Failed",
+                        message:
+                            err instanceof Error
+                                ? err.message
+                                : "Could not join this channel.",
+                    })
+                );
+                return false;
+            } finally {
+                setMembershipLoadingIds((prev) => {
+                    const next = { ...prev };
+                    delete next[channelId];
+                    return next;
+                });
+            }
+        },
+        [dispatch, markChannelRead, membershipLoadingIds]
+    );
+
+    const leaveChannel = useCallback(
+        async (channelId: string): Promise<boolean> => {
+            if (!channelId || membershipLoadingIds[channelId]) return false;
+
+            setMembershipLoadingIds((prev) => ({ ...prev, [channelId]: true }));
+            try {
+                const res = await communityService.leaveChannel(channelId);
+                delete lastMarkedReadIdRef.current[channelId];
+                setChannels((prev) =>
+                    prev.map((ch) =>
+                        ch.id === channelId
+                            ? {
+                                  ...ch,
+                                  isJoined: res.isJoined ?? false,
+                                  joinedAt: res.joinedAt ?? null,
+                                  memberCount: res.memberCount ?? ch.memberCount,
+                                  unreadCount: 0,
+                              }
+                            : ch
+                    )
+                );
+                if (activeChannelIdRef.current === channelId) {
+                    stopTyping();
+                }
+                return true;
+            } catch (err) {
+                dispatch(
+                    showToast({
+                        type: "error",
+                        title: "Leave Failed",
+                        message:
+                            err instanceof Error
+                                ? err.message
+                                : "Could not leave this channel.",
+                    })
+                );
+                return false;
+            } finally {
+                setMembershipLoadingIds((prev) => {
+                    const next = { ...prev };
+                    delete next[channelId];
+                    return next;
+                });
+            }
+        },
+        [dispatch, membershipLoadingIds, stopTyping]
     );
 
     const editMessage = useCallback(
@@ -808,20 +1023,16 @@ export function useCommunityChat({
                 );
                 return true;
             } catch (err) {
-                dispatch(
-                    showToast({
-                        type: "error",
-                        title: "Edit Failed",
-                        message:
-                            err instanceof Error
-                                ? err.message
-                                : "Could not update message.",
-                    })
+                handleChannelActionError(
+                    err,
+                    activeChannelIdRef.current,
+                    "Edit Failed",
+                    "Could not update message."
                 );
                 return false;
             }
         },
-        [dispatch]
+        [handleChannelActionError]
     );
 
     const deleteMessage = useCallback(
@@ -844,20 +1055,16 @@ export function useCommunityChat({
                 setPinnedMessages((prev) => prev.filter((m) => m.id !== messageId));
                 return true;
             } catch (err) {
-                dispatch(
-                    showToast({
-                        type: "error",
-                        title: "Delete Failed",
-                        message:
-                            err instanceof Error
-                                ? err.message
-                                : "Could not delete message.",
-                    })
+                handleChannelActionError(
+                    err,
+                    activeChannelIdRef.current,
+                    "Delete Failed",
+                    "Could not delete message."
                 );
                 return false;
             }
         },
-        [dispatch]
+        [handleChannelActionError]
     );
 
     const toggleReaction = useCallback(
@@ -914,19 +1121,15 @@ export function useCommunityChat({
                         m.id === messageId ? { ...m, reactions: prevReactions } : m
                     )
                 );
-                dispatch(
-                    showToast({
-                        type: "error",
-                        title: "Reaction Failed",
-                        message:
-                            err instanceof Error
-                                ? err.message
-                                : "Could not update reaction.",
-                    })
+                handleChannelActionError(
+                    err,
+                    target.channelId ?? activeChannelIdRef.current,
+                    "Reaction Failed",
+                    "Could not update reaction."
                 );
             }
         },
-        [dispatch]
+        [handleChannelActionError]
     );
 
     const reportMessage = useCallback(
@@ -945,20 +1148,16 @@ export function useCommunityChat({
                 );
                 return true;
             } catch (err) {
-                dispatch(
-                    showToast({
-                        type: "error",
-                        title: "Report Failed",
-                        message:
-                            err instanceof Error
-                                ? err.message
-                                : "Could not submit report.",
-                    })
+                handleChannelActionError(
+                    err,
+                    activeChannelIdRef.current,
+                    "Report Failed",
+                    "Could not submit report."
                 );
                 return false;
             }
         },
-        [dispatch]
+        [dispatch, handleChannelActionError]
     );
 
     const togglePinMessage = useCallback(
@@ -1032,7 +1231,10 @@ export function useCommunityChat({
         channelsError,
         messagesError,
         rateLimitMessage,
+        membershipLoadingIds,
         selectChannel,
+        joinChannel,
+        leaveChannel,
         refreshChannels: loadChannels,
         refreshMessages: () =>
             activeChannelId ? loadChannelMessages(activeChannelId) : Promise.resolve(),

@@ -39,10 +39,22 @@ export interface CommunityChannelDTO {
     sortOrder: number;
     isReadOnly: boolean;
     isArchived?: boolean;
+    isJoined: boolean;
+    joinedAt: string | null;
+    memberCount: number;
     unreadCount: number;
     lastMessagePreview?: CommunityLastMessagePreview;
     lastMessageAt?: string | null;
     lastMessageId?: string | null;
+}
+
+export type CommunityChannelSummaryDTO = CommunityChannelDTO;
+
+export interface ChannelMembershipResponseDTO {
+    channelId: string;
+    isJoined: boolean;
+    joinedAt: string | null;
+    memberCount: number;
 }
 
 export interface CommunityModerationStateDTO {
@@ -150,6 +162,11 @@ export interface CommunityWsChannelPresenceData {
     onlineUsersCount: number;
 }
 
+export interface CommunityWsChannelMembershipUpdatedData {
+    channelId: string;
+    memberCount: number;
+}
+
 export interface CommunityWsChannelActivityData {
     channelId: string;
     lastMessagePreview?: CommunityLastMessagePreview;
@@ -199,6 +216,7 @@ export type CommunityWsServerMessage =
     | { type: "PONG"; data?: { timestamp?: number } }
     | { type: "PRESENCE_UPDATE"; data: CommunityWsPresenceData }
     | { type: "CHANNEL_PRESENCE_UPDATE"; data: CommunityWsChannelPresenceData }
+    | { type: "CHANNEL_MEMBERSHIP_UPDATED"; data: CommunityWsChannelMembershipUpdatedData }
     | { type: "CHANNEL_ACTIVITY"; data: CommunityWsChannelActivityData }
     | { type: "CHANNEL_UPDATED"; data: CommunityChannelDTO | { channel: CommunityChannelDTO } }
     | { type: "MESSAGE_CREATED"; data: CommunityMessageDTO | { message: CommunityMessageDTO } }
