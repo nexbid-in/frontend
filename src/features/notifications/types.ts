@@ -14,7 +14,8 @@ export type NotificationType =
     | "SYSTEM_ANNOUNCEMENT"
     | "TICKET_CREATED"
     | "TICKET_REPLIED"
-    | "TICKET_STATUS_CHANGED";
+    | "TICKET_STATUS_CHANGED"
+    | "PRICE_ALERT_TRIGGERED";
 
 export type NotificationSeverity = "INFO" | "SUCCESS" | "WARNING" | "CRITICAL";
 

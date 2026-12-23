@@ -91,6 +91,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.watchlist.all });
                     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.market.all });
                     break;
+                case "PRICE_ALERT_TRIGGERED":
+                    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.alerts.all });
+                    break;
                 case "ACCOUNT_STATUS_CHANGED":
                     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile.details() });
                     break;

@@ -1,8 +1,15 @@
-import React, { useRef } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "openalgo-charts/indicators";
 import "openalgo-charts/draw";
 import { env } from "@/config/env";
+import {
+    PriceAlertModal,
+    PriceAlertsModal,
+    usePriceAlertsQuery,
+    useUpdatePriceAlertMutation,
+    type PriceAlertDTO,
+} from "@/features/alerts";
 import { useAppSelector } from "@/store/hooks";
 import { isIndianMarketOpen, type TickListener } from "../services/openAlgoDatafeed";
 import { getStockMarketQuote } from "../utils/stockPriceHelper";
@@ -46,11 +53,48 @@ export const StockChart: React.FC<StockChartProps> = ({
     const userId = useAppSelector((state) => state.auth.user?.id);
     const canTrade = stockType !== "INDEX" && isTradable;
 
+    const { data: alerts = [] } = usePriceAlertsQuery();
+    const updateAlertMutation = useUpdatePriceAlertMutation();
+
+    const [alertEditorState, setAlertEditorState] = useState<{
+        isOpen: boolean;
+        targetPrice: number | null;
+        editingAlert: PriceAlertDTO | null;
+    }>({
+        isOpen: false,
+        targetPrice: null,
+        editingAlert: null,
+    });
+    const [isAlertsListOpen, setIsAlertsListOpen] = useState(false);
+
+    const handleOpenCreateAlert = useCallback((targetPrice?: number | null) => {
+        setAlertEditorState({
+            isOpen: true,
+            targetPrice: typeof targetPrice === "number" ? targetPrice : null,
+            editingAlert: null,
+        });
+    }, []);
+
+    const handleOpenAlertsManager = useCallback(() => {
+        setIsAlertsListOpen(true);
+    }, []);
+
+    const handleUpdateAlertPrice = useCallback(
+        (alertId: string, nextPrice: number) => {
+            updateAlertMutation.mutate({
+                alertId,
+                payload: { targetPrice: nextPrice },
+            });
+        },
+        [updateAlertMutation]
+    );
+
     const { isMaximized, isFallbackMaximized, toggleFullscreen } =
         useFullscreenMode(outerContainerRef);
 
     const {
         topbarElement,
+        widgetRoot,
         hoverBar,
         latestBar,
         activeInterval,
@@ -68,8 +112,12 @@ export const StockChart: React.FC<StockChartProps> = ({
         userId,
         isDark,
         canTrade,
+        alerts,
         onPriceTick,
         onSymbolChange,
+        onOpenCreateAlert: handleOpenCreateAlert,
+        onOpenAlertsManager: handleOpenAlertsManager,
+        onUpdateAlertPrice: handleUpdateAlertPrice,
     });
 
     const fallbackQuote = getStockMarketQuote(symbol);
@@ -184,6 +232,47 @@ export const StockChart: React.FC<StockChartProps> = ({
                 spread={spread}
                 onBuy={onBuy}
                 onSell={onSell}
+            />
+
+            <PriceAlertModal
+                isOpen={alertEditorState.isOpen}
+                onClose={() =>
+                    setAlertEditorState({
+                        isOpen: false,
+                        targetPrice: null,
+                        editingAlert: null,
+                    })
+                }
+                onReturnToAlerts={() => {
+                    setAlertEditorState({
+                        isOpen: false,
+                        targetPrice: null,
+                        editingAlert: null,
+                    });
+                    setIsAlertsListOpen(true);
+                }}
+                portalTarget={widgetRoot}
+                symbol={symbol}
+                exchange={exchange}
+                currentPrice={currentMarketPrice}
+                initialTargetPrice={alertEditorState.targetPrice}
+                editingAlert={alertEditorState.editingAlert}
+            />
+
+            <PriceAlertsModal
+                isOpen={isAlertsListOpen}
+                onClose={() => setIsAlertsListOpen(false)}
+                portalTarget={widgetRoot}
+                activeSymbol={symbol}
+                onCreateNew={() => handleOpenCreateAlert(currentMarketPrice)}
+                onEditAlert={(alert) =>
+                    setAlertEditorState({
+                        isOpen: true,
+                        targetPrice: alert.targetPrice,
+                        editingAlert: alert,
+                    })
+                }
+                onSelectSymbol={onSymbolChange}
             />
         </div>
     );

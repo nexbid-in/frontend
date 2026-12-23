@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { createWidget, type Widget } from "openalgo-charts/widget";
 import type { Bar } from "openalgo-charts";
+import { toOpenAlgoAlertsDocument, type PriceAlertDTO } from "@/features/alerts";
 import {
     NexbidOpenAlgoDataFeed,
     type TickListener,
@@ -20,8 +21,35 @@ export interface UseOpenAlgoWidgetParams {
     userId?: string;
     isDark: boolean;
     canTrade: boolean;
+    alerts?: PriceAlertDTO[];
     onPriceTick?: TickListener;
     onSymbolChange?: (symbol: string, exchange?: string) => void;
+    onOpenCreateAlert?: (targetPrice?: number | null) => void;
+    onOpenAlertsManager?: () => void;
+    onUpdateAlertPrice?: (alertId: string, nextPrice: number) => void;
+}
+
+function parseAlertPriceFromLabel(label: string): number | null {
+    const cleaned = label.replace(/,/g, "");
+    const match = cleaned.match(/-?\d+(?:\.\d+)?/);
+    if (!match) return null;
+    const value = Number(match[0]);
+    return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function syncAlertsToWidget(
+    widget: Widget | null,
+    alerts: PriceAlertDTO[],
+    symbol: string,
+    exchange: string
+): void {
+    if (!widget) return;
+    try {
+        widget.alerts.setPaused(true);
+        widget.alerts.fromJSON(toOpenAlgoAlertsDocument(alerts, symbol, exchange));
+    } catch (err) {
+        console.warn("[StockChart] Failed to sync alerts to chart:", err);
+    }
 }
 
 export function useOpenAlgoWidget({
@@ -31,8 +59,12 @@ export function useOpenAlgoWidget({
     userId,
     isDark,
     canTrade,
+    alerts = [],
     onPriceTick,
     onSymbolChange,
+    onOpenCreateAlert,
+    onOpenAlertsManager,
+    onUpdateAlertPrice,
 }: UseOpenAlgoWidgetParams) {
     const widgetRef = useRef<Widget | null>(null);
     const datafeedRef = useRef<NexbidOpenAlgoDataFeed | null>(null);
@@ -65,6 +97,7 @@ export function useOpenAlgoWidget({
     const isRetryingRef = useRef<boolean>(false);
 
     const [topbarElement, setTopbarElement] = useState<HTMLElement | null>(null);
+    const [widgetRoot, setWidgetRoot] = useState<HTMLElement | null>(null);
 
     const [prevSymbol, setPrevSymbol] = useState(symbol);
     if (prevSymbol !== symbol) {
@@ -96,6 +129,26 @@ export function useOpenAlgoWidget({
     useEffect(() => {
         onSymbolChangeRef.current = onSymbolChange;
     }, [onSymbolChange]);
+
+    const alertsRef = useRef<PriceAlertDTO[]>(alerts);
+    useEffect(() => {
+        alertsRef.current = alerts;
+    }, [alerts]);
+
+    const onOpenCreateAlertRef = useRef(onOpenCreateAlert);
+    useEffect(() => {
+        onOpenCreateAlertRef.current = onOpenCreateAlert;
+    }, [onOpenCreateAlert]);
+
+    const onOpenAlertsManagerRef = useRef(onOpenAlertsManager);
+    useEffect(() => {
+        onOpenAlertsManagerRef.current = onOpenAlertsManager;
+    }, [onOpenAlertsManager]);
+
+    const onUpdateAlertPriceRef = useRef(onUpdateAlertPrice);
+    useEffect(() => {
+        onUpdateAlertPriceRef.current = onUpdateAlertPrice;
+    }, [onUpdateAlertPrice]);
 
     useEffect(() => {
         if (!isChartLoading) return;
@@ -160,6 +213,7 @@ export function useOpenAlgoWidget({
     useEffect(() => {
         let isCancelled = false;
         let animationFrameId: number | null = null;
+        let cleanupAlertInterceptor: (() => void) | null = null;
 
         const initChart = () => {
             const container = containerRef.current;
@@ -179,6 +233,56 @@ export function useOpenAlgoWidget({
                 widgetRef.current = null;
             }
             container.replaceChildren();
+
+            const handleAlertClickIntercept = (ev: MouseEvent) => {
+                const target = ev.target as HTMLElement | null;
+                if (!target) return;
+
+                if (target.closest(".oac-topbar__alerts")) {
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                    onOpenAlertsManagerRef.current?.();
+                    return;
+                }
+
+                const menuRow = target.closest<HTMLElement>(".oac-menu__row");
+                if (!menuRow) return;
+
+                const labelText =
+                    menuRow.querySelector(".oac-menu__label")?.textContent?.trim() ??
+                    menuRow.textContent?.trim() ??
+                    "";
+
+                const dismissChartMenu = () => {
+                    window.dispatchEvent(
+                        new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+                    );
+                    document.dispatchEvent(
+                        new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+                    );
+                };
+
+                if (/^alerts(?:\.{3})?(?:\s*\(\d+\))?$/i.test(labelText)) {
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                    dismissChartMenu();
+                    onOpenAlertsManagerRef.current?.();
+                    return;
+                }
+
+                if (/^create\b.*\balert/i.test(labelText)) {
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                    dismissChartMenu();
+                    const parsedPrice = parseAlertPriceFromLabel(labelText);
+                    onOpenCreateAlertRef.current?.(parsedPrice);
+                }
+            };
+
+            container.addEventListener("click", handleAlertClickIntercept, true);
+            cleanupAlertInterceptor = () => {
+                container.removeEventListener("click", handleAlertClickIntercept, true);
+            };
 
             const feed = new NexbidOpenAlgoDataFeed(onPriceTickRef.current);
             feed.setOnBarListener((bar) => {
@@ -248,8 +352,25 @@ export function useOpenAlgoWidget({
 
                 enforceChartPriceFormatters(widget);
                 configureTradingViewLegendLayout(widget, canTradeRef.current);
+                syncAlertsToWidget(
+                    widget,
+                    alertsRef.current,
+                    activeSymbolRef.current,
+                    activeExchangeRef.current
+                );
+                void widget.ready.then(() => {
+                    if (!isCancelled) {
+                        syncAlertsToWidget(
+                            widget,
+                            alertsRef.current,
+                            activeSymbolRef.current,
+                            activeExchangeRef.current
+                        );
+                    }
+                });
 
                 widgetRef.current = widget;
+                setWidgetRoot(widget.root);
 
                 const topbar = container.querySelector<HTMLElement>(".oac-topbar");
                 if (topbar) {
@@ -294,6 +415,20 @@ export function useOpenAlgoWidget({
                     }
                 });
 
+                widget.chart.on("alerts:changed", (ev) => {
+                    if (ev?.reason === "dragged" && ev.id) {
+                        const dragged = widget.alerts.list().find((a) => a.id === ev.id);
+                        if (
+                            dragged &&
+                            dragged.source.kind === "price" &&
+                            Number.isFinite(dragged.source.price)
+                        ) {
+                            const rounded = Math.round(dragged.source.price * 100) / 100;
+                            onUpdateAlertPriceRef.current?.(ev.id, rounded);
+                        }
+                    }
+                });
+
                 widget.chart.on("crosshair:move", (ev) => {
                     if (ev && ev.bar) {
                         setHoverBar(ev.bar);
@@ -322,8 +457,10 @@ export function useOpenAlgoWidget({
             if (animationFrameId !== null) {
                 cancelAnimationFrame(animationFrameId);
             }
+            cleanupAlertInterceptor?.();
 
             setTopbarElement(null);
+            setWidgetRoot(null);
 
             if (widgetRef.current) {
                 try {
@@ -370,8 +507,25 @@ export function useOpenAlgoWidget({
         }
     }, [isDark]);
 
+    useEffect(() => {
+        syncAlertsToWidget(widgetRef.current, alerts, symbol, exchange);
+
+        if (topbarElement) {
+            const alertsBtn = topbarElement.querySelector<HTMLElement>(".oac-topbar__alerts");
+            if (alertsBtn) {
+                const activeCount = alerts.filter(
+                    (a) =>
+                        a.symbol.toUpperCase() === symbol.toUpperCase() &&
+                        a.status === "ACTIVE"
+                ).length;
+                alertsBtn.textContent = activeCount > 0 ? `Alerts (${activeCount})` : "Alerts";
+            }
+        }
+    }, [alerts, symbol, exchange, topbarElement]);
+
     return {
         topbarElement,
+        widgetRoot,
         hoverBar,
         latestBar,
         activeInterval,

@@ -124,6 +124,10 @@ export const API_ROUTES = {
         ROOT: '/watchlist',
         ITEM: (stockId: string) => `/watchlist/${stockId}`,
     },
+    ALERTS: {
+        ROOT: '/alerts',
+        BY_ID: (alertId: string) => `/alerts/${alertId}`,
+    },
     MARKET: {
         HISTORY: '/market/history',
         OVERVIEW: (symbol: string) => `/market/overview/${encodeURIComponent(symbol)}`,

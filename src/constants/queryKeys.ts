@@ -107,6 +107,13 @@ export const QUERY_KEYS = {
         all: ["watchlist"],
         user: () => ["watchlist", "user"],
     },
+    alerts: {
+        all: ["alerts"] as const,
+        list: (symbol?: string) =>
+            symbol
+                ? (["alerts", "list", symbol.toUpperCase()] as const)
+                : (["alerts", "list"] as const),
+    },
     stocks: {
         all: ["stocks"],
         search: (param?: string | { query?: string; type?: string }) => [
