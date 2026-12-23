@@ -245,24 +245,27 @@ export function useOpenAlgoWidget({
                     return;
                 }
 
-                const menuRow = target.closest<HTMLElement>(".oac-menu__row");
-                if (!menuRow) return;
+                const menuRow = target.closest<HTMLElement>(".oac-ctx__row, .oac-menu__row");
+                if (!menuRow || menuRow.getAttribute("aria-disabled") === "true") return;
 
+                const actionId = menuRow.dataset.act ?? "";
                 const labelText =
-                    menuRow.querySelector(".oac-menu__label")?.textContent?.trim() ??
+                    menuRow
+                        .querySelector(".oac-ctx__label, .oac-menu__label")
+                        ?.textContent?.trim() ??
                     menuRow.textContent?.trim() ??
                     "";
 
                 const dismissChartMenu = () => {
-                    window.dispatchEvent(
-                        new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-                    );
                     document.dispatchEvent(
                         new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
                     );
                 };
 
-                if (/^alerts(?:\.{3})?(?:\s*\(\d+\))?$/i.test(labelText)) {
+                if (
+                    actionId === "chart-alerts" ||
+                    /^alerts(?:\.{3})?(?:\s*\(\d+\))?$/i.test(labelText)
+                ) {
                     ev.preventDefault();
                     ev.stopImmediatePropagation();
                     dismissChartMenu();
@@ -270,7 +273,11 @@ export function useOpenAlgoWidget({
                     return;
                 }
 
-                if (/^create\b.*\balert/i.test(labelText)) {
+                if (
+                    actionId === "alert-create" ||
+                    actionId.includes("alert") ||
+                    /^create\b.*\balert/i.test(labelText)
+                ) {
                     ev.preventDefault();
                     ev.stopImmediatePropagation();
                     dismissChartMenu();
