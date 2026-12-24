@@ -68,6 +68,16 @@ function getNotificationIcon(item: NotificationItem): ReactNode {
                     <path d="M15.5 2A1.5 1.5 0 0014 3.5v13a1.5 1.5 0 001.5 1.5h1a1.5 1.5 0 001.5-1.5v-13A1.5 1.5 0 0016.5 2h-1zM9.5 6A1.5 1.5 0 008 7.5v9A1.5 1.5 0 009.5 18h1a1.5 1.5 0 001.5-1.5v-9A1.5 1.5 0 0010.5 6h-1zM3.5 10A1.5 1.5 0 002 11.5v5A1.5 1.5 0 003.5 18h1A1.5 1.5 0 006 16.5v-5A1.5 1.5 0 004.5 10h-1z" />
                 </svg>
             );
+        case "PRICE_ALERT_TRIGGERED":
+            return (
+                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                        fillRule="evenodd"
+                        d="M10 2a6 6 0 00-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 00.515 1.076 32.91 32.91 0 003.256.508 3.5 3.5 0 006.972 0 32.903 32.903 0 003.256-.508.75.75 0 00.515-1.076A11.448 11.448 0 0116 8a6 6 0 00-6-6zM8.05 14.943a33.54 33.54 0 003.9 0 2 2 0 01-3.9 0z"
+                        clipRule="evenodd"
+                    />
+                </svg>
+            );
         case "ACCOUNT_STATUS_CHANGED":
             return (
                 <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">

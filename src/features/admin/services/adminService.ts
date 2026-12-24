@@ -15,6 +15,9 @@ import type {
     PaginatedAdminOrdersResponseDTO,
     PaginatedAdminPaymentsResponseDTO,
     PaginatedAdminWalletsResponseDTO,
+    AdminCurrencyRateResponseDTO,
+    UpdateCurrencyRateInputDTO,
+    UpdateCurrencyRateResponseDTO,
 } from "../types";
 
 export type AdminUserListItemDTO = {
@@ -26,6 +29,18 @@ export type AdminUserListItemDTO = {
     isBlocked: boolean;
     createdAt: string | Date;
     lastActiveAt: string | Date | null;
+    communityModeration?: {
+        isBanned: boolean;
+        isMuted: boolean;
+        mutedUntil?: string | null;
+        bannedAt?: string | null;
+        reason?: string | null;
+    } | null;
+    isCommunityBanned?: boolean;
+    isCommunityMuted?: boolean;
+    communityMutedUntil?: string | null;
+    communityBannedAt?: string | null;
+    communityModerationReason?: string | null;
 };
 
 export interface PaginatedUsersResponseDTO {
@@ -174,5 +189,26 @@ export const adminService = {
         status: "ACTIVE" | "FROZEN"
     ): Promise<void> => {
         await apiClient.patch(API_ROUTES.ADMIN.FUNDS_WALLET_STATUS(userId), { status });
+    },
+
+    getFundsCurrencyRate: async (
+        page: number = 1,
+        limit: number = 20
+    ): Promise<AdminCurrencyRateResponseDTO> => {
+        const response = await apiClient.get<{ data: AdminCurrencyRateResponseDTO }>(
+            API_ROUTES.ADMIN.FUNDS_CURRENCY_RATE,
+            { params: { page, limit } }
+        );
+        return response.data.data;
+    },
+
+    updateFundsCurrencyRate: async (
+        payload: UpdateCurrencyRateInputDTO
+    ): Promise<UpdateCurrencyRateResponseDTO> => {
+        const response = await apiClient.patch<{ data: UpdateCurrencyRateResponseDTO }>(
+            API_ROUTES.ADMIN.FUNDS_CURRENCY_RATE,
+            payload
+        );
+        return response.data.data;
     },
 };

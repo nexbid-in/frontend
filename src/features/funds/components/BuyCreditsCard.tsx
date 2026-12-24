@@ -1,12 +1,13 @@
 import React from "react";
-import { formatCurrencyINR } from "@/utils";
+import { formatCurrencyINR, formatINR } from "@/utils";
 
 interface BuyCreditsCardProps {
     presetAmounts: readonly number[];
     depositAmount: string;
     activePreset: number | null;
     realExchangeUnit: number;
-    conversionRate: number;
+    conversionRate: number | null;
+    virtualExchangeAmount?: number | null;
     numericReal: number;
     virtualReceived: number;
     projectedMargin: number;
@@ -22,6 +23,7 @@ export const BuyCreditsCard: React.FC<BuyCreditsCardProps> = ({
     activePreset,
     realExchangeUnit,
     conversionRate,
+    virtualExchangeAmount,
     numericReal,
     virtualReceived,
     projectedMargin,
@@ -32,13 +34,26 @@ export const BuyCreditsCard: React.FC<BuyCreditsCardProps> = ({
 }) => {
     const isWalletRestricted = walletStatus === "FROZEN" || walletStatus === "SUSPENDED";
     const walletStatusLabel = walletStatus === "SUSPENDED" ? "suspended" : "frozen";
+    const hasRate = conversionRate !== null && conversionRate > 0;
+    const rateLabel = hasRate
+        ? Number.isInteger(conversionRate)
+            ? conversionRate.toString()
+            : conversionRate.toFixed(2)
+        : "—";
+    const virtualUnitAmount =
+        typeof virtualExchangeAmount === "number" && virtualExchangeAmount > 0
+            ? virtualExchangeAmount
+            : hasRate
+            ? conversionRate * realExchangeUnit
+            : null;
     return (
         <div className="rounded-lg border border-dash-border bg-dash-panel-2 p-5 h-full flex flex-col justify-between overflow-hidden">
             <div className="space-y-4">
                 <div className="border-b border-dash-border pb-3">
                     <h2 className="text-sm font-semibold text-dash-text">Buy Virtual Money</h2>
                     <p className="text-xs text-dash-text-muted mt-0.5">
-                        Enter the real amount in INR. Virtual credits will be added to your available margin automatically at a 1:{conversionRate} ratio.
+                        Enter the real amount in INR. Virtual credits will be added to your available margin automatically at a{" "}
+                        {hasRate ? `1:${rateLabel}` : "live"} ratio.
                     </p>
                 </div>
 
@@ -94,7 +109,9 @@ export const BuyCreditsCard: React.FC<BuyCreditsCardProps> = ({
                     <div className="flex justify-between items-center text-xs text-dash-text-muted">
                         <span>Exchange Rate:</span>
                         <span className="font-mono text-dash-text">
-                            ₹{realExchangeUnit}.00 Real = ₹{conversionRate}.00 Virtual
+                            {virtualUnitAmount !== null
+                                ? `₹${formatINR(realExchangeUnit)} Real = ₹${formatINR(virtualUnitAmount)} Virtual`
+                                : "Loading rate..."}
                         </span>
                     </div>
                     <div className="flex justify-between items-center text-xs text-dash-text-muted">
@@ -132,7 +149,7 @@ export const BuyCreditsCard: React.FC<BuyCreditsCardProps> = ({
                 <button
                     type="button"
                     id="proceedPaymentBtn"
-                    disabled={isWalletRestricted}
+                    disabled={isWalletRestricted || !hasRate}
                     onClick={onProceedToPayment}
                     className="w-full py-2.5 bg-primary-green text-white text-xs font-semibold rounded hover:bg-primary-green-hover transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow"
                 >

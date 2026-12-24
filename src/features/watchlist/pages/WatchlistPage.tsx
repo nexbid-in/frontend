@@ -1,16 +1,19 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
     useWatchlistQuery,
     useAddToWatchlistMutation,
     useRemoveFromWatchlistMutation,
 } from "../hooks/useWatchlist";
+import { stockService } from "../services/stockService";
 import { WatchlistSidebar } from "../components/WatchlistSidebar";
 import { StockChart } from "../components/StockChart";
 import { StockOverviewPanel } from "../components/StockOverviewPanel";
 import type { WatchlistItemDTO } from "../types";
 import { useAppSelector } from "@/store/hooks";
 import { OrderPlacementModal } from "@/features/trading";
+import { QUERY_KEYS } from "@/constants/queryKeys";
 
 export function WatchlistPage() {
     const { data: watchlistItems = [], isLoading } = useWatchlistQuery();
@@ -19,11 +22,15 @@ export function WatchlistPage() {
 
     const userId = useAppSelector((state) => state.auth.user?.id);
     const location = useLocation();
-    const stateSymbol = (location.state as { symbol?: string } | null)?.symbol;
+    const [searchParams] = useSearchParams();
+    const querySymbol = searchParams.get("symbol")?.trim().toUpperCase() || undefined;
+    const stateSymbol = (location.state as { symbol?: string } | null)?.symbol?.trim().toUpperCase();
+    const deepLinkSymbol = querySymbol || stateSymbol;
     const lastStockStorageKey = userId ? `nexbid_last_stock_${userId}` : "nexbid_last_stock_guest";
 
     const [prevUserId, setPrevUserId] = useState(userId);
     const [selectedStockId, setSelectedStockId] = useState<string | null>(() => {
+        if (deepLinkSymbol) return deepLinkSymbol;
         if (typeof window === "undefined") return null;
         try {
             return localStorage.getItem(lastStockStorageKey);
@@ -35,14 +42,14 @@ export function WatchlistPage() {
     if (prevUserId !== userId) {
         setPrevUserId(userId);
         const savedStock = typeof window !== "undefined" ? localStorage.getItem(lastStockStorageKey) : null;
-        setSelectedStockId(savedStock);
+        setSelectedStockId(deepLinkSymbol || savedStock);
     }
 
-    const [prevStateSymbol, setPrevStateSymbol] = useState(stateSymbol);
-    if (prevStateSymbol !== stateSymbol) {
-        setPrevStateSymbol(stateSymbol);
-        if (stateSymbol) {
-            setSelectedStockId(stateSymbol);
+    const [prevDeepLinkSymbol, setPrevDeepLinkSymbol] = useState(deepLinkSymbol);
+    if (prevDeepLinkSymbol !== deepLinkSymbol) {
+        setPrevDeepLinkSymbol(deepLinkSymbol);
+        if (deepLinkSymbol) {
+            setSelectedStockId(deepLinkSymbol);
         }
     }
 
@@ -58,13 +65,63 @@ export function WatchlistPage() {
         item: null,
     });
 
+    const isDeepLinkInWatchlist = useMemo(() => {
+        if (!deepLinkSymbol) return true;
+        return watchlistItems.some(
+            (item) =>
+                item.stock.symbol.toUpperCase() === deepLinkSymbol ||
+                item.stock.id === deepLinkSymbol
+        );
+    }, [watchlistItems, deepLinkSymbol]);
+
+    const { data: previewSearchData } = useQuery({
+        queryKey: QUERY_KEYS.stocks.search(deepLinkSymbol ?? ""),
+        queryFn: () =>
+            stockService.searchInstruments({ query: deepLinkSymbol, limit: 10 }),
+        enabled: Boolean(deepLinkSymbol) && !isLoading && !isDeepLinkInWatchlist,
+        staleTime: 1000 * 60 * 5,
+    });
+
+    const previewStockItem = useMemo<WatchlistItemDTO | null>(() => {
+        if (!deepLinkSymbol || isDeepLinkInWatchlist || !previewSearchData?.stocks) {
+            return null;
+        }
+        const exact =
+            previewSearchData.stocks.find(
+                (s) => s.symbol.toUpperCase() === deepLinkSymbol
+            ) ?? previewSearchData.stocks[0];
+        if (!exact) return null;
+        return {
+            id: `preview-${exact.id}`,
+            stock: exact,
+        };
+    }, [deepLinkSymbol, isDeepLinkInWatchlist, previewSearchData]);
+
     const activeItem = useMemo(() => {
-        if (watchlistItems.length === 0) return null;
-        const targetId = selectedStockId || (typeof window !== "undefined" ? localStorage.getItem(lastStockStorageKey) : null);
-        if (!targetId) return watchlistItems[0];
-        const found = watchlistItems.find((item) => item.stock.id === targetId || item.stock.symbol === targetId);
-        return found ?? watchlistItems[0];
-    }, [watchlistItems, selectedStockId, lastStockStorageKey]);
+        const targetId =
+            selectedStockId ||
+            (typeof window !== "undefined" ? localStorage.getItem(lastStockStorageKey) : null);
+
+        if (targetId) {
+            const upperTarget = targetId.toUpperCase();
+            const found = watchlistItems.find(
+                (item) =>
+                    item.stock.id === targetId ||
+                    item.stock.symbol.toUpperCase() === upperTarget
+            );
+            if (found) return found;
+            if (
+                previewStockItem &&
+                (previewStockItem.stock.symbol.toUpperCase() === upperTarget ||
+                    previewStockItem.stock.id === targetId)
+            ) {
+                return previewStockItem;
+            }
+        }
+
+        if (previewStockItem) return previewStockItem;
+        return watchlistItems[0] ?? null;
+    }, [watchlistItems, previewStockItem, selectedStockId, lastStockStorageKey]);
 
     useEffect(() => {
         if (activeItem && typeof window !== "undefined") {

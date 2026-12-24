@@ -5,6 +5,7 @@ import { queryClient } from "@/config/queryClient";
 import { useAppDispatch } from "@/store/hooks";
 import { store } from "@/store/store";
 import { setCredentials } from "../store/authSlice";
+import { broadcastAuthEvent } from "@/utils";
 
 type AuthenticatedUser = Parameters<typeof setCredentials>[0]["user"];
 
@@ -20,6 +21,7 @@ export function useAuthSession() {
             // Clear any cached queries from a prior session before storing new credentials
             queryClient.clear();
             dispatch(setCredentials({ user }));
+            broadcastAuthEvent("LOGIN");
             navigate(redirectTo);
         },
         [dispatch, navigate]

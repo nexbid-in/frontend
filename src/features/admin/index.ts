@@ -26,5 +26,8 @@ export const AdminBroadcastsPage = lazy(() =>
 export const AdminSupportPage = lazy(() =>
     import("./pages/AdminSupportPage").then((m) => ({ default: m.AdminSupportPage }))
 );
+export const AdminCommunityPage = lazy(() =>
+    import("./pages/AdminCommunityPage").then((m) => ({ default: m.AdminCommunityPage }))
+);
 
 export type * from "./types";

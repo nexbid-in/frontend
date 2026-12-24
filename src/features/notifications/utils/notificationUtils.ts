@@ -60,6 +60,8 @@ export function getNotificationCategoryLabel(notification: NotificationItem): st
         case "INSTRUMENT_LISTED":
         case "INSTRUMENT_STATUS_CHANGED":
             return "Market";
+        case "PRICE_ALERT_TRIGGERED":
+            return "Price Alert";
         case "ORDER_EXECUTED":
         case "ORDER_REJECTED":
         case "ORDER_CANCELLED":
@@ -100,6 +102,7 @@ export function resolveNotificationTarget(
     switch (notification.type) {
         case "INSTRUMENT_LISTED":
         case "INSTRUMENT_STATUS_CHANGED":
+        case "PRICE_ALERT_TRIGGERED":
             return { path: APP_ROUTES.USER.WATCHLIST, symbol };
         case "AUTO_SQUARE_OFF":
             return { path: APP_ROUTES.USER.PORTFOLIO };

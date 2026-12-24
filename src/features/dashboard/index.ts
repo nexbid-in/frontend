@@ -6,5 +6,6 @@ export const AppLayout = lazy(() =>
 export const DashboardPage = lazy(() =>
     import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
 );
+export { UserMenuDropdown } from "./components/UserMenuDropdown";
 
 export type * from "./types";

@@ -24,9 +24,11 @@ import { AppLayout, DashboardPage } from "@/features/dashboard";
 import { WatchlistPage } from "@/features/watchlist";
 import { OrdersPage, PnLStatementPage, PortfolioPage, TradeBookPage } from "@/features/trading";
 import { FundsPage } from "@/features/funds";
+import { CommunityPage } from "@/features/community";
 import { JournalPage, MyTicketsPage, PersonalDetailsPage, ProfileLayout } from "@/features/profile";
 import {
     AdminBroadcastsPage,
+    AdminCommunityPage,
     AdminDashboardPage,
     AdminFundsPage,
     AdminLayout,
@@ -113,6 +115,16 @@ const router = createBrowserRouter([
         ],
     },
     {
+        path: APP_ROUTES.USER.COMMUNITY,
+        element: <PrivateRoute allowAdmin />,
+        children: [
+            {
+                index: true,
+                element: withSuspense(<CommunityPage />),
+            },
+        ],
+    },
+    {
         element: <AdminRoute />,
         children: [
             {
@@ -145,6 +157,10 @@ const router = createBrowserRouter([
                     {
                         path: APP_ROUTES.ADMIN.SUPPORT,
                         element: withSuspense(<AdminSupportPage />),
+                    },
+                    {
+                        path: APP_ROUTES.ADMIN.COMMUNITY,
+                        element: withSuspense(<AdminCommunityPage />),
                     },
                 ],
             },
