@@ -240,28 +240,6 @@ export function CommunityPage() {
                                             </p>
                                         </div>
 
-                                        {channels.length > 0 && (
-                                            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                                                {channels.slice(0, 4).map((ch) => (
-                                                    <button
-                                                        key={ch.id}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            handleSelectChannel(ch.id)
-                                                        }
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dash-panel-2 hover:bg-dash-panel-3 border border-dash-border hover:border-primary-green/45 text-xs font-medium text-dash-text transition-colors cursor-pointer"
-                                                    >
-                                                        <span className="text-primary-green font-semibold">
-                                                            {ch.type === "ANNOUNCEMENT"
-                                                                ? "📢"
-                                                                : "#"}
-                                                        </span>
-                                                        <span>{ch.name}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-
                                         <div className="md:hidden pt-1">
                                             <button
                                                 type="button"

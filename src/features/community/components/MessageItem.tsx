@@ -57,6 +57,7 @@ export const MessageItem: FC<MessageItemProps> = ({
     const [editBody, setEditBody] = useState(message.body);
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [openMenuUpward, setOpenMenuUpward] = useState(false);
     const [isReactionPickerOpen, setIsReactionPickerOpen] = useState(false);
     const [isEditEmojiPickerOpen, setIsEditEmojiPickerOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -65,8 +66,33 @@ export const MessageItem: FC<MessageItemProps> = ({
 
     const closeMenu = useCallback(() => {
         setIsMenuOpen(false);
+        setOpenMenuUpward(false);
         setIsReactionPickerOpen(false);
     }, []);
+    const computeShouldOpenUpward = useCallback((neededHeight: number): boolean => {
+        const anchor = menuRef.current;
+        if (!anchor) return false;
+        const anchorRect = anchor.getBoundingClientRect();
+        const scrollParent = anchor.closest(".overflow-y-auto");
+        const boundsRect = scrollParent?.getBoundingClientRect();
+        const containerTop = Math.max(0, boundsRect?.top ?? 0);
+        const containerBottom = Math.min(
+            window.innerHeight,
+            boundsRect?.bottom ?? window.innerHeight
+        );
+        const spaceBelow = containerBottom - (anchorRect.top + 32);
+        const spaceAbove = anchorRect.top - containerTop;
+        return spaceBelow < neededHeight && spaceAbove > spaceBelow;
+    }, []);
+    const handleToggleMenu = () => {
+        if (isMenuOpen) {
+            closeMenu();
+            return;
+        }
+        setIsReactionPickerOpen(false);
+        setOpenMenuUpward(computeShouldOpenUpward(240));
+        setIsMenuOpen(true);
+    };
     const closeEditEmojiPicker = useCallback(() => {
         setIsEditEmojiPickerOpen(false);
     }, []);
@@ -381,7 +407,9 @@ export const MessageItem: FC<MessageItemProps> = ({
     const menuPopoverNode = isMenuOpen && !message.isDeleted && !isEditing && (
         <div
             role="menu"
-            className={`absolute top-8 z-30 rounded-2xl bg-dash-panel border border-dash-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100 ${
+            className={`absolute z-30 rounded-2xl bg-dash-panel border border-dash-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100 ${
+                openMenuUpward ? "bottom-full mb-1.5" : "top-8"
+            } ${
                 isReactionPickerOpen ? "w-[300px]" : "w-64"
             } ${isAnnouncement || isOwnMessage ? "right-0" : "left-0"}`}
         >
@@ -393,7 +421,10 @@ export const MessageItem: FC<MessageItemProps> = ({
                         </span>
                         <button
                             type="button"
-                            onClick={() => setIsReactionPickerOpen(false)}
+                            onClick={() => {
+                                setOpenMenuUpward(computeShouldOpenUpward(240));
+                                setIsReactionPickerOpen(false);
+                            }}
                             aria-label="Back to message options"
                             className="p-1 rounded-lg text-dash-text-muted hover:text-dash-text hover:bg-dash-panel-2 transition-colors cursor-pointer"
                         >
@@ -441,7 +472,10 @@ export const MessageItem: FC<MessageItemProps> = ({
                             ))}
                             <button
                                 type="button"
-                                onClick={() => setIsReactionPickerOpen(true)}
+                                onClick={() => {
+                                    setOpenMenuUpward(computeShouldOpenUpward(395));
+                                    setIsReactionPickerOpen(true);
+                                }}
                                 title="More reactions"
                                 aria-label="More emoji reactions"
                                 className="w-7 h-7 rounded-lg bg-dash-panel-2/80 hover:bg-dash-panel-3 border border-dash-border/70 flex items-center justify-center text-dash-text-muted hover:text-dash-text transition-colors cursor-pointer shrink-0"
@@ -692,9 +726,7 @@ export const MessageItem: FC<MessageItemProps> = ({
                                 <div className="relative" ref={menuRef}>
                                     <button
                                         type="button"
-                                        onClick={() =>
-                                            setIsMenuOpen((prev) => !prev)
-                                        }
+                                        onClick={handleToggleMenu}
                                         aria-label="Message options"
                                         aria-expanded={isMenuOpen}
                                         aria-haspopup="menu"
@@ -813,7 +845,7 @@ export const MessageItem: FC<MessageItemProps> = ({
                             {!message.isDeleted && !isEditing && (
                                 <button
                                     type="button"
-                                    onClick={() => setIsMenuOpen((prev) => !prev)}
+                                    onClick={handleToggleMenu}
                                     aria-label="Message options"
                                     aria-expanded={isMenuOpen}
                                     aria-haspopup="menu"
