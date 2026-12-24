@@ -1,0 +1,256 @@
+import type {
+    ApiSuccessResponse,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PaginationMeta,
+    PositionSide,
+    ProductType,
+} from "@/types";
+
+export type {
+    ApiSuccessResponse,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PositionSide,
+    ProductType,
+};
+
+export type MarketSession = 'REGULAR' | 'PRE_MARKET' | 'POST_MARKET' | 'CLOSED';
+
+export interface MarketStatusInfo {
+    isOpen: boolean;
+    isMisAllowed: boolean;
+    isAmoAllowed: boolean;
+    session: MarketSession;
+    currentIstTime: string;
+    enforceMarketHours: boolean;
+}
+
+export interface PlaceOrderRequestDTO {
+    symbol: string;
+    side: OrderSide;
+    orderType: OrderType;
+    productType: ProductType;
+    quantity: number;
+    price?: number | null;
+    triggerPrice?: number | null;
+    isAmo?: boolean;
+}
+
+export interface OrderResponseDTO {
+    id: string;
+    symbol: string;
+    side: OrderSide;
+    orderType: OrderType;
+    productType: ProductType;
+    status: OrderStatus;
+    quantity: number;
+    filledQuantity: number;
+    price: number | null;
+    triggerPrice?: number | null;
+    averagePrice: number | null;
+    rejectionReason: string | null;
+    blockedMargin: number;
+    isAmo: boolean;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface PositionResponseDTO {
+    id: string;
+    symbol: string;
+    productType: ProductType;
+    side: PositionSide;
+    quantity: number;
+    averagePrice: number;
+    currentLtp: number;
+    unrealizedPnL: number;
+    realizedPnL: number;
+    totalPnL: number;
+    pnlPercentage: number;
+    updatedAt: string;
+}
+
+export interface PortfolioSummaryDTO {
+    totalRealizedPnL: number;
+    totalUnrealizedPnL: number;
+    netPnL: number;
+    positionsCount: {
+        total: number;
+        open: number;
+        closed: number;
+    };
+}
+
+export interface GetPositionsResponseDTO {
+    positions: PositionResponseDTO[];
+    summary: PortfolioSummaryDTO;
+}
+
+export interface HoldingItem {
+    id: string;
+    symbol: string;
+    quantity: number;
+    buyAvgPrice: number;
+    currentLtp: number;
+    investedAmount: number;
+    currentValue: number;
+    totalPnL: number;
+    totalPnLPercentage: number;
+    dayChange: number;
+    dayChangePercentage: number;
+    dayPnL: number;
+    isBoughtToday?: boolean;
+    isExited?: boolean;
+    isActive?: boolean;
+    isTradable?: boolean;
+}
+
+export interface HoldingsSummary {
+    totalInvested: number;
+    currentValue: number;
+    totalPnL: number;
+    totalPnLPercentage: number;
+    todayPnL: number;
+    todayPnLPercentage: number;
+    holdingsCount: number;
+    exitedCount?: number;
+}
+
+export interface GetHoldingsResponse {
+    holdings: HoldingItem[];
+    exitedHoldings?: HoldingItem[];
+    summary: HoldingsSummary;
+}
+
+export type PortfolioMainTab = 'POSITIONS' | 'HOLDINGS';
+export type HoldingsFilter = 'ALL' | 'GAINERS' | 'LOSERS' | 'EXITED';
+
+export type OrdersTabFilter = 'ALL' | 'PENDING' | 'EXECUTED' | 'CANCELLED';
+export type PositionsFilter = 'OPEN' | 'ALL' | 'CLOSED';
+
+export type PnlViewType = "COMBINED" | "REALIZED" | "UNREALIZED";
+export type PnlSegment = "ALL" | "CNC" | "MIS" | "COMBINED" | "DELIVERY" | "INTRADAY";
+
+export interface PnlChargesBreakdown {
+  brokerage: number;
+  stt: number;
+  exchangeTurnoverCharges: number;
+  sebiCharges: number;
+  stampDuty: number;
+  gst: number;
+  totalCharges: number;
+}
+
+export interface PnlHeatmapDay {
+  date: string;
+  grossPnL: number;
+  netPnL: number;
+  tradesCount: number;
+}
+
+export interface PnlHeatmapSummary {
+  greenDays: number;
+  redDays: number;
+  days: PnlHeatmapDay[];
+}
+
+export interface PnlSummary {
+  realizedPnL: number;
+  charges: number;
+  netRealizedPnL: number;
+  unrealizedPnL: number;
+  chargesBreakdown: PnlChargesBreakdown;
+}
+
+export interface PnlSymbolSummary {
+  symbol: string;
+  exchange: string;
+  quantity: number;
+  buyAvg: number;
+  buyValue: number;
+  sellAvg: number;
+  sellValue: number;
+  netRealizedPnL: number;
+  unrealizedPnL: number;
+  openQuantity: number;
+}
+
+export interface PnlStatementData {
+  summary: PnlSummary;
+  heatmap: PnlHeatmapSummary;
+  symbols: PnlSymbolSummary[];
+  fromDate?: string;
+  toDate?: string;
+  segment: PnlSegment;
+}
+
+export type PnlStatementResponse = ApiSuccessResponse<PnlStatementData>;
+
+export interface PnlStatementQueryParams {
+  from?: string;
+  to?: string;
+  symbol?: string;
+  pnlType?: PnlViewType;
+  segment?: PnlSegment;
+}
+
+export type TradebookSegment = "ALL" | "CNC" | "MIS" | "COMBINED" | "DELIVERY" | "INTRADAY";
+export type TradebookSide = "ALL" | "BUY" | "SELL";
+
+export interface TradeChargesItem {
+  brokerage: number;
+  stt: number;
+  exchangeTurnoverCharges: number;
+  sebiCharges: number;
+  stampDuty: number;
+  gst: number;
+  total: number;
+}
+
+export interface TradebookItem {
+  id: string;
+  orderId: string;
+  symbol: string;
+  exchange: string;
+  productType: ProductType;
+  side: OrderSide;
+  quantity: number;
+  price: number;
+  tradeValue: number;
+  charges: TradeChargesItem;
+  executedAt: string;
+}
+
+export interface TradebookSummary {
+  totalTrades: number;
+  totalBuyTurnover: number;
+  totalSellTurnover: number;
+  totalCharges: number;
+  chargesBreakdown?: PnlChargesBreakdown;
+}
+
+export interface TradebookPagination extends PaginationMeta {
+  totalCount: number;
+}
+
+export interface TradebookQueryParams {
+  from?: string;
+  to?: string;
+  symbol?: string;
+  segment?: TradebookSegment;
+  side?: TradebookSide;
+  page?: number;
+  limit?: number;
+}
+
+export interface GetTradebookResponse {
+  trades: TradebookItem[];
+  summary: TradebookSummary;
+  pagination: TradebookPagination;
+}
+
+export type TradebookApiResponse = ApiSuccessResponse<GetTradebookResponse>;
+

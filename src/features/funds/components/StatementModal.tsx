@@ -1,0 +1,388 @@
+import React, { useState } from "react";
+import {
+    ModalCloseButton,
+    ModalShell,
+    SummaryStatCard,
+} from "@/components/ui";
+import { useQuery } from "@tanstack/react-query";
+import { fundsService } from "../services/fundsService";
+import { QUERY_KEYS } from "@/constants/queryKeys";
+import { formatCurrencyINR, formatDateTimeINR } from "@/utils";
+import type {
+    WalletOverviewDTO,
+    WalletTransactionType,
+} from "../types";
+
+import { FundsHistoryShell } from "./FundsHistoryShell";
+import { TopupHistoryView } from "./TopupHistoryView";
+
+export type StatementModalTab = "statement" | "topup_history";
+
+interface StatementModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    overview?: WalletOverviewDTO | null;
+    initialTab?: StatementModalTab;
+}
+
+const FILTER_TYPES: { label: string; value: WalletTransactionType | "ALL" }[] = [
+    { label: "All", value: "ALL" },
+    { label: "Deposits", value: "TOPUP" },
+    { label: "Buy Orders", value: "BUY" },
+    { label: "Sell Orders", value: "SELL" },
+    { label: "Bonus", value: "BONUS" },
+];
+
+export const StatementModal: React.FC<StatementModalProps> = ({
+    isOpen,
+    onClose,
+    overview,
+    initialTab = "statement",
+}) => {
+    const [activeTab, setActiveTab] = useState<StatementModalTab>(initialTab);
+    const [prevInitialTab, setPrevInitialTab] = useState<StatementModalTab>(initialTab);
+    const [prevIsOpen, setPrevIsOpen] = useState<boolean>(isOpen);
+
+    if (isOpen && !prevIsOpen) {
+        setPrevIsOpen(true);
+        setActiveTab(initialTab);
+    } else if (!isOpen && prevIsOpen) {
+        setPrevIsOpen(false);
+    }
+
+    if (initialTab !== prevInitialTab) {
+        setPrevInitialTab(initialTab);
+        setActiveTab(initialTab);
+    }
+
+    const [selectedType, setSelectedType] = useState<WalletTransactionType | "ALL">("ALL");
+    const [searchInput, setSearchInput] = useState<string>("");
+    const [activeSearch, setActiveSearch] = useState<string>("");
+    const [currentPage, setCurrentPage] = useState<number>(1);
+
+    const {
+        data: statementData,
+        isLoading,
+        error: queryError,
+        refetch,
+    } = useQuery({
+        queryKey: QUERY_KEYS.wallet.statement({
+            page: currentPage,
+            limit: 10,
+            type: selectedType,
+            search: activeSearch,
+        }),
+        queryFn: () =>
+            fundsService.getStatement({
+                page: currentPage,
+                limit: 10,
+                type: selectedType,
+                search: activeSearch.trim() || undefined,
+            }),
+        enabled: isOpen && activeTab === "statement",
+    });
+
+    const transactions = statementData?.transactions ?? [];
+    const pagination = statementData?.pagination ?? {
+        page: 1,
+        limit: 10,
+        totalTransactions: 0,
+        totalPages: 1,
+    };
+    const error = queryError instanceof Error ? queryError.message : null;
+
+    const handleTypeChange = (type: WalletTransactionType | "ALL") => {
+        setSelectedType(type);
+        setCurrentPage(1);
+    };
+
+    const handleSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        setActiveSearch(searchInput);
+        setCurrentPage(1);
+    };
+
+    const handleClearSearch = () => {
+        setSearchInput("");
+        setActiveSearch("");
+        setCurrentPage(1);
+    };
+
+    const handleRefresh = () => {
+        refetch();
+    };
+
+    const renderTypeBadge = (type: WalletTransactionType) => {
+        switch (type) {
+            case "TOPUP":
+                return (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary-green bg-primary-green/10 px-2 py-0.5 rounded border border-primary-green/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary-green"></span>
+                        Deposit
+                    </span>
+                );
+            case "BUY":
+                return (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                        Buy Order
+                    </span>
+                );
+            case "SELL":
+                return (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                        Sell Order
+                    </span>
+                );
+            case "BONUS":
+                return (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        Bonus
+                    </span>
+                );
+            default:
+                return (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-dash-text-muted bg-dash-card px-2 py-0.5 rounded border border-dash-border">
+                        {type}
+                    </span>
+                );
+        }
+    };
+
+    const getTransactionImpact = (tx: { amount: number; type: WalletTransactionType }): "CREDIT" | "DEBIT" | "ZERO" => {
+        if (tx.amount < 0 || (tx.type === "BUY" && tx.amount > 0)) {
+            return "DEBIT";
+        }
+        if (tx.amount > 0) {
+            return "CREDIT";
+        }
+        return "ZERO";
+    };
+
+    const startRecord = pagination.totalTransactions === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
+    const endRecord = Math.min(pagination.page * pagination.limit, pagination.totalTransactions);
+
+    return (
+        <ModalShell
+            isOpen={isOpen}
+            onClose={onClose}
+            ariaLabelledBy="statement-title"
+            backdropClassName="bg-black/60 backdrop-blur-sm"
+            panelClassName="max-w-6xl max-h-[90vh] bg-dash-panel border border-dash-border rounded-xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-b border-dash-border shrink-0 bg-dash-panel-2/50 gap-3">
+                    <div className="min-w-0 pr-4 min-h-[46px] flex flex-col justify-center">
+                        <div className="flex items-center gap-2">
+                            <svg
+                                className="w-4 h-4 text-primary-green"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                {activeTab === "statement" ? (
+                                    <>
+                                        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                                        <path d="M14 8H8" />
+                                        <path d="M16 12H8" />
+                                        <path d="M13 16H8" />
+                                    </>
+                                ) : (
+                                    <>
+                                        <rect width="20" height="14" x="2" y="5" rx="2" />
+                                        <line x1="2" x2="22" y1="10" />
+                                    </>
+                                )}
+                            </svg>
+                            <h2 id="statement-title" className="text-base font-semibold text-dash-text tracking-tight truncate">
+                                {activeTab === "statement" ? "Funds Statement & Ledger" : "Top-up Orders & History"}
+                            </h2>
+                        </div>
+                        <p className="text-xs text-dash-text-muted mt-0.5 truncate">
+                            {activeTab === "statement"
+                                ? "Real-time transaction statement with running margin balance audit trail"
+                                : "Audit log of all top-up attempts, Razorpay order IDs, and payment verification statuses"}
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="flex items-center bg-dash-card p-0.5 rounded-lg border border-dash-border">
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab("statement")}
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-150 cursor-pointer flex items-center gap-1.5 outline-none focus:outline-none select-none ${
+                                    activeTab === "statement"
+                                        ? "bg-dash-panel text-primary-green shadow-xs border border-dash-border"
+                                        : "text-dash-text-muted hover:text-dash-text border border-transparent hover:bg-dash-panel/50"
+                                }`}
+                            >
+                                <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                                    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1Z" />
+                                    <path d="M14 8H8" />
+                                    <path d="M16 12H8" />
+                                </svg>
+                                <span>Statement</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab("topup_history")}
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-150 cursor-pointer flex items-center gap-1.5 outline-none focus:outline-none select-none ${
+                                    activeTab === "topup_history"
+                                        ? "bg-dash-panel text-primary-green shadow-xs border border-dash-border"
+                                        : "text-dash-text-muted hover:text-dash-text border border-transparent hover:bg-dash-panel/50"
+                                }`}
+                            >
+                                <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                                    <rect width="20" height="14" x="2" y="5" rx="2" />
+                                    <line x1="2" x2="22" y1="10" />
+                                </svg>
+                                <span>Top-up Orders</span>
+                            </button>
+                        </div>
+
+                        <ModalCloseButton
+                            onClick={onClose}
+                            className="text-dash-text-muted hover:text-dash-text p-1.5 rounded-md hover:bg-dash-panel-2 transition-colors cursor-pointer outline-none focus:outline-none"
+                        />
+                    </div>
+                </div>
+
+                {overview && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 px-6 py-3 bg-dash-panel-2/30 border-b border-dash-border shrink-0">
+                        {[
+                            { label: "Total Real Deposited:", value: formatCurrencyINR(overview.totalRealMoneyUsed) },
+                            { label: "Total Virtual Bought:", value: formatCurrencyINR(overview.totalVirtualMoneyBought), suffix: " V-INR" },
+                            { label: "Ledger Balance:", value: formatCurrencyINR(overview.balance), suffix: " V-INR" },
+                            {
+                                label: "Available Margin:",
+                                value: formatCurrencyINR(overview.availableMargin ?? overview.balance),
+                                suffix: " V-INR",
+                                valueClassName: "text-primary-green",
+                            },
+                        ].map((item) => (
+                            <SummaryStatCard key={item.label} variant="dash-compact" {...item} />
+                        ))}
+                    </div>
+                )}
+
+                {/* Keep mounted with CSS hidden to preserve tab filter state; query is gated via enabled */}
+                <div className={`flex flex-col flex-1 overflow-hidden ${activeTab === "topup_history" ? "flex" : "hidden"}`}>
+                    <TopupHistoryView
+                        onClose={onClose}
+                        enabled={isOpen && activeTab === "topup_history"}
+                    />
+                </div>
+
+                <FundsHistoryShell
+                    className={`flex flex-col flex-1 overflow-hidden ${activeTab === "statement" ? "flex" : "hidden"}`}
+                    filters={FILTER_TYPES}
+                    selectedFilter={selectedType}
+                    onFilterChange={handleTypeChange}
+                    searchInput={searchInput}
+                    onSearchInputChange={setSearchInput}
+                    onSearchSubmit={handleSearchSubmit}
+                    onClearSearch={handleClearSearch}
+                    searchPlaceholder="Search by ref or description..."
+                    isRefreshing={isLoading}
+                    onRefresh={handleRefresh}
+                    refreshTitle="Refresh Statement"
+                    refreshAriaLabel="Refresh statement"
+                    isLoading={isLoading}
+                    skeletonRowHeightClassName="h-11"
+                    error={error}
+                    isEmpty={transactions.length === 0}
+                    emptyIcon={
+                        <svg
+                            className="w-12 h-12 text-dash-text-muted/40 mx-auto mb-3"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            strokeWidth="1.5"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                            />
+                        </svg>
+                    }
+                    emptyTitle="No Transactions Found"
+                    emptyDescription={
+                        activeSearch || selectedType !== "ALL"
+                            ? "No transactions match your current filters. Try resetting search or type."
+                            : "Your transaction statement will appear here once you deposit funds or make trades."
+                    }
+                    hasActiveFilters={Boolean(activeSearch || selectedType !== "ALL")}
+                    onClearAllFilters={() => {
+                        setSelectedType("ALL");
+                        handleClearSearch();
+                    }}
+                    page={pagination.page}
+                    totalPages={pagination.totalPages}
+                    onPageChange={setCurrentPage}
+                    paginationSummary={
+                        <span>
+                            {pagination.totalTransactions > 0
+                                ? `Showing ${startRecord}-${endRecord} of ${pagination.totalTransactions} transaction(s)`
+                                : "0 transactions"}
+                        </span>
+                    }
+                    onClose={onClose}
+                >
+                    <table className="w-full text-left text-xs">
+                                <thead>
+                                    <tr className="border-b border-dash-border text-dash-text-muted uppercase text-[10px] tracking-wider bg-dash-panel-2/30">
+                                        <th className="px-5 py-3 font-semibold">Date & Time</th>
+                                        <th className="px-5 py-3 font-semibold">Reference ID</th>
+                                        <th className="px-5 py-3 font-semibold">Type</th>
+                                        <th className="px-5 py-3 font-semibold">Description</th>
+                                        <th className="px-5 py-3 font-semibold text-right">Amount (V-INR)</th>
+                                        <th className="px-5 py-3 font-semibold text-right">Balance After</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-dash-border">
+                                    {transactions.map((tx) => {
+                                        const impact = getTransactionImpact(tx);
+                                        return (
+                                            <tr key={tx.id} className="hover:bg-dash-panel-2/50 transition-colors">
+                                                <td className="px-5 py-3.5 text-dash-text whitespace-nowrap">
+                                                    {formatDateTimeINR(tx.createdAt)}
+                                                </td>
+                                                <td className="px-5 py-3.5 font-mono text-[11px] text-dash-text-muted whitespace-nowrap">
+                                                    {tx.referenceId}
+                                                </td>
+                                                <td className="px-5 py-3.5 whitespace-nowrap">{renderTypeBadge(tx.type)}</td>
+                                                <td className="px-5 py-3.5 text-dash-text-muted whitespace-nowrap max-w-[240px] truncate" title={tx.description}>
+                                                    {tx.description || "-"}
+                                                </td>
+                                                <td
+                                                    className={`px-5 py-3.5 font-mono font-medium text-right whitespace-nowrap ${
+                                                        impact === "CREDIT"
+                                                            ? "text-primary-green"
+                                                            : impact === "DEBIT"
+                                                            ? "text-rose-400"
+                                                            : "text-dash-text-muted"
+                                                    }`}
+                                                >
+                                                    {impact === "CREDIT"
+                                                        ? `+ ${formatCurrencyINR(Math.abs(tx.amount))}`
+                                                        : impact === "DEBIT"
+                                                        ? `- ${formatCurrencyINR(Math.abs(tx.amount))}`
+                                                        : formatCurrencyINR(0)}
+                                                </td>
+                                                <td className="px-5 py-3.5 font-mono font-semibold text-right text-dash-text whitespace-nowrap">
+                                                    {formatCurrencyINR(tx.balanceAfter)}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                    </table>
+                </FundsHistoryShell>
+        </ModalShell>
+    );
+};
