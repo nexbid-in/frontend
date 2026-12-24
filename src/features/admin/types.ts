@@ -305,7 +305,49 @@ export interface PaginatedAdminWalletsResponseDTO {
     };
 }
 
-export type AdminFundsTab = "PAYMENTS" | "WALLETS";
+export type AdminFundsTab = "PAYMENTS" | "WALLETS" | "CURRENCY_RATE";
+
+export interface AdminCurrencyRateActorDTO {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+}
+
+export interface AdminCurrencyRateHistoryItemDTO {
+    id: string;
+    previousRate: number;
+    newRate: number;
+    reason: string | null;
+    updatedBy: AdminCurrencyRateActorDTO | null;
+    createdAt: string;
+}
+
+export interface AdminCurrencyRateResponseDTO {
+    currentRate: number;
+    defaultRate: number;
+    isCustomized: boolean;
+    updatedAt: string | null;
+    updatedBy: AdminCurrencyRateActorDTO | null;
+    history: AdminCurrencyRateHistoryItemDTO[];
+    pagination: PaginationMeta & {
+        total: number;
+    };
+}
+
+export interface UpdateCurrencyRateInputDTO {
+    rate: number;
+    reason?: string;
+}
+
+export interface UpdateCurrencyRateResponseDTO {
+    currentRate: number;
+    defaultRate: number;
+    isCustomized: boolean;
+    updatedAt: string | null;
+    updatedBy: AdminCurrencyRateActorDTO | null;
+    historyEntry: AdminCurrencyRateHistoryItemDTO;
+}
 
 export type AdminDashboardRange = "7d" | "30d" | "12m";
 

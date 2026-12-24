@@ -1,5 +1,5 @@
 import React from "react";
-import { formatCurrencyINR } from "@/utils";
+import { formatCurrencyINR, formatINR } from "@/utils";
 import { ModalCloseButton, ModalShell, Spinner } from "@/components/ui";
 import { useRazorpayTopup } from "../hooks/useRazorpayTopup";
 
@@ -8,7 +8,9 @@ interface PaymentModalProps {
     onClose: () => void;
     realAmount: number;
     virtualAmount: number;
-    conversionRate?: number;
+    realExchangeUnit?: number;
+    conversionRate: number | null;
+    virtualExchangeAmount?: number | null;
     walletStatus?: string;
     onPaymentSuccess: (virtualAmountAdded: number, newBalance: number) => void;
 }
@@ -18,10 +20,24 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     onClose,
     realAmount,
     virtualAmount,
-    conversionRate = 10,
+    realExchangeUnit = 1,
+    conversionRate,
+    virtualExchangeAmount,
     walletStatus,
     onPaymentSuccess,
 }) => {
+    const hasRate = conversionRate !== null && conversionRate > 0;
+    const rateLabel = hasRate
+        ? Number.isInteger(conversionRate)
+            ? conversionRate.toString()
+            : conversionRate.toFixed(2)
+        : "—";
+    const virtualUnitAmount =
+        typeof virtualExchangeAmount === "number" && virtualExchangeAmount > 0
+            ? virtualExchangeAmount
+            : hasRate
+            ? conversionRate * realExchangeUnit
+            : null;
     const { step, errorMessage, errorCode, createdOrderId, isBusy, handleInitiatePayment } =
         useRazorpayTopup({
             isOpen,
@@ -140,13 +156,17 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             <span className="font-mono text-sm font-semibold text-dash-text">{formatCurrencyINR(realAmount)}</span>
                         </div>
                         <div className="flex justify-between items-center text-xs text-dash-text-muted">
-                            <span>Virtual Credits (1:{conversionRate}):</span>
+                            <span>Virtual Credits ({hasRate ? `1:${rateLabel}` : "Live Rate"}):</span>
                             <span className="font-mono text-sm font-semibold text-primary-green">+{formatCurrencyINR(virtualAmount)} V-INR</span>
                         </div>
                         <div className="pt-2.5 border-t border-dash-border space-y-1.5 text-[11px] text-dash-text-muted">
                             <div className="flex justify-between items-center">
                                 <span>Conversion Rate:</span>
-                                <span className="font-mono text-dash-text">₹1.00 Real = ₹{conversionRate}.00 Virtual</span>
+                                <span className="font-mono text-dash-text">
+                                    {virtualUnitAmount !== null
+                                        ? `₹${formatINR(realExchangeUnit)} Real = ₹${formatINR(virtualUnitAmount)} Virtual`
+                                        : "Loading rate..."}
+                                </span>
                             </div>
                             <div className="flex justify-between items-center">
                                 <span>Settlement:</span>

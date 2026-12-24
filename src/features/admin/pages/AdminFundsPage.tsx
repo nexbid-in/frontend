@@ -14,6 +14,7 @@ import {
     useUpdateWalletStatusMutation,
 } from "../hooks/useAdminFunds";
 import { AdminDataTableCard } from "../components/AdminDataTableCard";
+import { AdminFundsCurrencyRatePanel } from "../components/AdminFundsCurrencyRatePanel";
 import { AdminFundsMetricsCards } from "../components/AdminFundsMetricsCards";
 import { AdminFundsPaymentRow } from "../components/AdminFundsPaymentRow";
 import { AdminFundsPaymentDetailsDrawer } from "../components/AdminFundsPaymentDetailsDrawer";
@@ -46,13 +47,20 @@ export function AdminFundsPage() {
     const dispatch = useAppDispatch();
     const [searchParams, setSearchParams] = useSearchParams();
 
+    const tabParam = searchParams.get("tab")?.toLowerCase();
     const activeTab: AdminFundsTab =
-        searchParams.get("tab")?.toLowerCase() === "wallets" ? "WALLETS" : "PAYMENTS";
+        tabParam === "wallets"
+            ? "WALLETS"
+            : tabParam === "currency-rate"
+            ? "CURRENCY_RATE"
+            : "PAYMENTS";
 
     const setActiveTab = (tab: AdminFundsTab) => {
         const nextParams = new URLSearchParams(searchParams);
         if (tab === "WALLETS") {
             nextParams.set("tab", "wallets");
+        } else if (tab === "CURRENCY_RATE") {
+            nextParams.set("tab", "currency-rate");
         } else {
             nextParams.delete("tab");
         }
@@ -309,6 +317,19 @@ export function AdminFundsPage() {
                     >
                         User Wallets
                     </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === "CURRENCY_RATE"}
+                        onClick={() => setActiveTab("CURRENCY_RATE")}
+                        className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                            activeTab === "CURRENCY_RATE"
+                                ? "bg-primary-green text-white shadow-sm"
+                                : "text-text-secondary hover:text-text-primary"
+                        }`}
+                    >
+                        Currency Rate
+                    </button>
                 </div>
             </div>
 
@@ -472,7 +493,7 @@ export function AdminFundsPage() {
                             </tbody>
                         </table>
                     </AdminDataTableCard>
-            ) : (
+            ) : activeTab === "WALLETS" ? (
                 <AdminDataTableCard
                     title="User Wallets"
                     subtitle="Monitor user margin balances, lifetime deposits, and freeze or unfreeze wallets."
@@ -619,6 +640,8 @@ export function AdminFundsPage() {
                         </tbody>
                     </table>
                 </AdminDataTableCard>
+            ) : (
+                <AdminFundsCurrencyRatePanel />
             )}
 
             <AdminFundsPaymentDetailsDrawer

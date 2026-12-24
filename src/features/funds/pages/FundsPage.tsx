@@ -34,11 +34,23 @@ export const FundsPage: React.FC = () => {
     const [historyModalTab, setHistoryModalTab] = useState<StatementModalTab>("statement");
     const [isPaymentOpen, setIsPaymentOpen] = useState<boolean>(false);
 
-    const conversionRate = overview?.exchangeRate?.ratio ?? 10;
+    const realExchangeUnit = overview?.exchangeRate?.real ?? 1;
+    const rawRatio =
+        overview?.exchangeRate?.ratio ??
+        (typeof overview?.exchangeRate?.virtual === "number" && realExchangeUnit > 0
+            ? overview.exchangeRate.virtual / realExchangeUnit
+            : null);
+    const conversionRate =
+        typeof rawRatio === "number" && Number.isFinite(rawRatio) && rawRatio > 0
+            ? rawRatio
+            : null;
     const ledgerBalance = overview?.balance ?? 0;
     const availableMargin = overview?.availableMargin ?? (overview?.balance !== undefined ? overview.balance - (overview.usedMargin ?? 0) : 0);
     const numericReal = parseFloat(depositAmount) || 0;
-    const virtualReceived = numericReal > 0 ? numericReal * conversionRate : 0;
+    const virtualReceived =
+        numericReal > 0 && conversionRate !== null
+            ? Math.round(numericReal * conversionRate * 100) / 100
+            : 0;
     const projectedMargin = availableMargin + virtualReceived;
 
     const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,6 +101,7 @@ export const FundsPage: React.FC = () => {
             );
             return;
         }
+        void refetchOverview();
         setIsPaymentOpen(true);
     };
 
@@ -204,8 +217,9 @@ export const FundsPage: React.FC = () => {
                         presetAmounts={PRESET_AMOUNTS}
                         depositAmount={depositAmount}
                         activePreset={activePreset}
-                        realExchangeUnit={overview?.exchangeRate?.real ?? 1}
+                        realExchangeUnit={realExchangeUnit}
                         conversionRate={conversionRate}
+                        virtualExchangeAmount={overview?.exchangeRate?.virtual ?? null}
                         numericReal={numericReal}
                         virtualReceived={virtualReceived}
                         projectedMargin={projectedMargin}
@@ -229,7 +243,9 @@ export const FundsPage: React.FC = () => {
                 onClose={() => setIsPaymentOpen(false)}
                 realAmount={numericReal}
                 virtualAmount={virtualReceived}
+                realExchangeUnit={realExchangeUnit}
                 conversionRate={conversionRate}
+                virtualExchangeAmount={overview?.exchangeRate?.virtual ?? null}
                 walletStatus={overview?.tradingStatus}
                 onPaymentSuccess={handlePaymentSuccess}
             />

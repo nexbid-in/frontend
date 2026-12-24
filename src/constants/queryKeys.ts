@@ -59,6 +59,12 @@ export const QUERY_KEYS = {
             "wallets",
             params,
         ],
+        fundsCurrencyRate: (params: { page: number; limit: number }) => [
+            "admin",
+            "funds",
+            "currency-rate",
+            params,
+        ],
         broadcasts: (params: { page: number; limit: number; severity?: string; search?: string }) => [
             "admin",
             "broadcasts",

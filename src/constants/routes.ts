@@ -78,6 +78,7 @@ export const API_ROUTES = {
         FUNDS_RECONCILE_PAYMENT: (paymentOrderId: string) => `/admin/funds/payments/${paymentOrderId}/reconcile`,
         FUNDS_WALLETS: '/admin/funds/wallets',
         FUNDS_WALLET_STATUS: (userId: string) => `/admin/funds/wallets/${userId}/status`,
+        FUNDS_CURRENCY_RATE: '/admin/funds/currency-rate',
         NOTIFICATIONS_BROADCAST: '/admin/notifications/broadcast',
         TICKETS: '/admin/tickets',
         TICKET_METRICS: '/admin/tickets/metrics',
