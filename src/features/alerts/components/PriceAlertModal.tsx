@@ -108,7 +108,7 @@ function PriceAlertModalContent({
             dialogClassName="oac-alert-editor"
             closeDisabled={isSubmitting}
         >
-            <form onSubmit={(e) => void handleSubmit(e)}>
+            <form onSubmit={(e) => void handleSubmit(e)} noValidate>
                 <div className="oac-dialog__body">
                     <p className="oac-alert-context">
                         {symbol.toUpperCase()} / {exchange.toUpperCase()}
@@ -153,8 +153,8 @@ function PriceAlertModalContent({
                                 <input
                                     id="oac-price-alert-target"
                                     type="number"
-                                    step="0.05"
-                                    min="0.05"
+                                    step="0.01"
+                                    min="0.01"
                                     autoFocus
                                     value={targetPriceText}
                                     onChange={(e) => {

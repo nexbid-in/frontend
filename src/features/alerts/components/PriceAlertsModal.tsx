@@ -172,7 +172,7 @@ export function PriceAlertsModal({
                                             {alert.status === "ACTIVE"
                                                 ? "Disable"
                                                 : alert.status === "TRIGGERED"
-                                                ? "Re-arm"
+                                                ? "Restart"
                                                 : "Enable"}
                                         </button>
                                         <button
