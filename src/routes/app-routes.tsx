@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Spinner } from "@/components/ui";
+import { NotFoundPage } from "@/pages";
 import { APP_ROUTES } from "@/constants/routes";
 import {
     AccountSuspendedPage,
@@ -53,6 +54,7 @@ function withSuspense(node: ReactNode) {
 const router = createBrowserRouter([
     {
         element: <PublicRoute />,
+        errorElement: <NotFoundPage />,
         children: [
             {
                 path: APP_ROUTES.USER.HOME,
@@ -90,6 +92,7 @@ const router = createBrowserRouter([
     {
         path: APP_ROUTES.USER.DASHBOARD,
         element: <PrivateRoute />,
+        errorElement: <NotFoundPage />,
         children: [
             {
                 element: withSuspense(<AppLayout />),
@@ -117,6 +120,7 @@ const router = createBrowserRouter([
     {
         path: APP_ROUTES.USER.COMMUNITY,
         element: <PrivateRoute allowAdmin />,
+        errorElement: <NotFoundPage />,
         children: [
             {
                 index: true,
@@ -126,6 +130,7 @@ const router = createBrowserRouter([
     },
     {
         element: <AdminRoute />,
+        errorElement: <NotFoundPage />,
         children: [
             {
                 element: withSuspense(<AdminLayout />),
@@ -165,6 +170,10 @@ const router = createBrowserRouter([
                 ],
             },
         ],
+    },
+    {
+        path: "*",
+        element: <NotFoundPage />,
     },
 ]);
 
